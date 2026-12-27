@@ -67,6 +67,24 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CHIEF_CLOUDFLARE_TOKEN }}
         run: npx wrangler deploy
 
+      # Free: it only lists models. The logs are public, so say what is wrong without showing any of the key.
+      - name: Check the Claude key
+        if: steps.ready.outputs.go
+        env:
+          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          KEY=$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' <<< "$KEY")
+          [ -n "$KEY" ] || exit 0
+          case "$KEY" in
+            sk-ant-api*) kind="an API key";;
+            sk-ant-admin*) kind="an admin key, which can't chat";;
+            sk-ant-oat*) kind="a Claude Code sign-in token, not an API key";;
+            sk-ant-*) kind="another kind of Claude key";;
+            *) kind="not a Claude key (those start with sk-ant-)";;
+          esac
+          status=$(curl -sS -m 30 -o "$RUNNER_TEMP/models" -w '%{http_code}' -H "x-api-key: $KEY" -H 'anthropic-version: 2023-06-01' 'https://api.anthropic.com/v1/models?limit=1' || true)
+          echo "::notice::The saved Claude key looks like $kind. Anthropic answered $status $(jq -r '.error.message // "OK"' "$RUNNER_TEMP/models" 2> /dev/null)"
+
       - name: Hand over the keys
         if: steps.ready.outputs.go
         env:
