@@ -88,3 +88,23 @@ jobs:
           for i in $(seq 12); do curl -fsS -m 10 "$SITE/api/config" && break || sleep 10; done
           curl -fsS -o /dev/null "$SITE/assets/face.json"
           echo "::notice::Chief is live at $SITE"
+
+      # One real reply and one spoken line, only when started by hand, since they cost a little.
+      - name: Try him out
+        if: steps.ready.outputs.go && github.event_name == 'workflow_dispatch'
+        env:
+          ACCESS_CODE: ${{ secrets.ACCESS_CODE }}
+        run: |
+          jar="$RUNNER_TEMP/jar"
+          send() { curl -sS -m 60 -b "$jar" -H 'content-type: application/json' "$SITE/api/$1" -d "$2" "${@:3}"; }
+          for i in $(seq 6); do curl -fsS "$SITE/api/config" | jq -e '.missing == []' > /dev/null && break || sleep 5; done
+          login=$(jq -n '{code: $ENV.ACCESS_CODE}' | curl -sS -c "$jar" -H 'content-type: application/json' "$SITE/api/login" -d @-)
+          [ "$(jq -r .ok <<< "$login")" = true ] || { echo "::error::Login failed: $login"; exit 1; }
+          answer=$(send chat '{"messages":[{"role":"user","content":"شلونك اليوم؟"}],"timeZone":"Asia/Kuwait"}')
+          grep -q '^{"code"' <<< "$answer" && { echo "::error::No reply: $answer"; exit 1; }
+          echo "::notice::Chief answered: $answer"
+          if [ "$(curl -fsS "$SITE/api/config" | jq '.voices | length')" != 0 ]; then
+            send speak '{"text":"هلا والله، أنا چيف."}' -o "$RUNNER_TEMP/said" -D "$RUNNER_TEMP/head"
+            head -1 "$RUNNER_TEMP/head" | grep -q 200 || { echo "::error::No voice: $(head -c 300 "$RUNNER_TEMP/said")"; exit 1; }
+            echo "::notice::Voice works: $(grep -i '^x-chief-voice' "$RUNNER_TEMP/head" | tr -d '\r'), $(stat -c %s "$RUNNER_TEMP/said") bytes"
+          fi
