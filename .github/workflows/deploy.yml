@@ -1,0 +1,82 @@
+# Tests Chief, then puts him live on Cloudflare. Keys come from this repo's Actions secrets.
+name: Put Chief live
+on:
+  push: {branches: [main]}
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: deploy, cancel-in-progress: false}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - run: node --test test/server.test.mjs
+
+      - name: Check what is ready
+        id: ready
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CODE: ${{ secrets.ACCESS_CODE }}
+          CLAUDE: ${{ secrets.ANTHROPIC_API_KEY }}
+          ELEVEN: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          missing=""
+          [ -f public/assets/face.json ] || missing="$missing photos"
+          [ -n "$TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$CODE" ] || echo "::notice::ACCESS_CODE is not saved yet, so Chief will stay closed."
+          [ -n "$CLAUDE" ] || echo "::notice::ANTHROPIC_API_KEY is not saved yet, so Chief can't think."
+          [ -n "$ELEVEN" ] || echo "::notice::ELEVENLABS_API_KEY is not saved yet."
+          if [ -n "$missing" ]; then echo "::notice::Not going live yet. Still needed:$missing"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Give a new Cloudflare account its web address
+        if: steps.ready.outputs.go
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          NAME: ${{ github.repository_owner }}
+        run: |
+          api() { curl -sS -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" "https://api.cloudflare.com/client/v4$1" "${@:2}"; }
+          accounts=$(api /accounts)
+          if [ "$(jq '.result | length' <<< "$accounts")" != 1 ]; then echo "::error::The Cloudflare token must reach exactly one account."; jq .errors <<< "$accounts"; exit 1; fi
+          id=$(jq -r '.result[0].id' <<< "$accounts")
+          echo "::add-mask::$id"; echo "CLOUDFLARE_ACCOUNT_ID=$id" >> "$GITHUB_ENV"
+          sub=$(api "/accounts/$id/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$sub" ]; then
+            sub=$(api "/accounts/$id/workers/subdomain" -X PUT -d "{\"subdomain\":\"${NAME,,}\"}" | jq -r '.result.subdomain // empty')
+          fi
+          [ -n "$sub" ] || { echo "::error::Could not set the web address. Open Workers & Pages in Cloudflare once, then run this again."; exit 1; }
+          echo "SITE=https://chief.$sub.workers.dev" >> "$GITHUB_ENV"
+
+      - name: Put the site live
+        if: steps.ready.outputs.go
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy
+
+      - name: Hand over the keys
+        if: steps.ready.outputs.go
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCESS_CODE: ${{ secrets.ACCESS_CODE }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+          AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
+        run: |
+          jq -n '$ENV | {ACCESS_CODE, ANTHROPIC_API_KEY, ELEVENLABS_API_KEY, AZURE_SPEECH_KEY, AZURE_SPEECH_REGION}
+            | with_entries(select(.value != null and .value != "") | .value |= gsub("^\\s+|\\s+$"; ""))' > "$RUNNER_TEMP/keys.json"
+          if [ "$(jq length "$RUNNER_TEMP/keys.json")" != 0 ]; then npx wrangler secret bulk "$RUNNER_TEMP/keys.json"; fi
+          rm "$RUNNER_TEMP/keys.json"
+
+      - name: Check the live site
+        if: steps.ready.outputs.go
+        run: |
+          for i in $(seq 12); do curl -fsS -m 10 "$SITE/api/config" && break || sleep 10; done
+          curl -fsS -o /dev/null "$SITE/assets/face.json"
+          echo "::notice::Chief is live at $SITE"

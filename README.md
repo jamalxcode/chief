@@ -23,14 +23,15 @@ The same page runs in two places:
 
 ## Put him on his own site
 
-The host is Cloudflare Workers.
+GitHub tests him and puts him live on Cloudflare Workers with every push to `main` (`.github/workflows/deploy.yml`). Until everything below is ready, the run says what is still needed and stops.
 
-1. The photos in `public/assets/` must be in the repo Cloudflare builds from. They are left out while this repo is public (see below).
-2. In the Cloudflare dashboard, open **Workers & Pages**, create an application, import this repo, and keep the name `chief` and the suggested deploy command (`npx wrangler deploy`).
-3. In the `chief` Worker, open **Settings**, then **Variables and Secrets**, and add these with the type **Secret**:
+1. The photos in `public/assets/` must be in the repo. They are left out while it is public (see below).
+2. Make a Cloudflare account, then an API token from the **Edit Cloudflare Workers** template, for that one account.
+3. In this repo, open **Settings**, **Secrets and variables**, **Actions**, and add these repository secrets:
 
 | Name | What it is |
 |---|---|
+| `CLOUDFLARE_API_TOKEN` | Lets GitHub put the site on Cloudflare. |
 | `ACCESS_CODE` | A long code you make up. Visitors must enter it, so strangers can't spend your credit. Without it Chief stays closed. |
 | `ANTHROPIC_API_KEY` | Chief's thinking. From platform.claude.com. |
 | `ELEVENLABS_API_KEY` | Main voice: Abu Salem, a Kuwaiti voice from ElevenLabs' Voice Library. Library voices need a paid ElevenLabs plan. |
@@ -38,7 +39,7 @@ The host is Cloudflare Workers.
 
 One voice is enough. With both, a switch appears in the page's panel, and if one fails the other steps in. Optional settings (`CHIEF_MODEL`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL`, `AZURE_VOICE_AR`, `AZURE_VOICE_EN`) are listed in `.dev.vars.example`.
 
-Never put a key in this repo or in a chat.
+After changing a secret, run **Put Chief live** again from the **Actions** tab. Never put a key in the repo's files or in a chat.
 
 ## The face's photos are not in this repo
 
