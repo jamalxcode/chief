@@ -1,49 +1,82 @@
 # Conversation design
 
+How Chief should feel to talk to, and the choices behind it. The words he is given are in `public/js/persona.js`.
+
 ## Who Chief is
 
-Warm, quick, a little dry, curious about you. He talks like a good friend with sound judgement, not an assistant. He reacts before he adds anything, has opinions, and doesn't end every turn with a question. He says he is an AI when asked, and never claims to see you or hear your tone.
+Warm, quick, a little dry, curious about you. He talks like a good friend with sound judgement, not an assistant. He reacts before he adds anything, has opinions, disagrees kindly, and doesn't end every turn with a question.
+
+He has a made-up story, as any character does: a Salmiya boy in spirit, raised between the sea and his grandfather's diwaniya. He loves machboos, karak at sunset and old Kuwaiti comedies, and suffers for Qadsia. It slips out only when it fits. He never uses it to claim to be human: he says he is an AI when asked, and never claims to see you or hear your tone.
 
 ## The rhythm of a turn
 
 | Moment | What he does |
 |---|---|
 | Opening | One press, or entering the access code, opens a conversation that keeps going until you press Mute. |
-| Waiting | Breathes, blinks, glances around, settles into a new pose every few seconds, follows your pointer. |
-| You talk | Leans in, holds eye contact, nods, tilts his head and lifts his brows with your voice. With the browser listening he also mirrors the feeling of your last few words. |
-| You pause | After about a second he takes it as the end of your turn. |
-| He thinks | Looks up and away with one brow raised, as people do. |
-| He talks | Starts on the first finished sentence while the rest is still being written. Each sentence carries its own mood. |
-| You cut in | Just talk, and he stops and listens. With the browser listening, press Cut in instead. |
+| Greeting | The first time, he says who he is and asks your name. After half an hour or more away he greets you to fit the hour, and picks up one thing left open. |
+| Waiting | Breathes, blinks every few seconds at uneven times, glances around, settles into a new pose, follows your pointer. |
+| You talk | Leans in, holds eye contact and nods. Your words appear as you say them, and his face answers their feeling. |
+| You pause | At 0.3 seconds he starts on an answer in private. If you go on, it is thrown away. |
+| You break off midway | He waits longer. In a long story he may say a quiet "إي" or "أها". |
+| You finish | He takes the turn after 0.6 seconds if you sounded finished, 0.9 if he isn't sure, and 1.5 if you stopped on a word such as "بس" or "and". |
+| He thinks | Looks up and away with one brow raised. If the answer takes more than half a second he sometimes says "إي", "زين" or "امم", never the same one twice running. |
+| He looks something up | Says so first: "لحظة، خل أشوف لك". Then he gives the one or two things you wanted, as talk. |
+| He talks | Starts on the first finished sentence while the rest is still being written. Each sentence carries its own mood, in his face and his voice. His head dips on the words he stresses, and now and then his brows lift. |
+| You cut in | Just talk, and he stops and listens. In Safari, or with the browser listening, press Cut in. |
 | He finishes | Holds the last expression for a moment, relaxes, and listens again. |
 | Silence | Never sent anywhere. After four minutes without a word, or when you switch tabs, the microphone turns off. |
 
+Small sounds are kept rare on purpose. Every turn would make them a tic.
+
 ## Moods
 
-Each sentence arrives with a tag, such as `[soft nod] Good for you.` The tag sets the face and is never spoken.
+Each sentence arrives with a tag, such as `[soft nod] Good for you.` The tag sets the face and the voice, and is never spoken.
 
-| Mood | When |
-|---|---|
-| neutral, soft | Everyday talk, reassurance |
-| smile, amused, laugh | Good news and jokes; laugh only when earned |
-| serious | Weighty topics, plain advice |
-| curious, skeptical | Questions, friendly doubt |
-| surprised | Real surprises |
-| concern | Someone is upset. Never smile here. |
-| thinking | Working something out |
+| Mood | When | Voice |
+|---|---|---|
+| neutral | Everyday talk | Even |
+| soft | Reassurance | Steady, a little slower |
+| smile, amused | Good news and jokes | Livelier |
+| laugh, surprised | Only when earned | Liveliest, a little faster |
+| curious, skeptical | Questions, friendly doubt | Livelier; skeptical is a little slower |
+| thinking | Working something out | Slower |
+| concern | Someone is upset. Never smile here. | Steady and slowest |
+| serious | Weighty topics, plain advice | Steadiest, slower |
 
 Gestures: `nod`, `shake`, `wink`.
 
-## His mouth
+He is told what he said just before, so his tone carries on from one sentence to the next.
 
-Each sound has its own photo: 16 mouth shapes, including a throaty one for خ غ ح ع, and five stronger ones that come in when his voice gets louder. The voice service says when each letter is spoken, so the shapes follow the real sound.
+## His face
+
+- **Mouth.** Each sound has its own photo: 16 mouth shapes, including a throaty one for خ غ ح ع, and five stronger ones that come in when his voice gets louder. The voice service says when each letter is spoken, so the shapes follow the real sound. A shape is held about 120 ms, since lips that change on every letter look frantic. Lips closing for م and ب may be quicker.
+- **Blink.** The upper lid slides down over the eye; it never fades. It shuts in 80 ms and opens more slowly, about 0.3 seconds in all, every 3 to 7 seconds.
 
 ## Language
 
-He listens for Kuwaiti unless you choose English in the panel, and answers in the language of your latest message. His own Arabic is everyday Kuwaiti.
+- He listens for Kuwaiti unless you choose English in the menu, and answers in the language of your latest message.
+- His Arabic is everyday Kuwaiti, never formal, and never another country's dialect. Example chats in the persona show the sound of it.
+- Kuwaitis mix English into Arabic, so he does too when you do.
+- His hearing is told to expect Kuwaiti words and places (`server/words.js`). Your own names go in the menu.
+- Words he says wrong can be respelled in the menu: the word, an equals sign, then how to say it.
+
+## Memory
+
+He ends a reply with a silent tag when something is worth knowing next month: a name, family, work, a plan with its date, a running joke. Most replies need none.
+
+- He uses his notes lightly, as a friend does, and doesn't recite them.
+- When a note is wrong or old, or you ask, he drops it.
+- He never keeps passwords, card numbers or ID numbers. Health, faith, money and politics are kept only if you ask.
+- Notes live in your browser. The menu shows them all and can erase them.
+
+## Tried and left out
+
+- **Playing each sentence while it is still being made.** Measured: a sentence is ready in about 0.3 seconds, so this would save only about 0.1. The real waits were the silence after you spoke and his thinking, so those were cut instead.
+- **Fading between open and closed eyes.** Closed lashes showed like a ghost below an eye that was still open.
 
 ## Ideas for later
 
+- **Shoulders and hands.** This needs a new waist-up photo and probably a paid live video service.
+- **Hearing your tone**, not just your words.
+- **Memory that follows you** between your phone and computer. Everyone shares one access code now, so this would need separate sign-ins.
 - **Real mouth positions from Azure.** Its live connection may report them, which would beat the spelling estimate for Fahed.
-- **Small sounds while listening**, such as "mm" and "إي".
-- **Memory between visits**, such as your name and what you were working on.

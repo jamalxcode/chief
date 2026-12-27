@@ -7,6 +7,7 @@ ACCESS_CODE=
 ANTHROPIC_API_KEY=
 
 # Voice 1: ElevenLabs, speaking as Abu Salem. Library voices need a paid plan.
+# Give the key the Speech to Text permission too, so he can hear you.
 ELEVENLABS_API_KEY=
 
 # Voice 2: Azure Speech. Set both. The region looks like "uaenorth".

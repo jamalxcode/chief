@@ -1,27 +1,40 @@
 # Chief
 
-Chief (he also answers to Sherif) is an AI character with a face and a voice. You talk or type to him in a web page, and he answers out loud with moving lips, changing expressions and captions.
+Chief (he also answers to Sherif) is an AI character with a face and a voice. You talk or type to him in a web page, and he answers out loud with moving lips, changing expressions and captions. His own language is everyday Kuwaiti Arabic, and he speaks English too.
+
+What he can do:
+
+- **Talk hands-free.** One press opens a conversation that keeps going. He hears your words while you say them, starts on his answer when you pause, and stops when you cut in.
+- **Speak first.** He greets you the first time, and again after half an hour or more away.
+- **Remember you** between visits, in your own browser, where you can see and erase it all.
+- **Look things up**, such as news, weather and scores.
+- **Look and sound alive.** He blinks, shifts and nods, reacts to what you are saying, leans on the words he stresses, makes small sounds, and changes his tone with his mood.
+- **Run as an app.** Add him to a phone's home screen. The page comes in English and Arabic.
+
+How he should behave, and why, is in [docs/conversation-design.md](docs/conversation-design.md).
 
 ## How it works
 
 | Path | What it does |
 |---|---|
 | `public/js/face.js` | The face. Bends and blends 34 photos of Chief in WebGL: eleven moods, 21 mouth shapes, blinking, eye movement, head turns and nods. |
-| `public/js/visemes.js` | Turns text (English or Arabic) into mouth shapes, and fits them to real sound when there is some. |
-| `public/js/voice.js` | Speaks a reply sentence by sentence and keeps the lips in step. |
-| `public/js/persona.js` | Who Chief is and how he talks. |
-| `public/js/brain.js` | Splits a streaming reply into sentences with moods. |
-| `public/js/services.js` | Finds what he thinks, speaks and hears with: claude.ai's services, or our own server. |
+| `public/js/visemes.js` | Turns text (English or Arabic) into mouth shapes, and fits them to real sound when there is some. Shapes are held about 120 ms, so his lips don't flutter. |
+| `public/js/voice.js` | Speaks a reply sentence by sentence, keeps the lips in step, and times the nods on stressed words. |
+| `public/js/persona.js` | Who Chief is: his manner, his Kuwaiti with example chats, his story, and how he uses memory and search. |
+| `public/js/brain.js` | Splits a streaming reply into sentences with moods, and picks out the silent notes on what to remember or forget. |
+| `public/js/services.js` | Finds what he thinks, speaks and hears with: claude.ai's services, or our own server. Holds the audio player, the microphone, the sense of when you have finished, and the live listening line. |
+| `public/js/mic-worklet.js` | Cuts the microphone's sound into short pieces. |
 | `public/js/i18n.js` | The page's words in Arabic. |
 | `server/words.js` | Kuwaiti words his hearing should expect. The file is public, so private names go in the page's menu instead. |
-| `public/js/app.js` | The conversation: listening, thinking, speaking, interrupting. |
-| `server/index.js` | The server for his own site, a Cloudflare Worker. Holds the keys, checks the access code, calls Claude, ElevenLabs and Azure. |
+| `public/js/app.js` | The conversation: listening, thinking, speaking, interrupting, small sounds, memory and the menu. |
+| `server/index.js` | The server for his own site, a Cloudflare Worker. Holds the keys, checks the access code, calls Claude, ElevenLabs and Azure, and sets how each mood sounds. |
+| `.github/workflows/voice-check.yml` | Started by hand: compares how his voice sounds in different ElevenLabs models. |
 | `tools/build_face.py` | Turns the photos in `originals/` into `public/assets/` (smaller photos and a face mesh). |
 
 The same page runs in two places:
 
-- **As a claude.ai artifact**, using the viewer's own Claude, voice and microphone. No keys, no server.
-- **On his own site**, with the server below and a Kuwaiti or ElevenLabs voice.
+- **On his own site**, with the server below and his Kuwaiti voice. This is the real Chief.
+- **As a claude.ai artifact**, using the viewer's own Claude, voice and microphone. No keys and no server, but he can't search, remember or speak first there.
 
 ## Put him on his own site
 
@@ -35,28 +48,40 @@ GitHub tests him and puts him live on Cloudflare Workers with every push to `mai
 | `CHIEF_CLOUDFLARE_TOKEN` | Lets GitHub put the site on Cloudflare. |
 | `ACCESS_CODE` | A long code you make up. Visitors must enter it, so strangers can't spend your credit. Without it Chief stays closed. |
 | `ANTHROPIC_API_KEY` | Chief's thinking. From platform.claude.com. |
-| `ELEVENLABS_API_KEY` | Main voice: Abu Salem, a Kuwaiti voice from ElevenLabs' Voice Library. Library voices need a paid ElevenLabs plan. |
+| `ELEVENLABS_API_KEY` | Main voice, and hearing: Abu Salem, a Kuwaiti voice from ElevenLabs' Voice Library. Library voices need a paid ElevenLabs plan. |
 | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | Backup voice, optional: Azure's Kuwaiti Fahed for Arabic, a matching male voice for English. |
 
-If the ElevenLabs key also has the Speech to Text permission, ElevenLabs listens for him, which suits Kuwaiti better and lets you cut in by talking. Otherwise the browser listens.
+Give the ElevenLabs key two permissions: Text to Speech and Speech to Text. Without the second one the browser listens instead, which is weaker in Kuwaiti, and you can't cut in by talking.
 
-One voice is enough. With both, a switch appears in the page's panel, and if one fails the other steps in. Optional settings (`CHIEF_MODEL`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL`, `AZURE_VOICE_AR`, `AZURE_VOICE_EN`) are listed in `.dev.vars.example`.
+One voice is enough. With both, a switch appears in the page's menu, and if one fails the other steps in. Optional settings (`CHIEF_MODEL`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL`, `AZURE_VOICE_AR`, `AZURE_VOICE_EN`) are listed in `.dev.vars.example`.
 
-After changing a secret, run **Put Chief live** again from the **Actions** tab. Never put a key in the repo's files or in a chat.
+After changing a secret, run **Put Chief live** again from the **Actions** tab. A run started by hand also tries him out with a few real replies, a search and a spoken line, which costs about 10 cents. A commit with `[skip ci]` in its message doesn't go live by itself. Never put a key in the repo's files or in a chat.
 
-## What he remembers, and what he costs
+## Privacy
 
-What he remembers about someone, their own word lists and the conversation stay in that person's browser. They are sent to Claude with each message and are never saved on the server. The page's menu shows the notes and can erase them. A different browser or device starts fresh.
+- **What stays with you.** Notes he keeps about you, your own word lists and the conversation are saved in your browser, not on the server. A different browser or device starts fresh.
+- **What is sent.** Your messages and those notes go to Claude so he can answer. What he says goes to ElevenLabs or Azure to be spoken. While you talk, your voice goes straight from the page to ElevenLabs, using a pass that works once, so the page never holds the key. If that line fails, the recording goes through the server instead. Silence isn't sent.
+- **The microphone** turns off when you press Mute, switch tabs, or say nothing for four minutes.
+- **This repo is public.** Put names and private words in the page's menu, never in `server/words.js`.
 
-When someone talks, their voice goes straight from the page to ElevenLabs with a pass that works once, so words arrive while they speak. If that fails, the recording goes through the server instead. A web search adds about 7 cents to the answer that needs it.
+## What he costs to run
+
+Prices as of December 2026. Check them before relying on them.
+
+| What | About |
+|---|---|
+| His voice (ElevenLabs) | 4 cents per 1,000 characters in Arabic, 8 in English |
+| Listening (ElevenLabs) | 27 cents per hour of your speech |
+| A web search | 7 cents, in the answer that needs it |
+| His thinking (Claude) | An estimated 1 to 3 cents for the first answer, then about 1. Starting early means an answer is sometimes thrown away. |
 
 ## Change his face
 
-`public/assets/` is made from the AI-generated photos in `originals/`, which are kept untouched. To change a photo, replace its file there and rebuild:
+`public/assets/` is made from the AI-generated photos in `originals/`. Those are the only copies, so never change or delete them. To try a different photo, copy the folder, swap the photo in the copy, and build from that:
 
 ```
 pip install mediapipe==0.10.21 scipy pillow      # Python 3.12 or older
-python tools/build_face.py originals public/assets
+python tools/build_face.py my-copy public/assets
 ```
 
 ## Run and test
@@ -65,11 +90,18 @@ python tools/build_face.py originals public/assets
 npm install && npx playwright install chromium
 cp .dev.vars.example .dev.vars     # fill in, then: npm run dev
 npm test                           # stand-ins for every outside service
-node tools/webkit_check.mjs           # by hand, on Linux: records his voice coming out of Safari's engine
+node tools/webkit_check.mjs        # by hand, on Linux: records his voice coming out of Safari's engine
 ```
+
+## When something is wrong
+
+- **No sound:** press **Test sound** under the message box. It plays a ding and a line of his voice, then says what worked, which browser it is and which version of the page.
+- **He can't hear you on a Mac:** the browser needs permission twice, once for the page and once in System Settings, Privacy & Security, Microphone. Quit and reopen the browser afterwards.
+- **He mishears a name, or says a word wrong:** add it in the page's menu.
 
 ## Known limits
 
+- In Safari you press **Cut in** to interrupt him, and he makes no small sounds while you talk. Safari's echo cancelling can silence the Mac's sound, so it is off there. The Safari sound fix was tested in Safari's engine on Linux, not on a Mac.
+- Feelings he shows while you talk come from words he recognises, not from your tone.
 - With Azure and the Claude voices, lip shapes are estimated from spelling, fitted to the length of the sound. ElevenLabs reports when each letter is said, so its lips are closer.
-- On his own site, voice input uses the browser's speech recognition (Chrome, Edge, Safari), which must be told whether you speak Arabic or English. Typing works everywhere.
-- The face looks straight ahead. He turns about half as far as his turned photos do; further than that, an ear would have to hide.
+- He turns about half as far as his turned photos do; further than that, an ear would have to hide. His shoulders stay still and he has no hands.
