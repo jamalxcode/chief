@@ -6,9 +6,8 @@ ACCESS_CODE=
 # Chief's thinking: platform.claude.com, API keys
 ANTHROPIC_API_KEY=
 
-# Voice 1: ElevenLabs. Set both.
+# Voice 1: ElevenLabs, speaking as Abu Salem. Library voices need a paid plan.
 ELEVENLABS_API_KEY=
-ELEVENLABS_VOICE_ID=
 
 # Voice 2: Azure Speech. Set both. The region looks like "uaenorth".
 AZURE_SPEECH_KEY=
@@ -16,6 +15,7 @@ AZURE_SPEECH_REGION=
 
 # Optional
 # CHIEF_MODEL=claude-opus-5-6
+# ELEVENLABS_VOICE_ID=another voice
 # ELEVENLABS_MODEL=eleven_flash_v2_5
 # AZURE_VOICE_AR=ar-KW-FahedNeural
 # AZURE_VOICE_EN=en-US-AndrewMultilingualNeural

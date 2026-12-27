@@ -6,8 +6,11 @@ import {persona} from '../public/js/persona.js';
 const json = (body, status = 200, headers = {}) => Response.json(body, {status, headers: {'cache-control': 'no-store', ...headers}});
 const fail = (code, status) => json({code}, status);
 
+// Abu Salem, a Kuwaiti voice from ElevenLabs' Voice Library. ELEVENLABS_VOICE_ID overrides it.
+const ELEVENLABS_VOICE = 'G1QUjBCuRBbLbAmYlTgl';
+
 const voices = env => [
-  ...(env.ELEVENLABS_API_KEY && env.ELEVENLABS_VOICE_ID ? ['elevenlabs'] : []),
+  ...(env.ELEVENLABS_API_KEY ? ['elevenlabs'] : []),
   ...(env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION ? ['azure'] : []),
 ];
 
@@ -89,7 +92,7 @@ const SPEAK = {
   // Answers {audio_base64, alignment}: the sound, and when each character is said.
   elevenlabs(text, env) {
     const model = env.ELEVENLABS_MODEL || 'eleven_flash_v2_5';
-    return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(env.ELEVENLABS_VOICE_ID)}/with-timestamps?output_format=mp3_44100_64`, {
+    return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(env.ELEVENLABS_VOICE_ID || ELEVENLABS_VOICE)}/with-timestamps?output_format=mp3_44100_64`, {
       method: 'POST',
       headers: {'xi-api-key': env.ELEVENLABS_API_KEY, 'content-type': 'application/json'},
       body: JSON.stringify({text, model_id: model, ...(/_v2_5$/.test(model) && {language_code: isArabic(text) ? 'ar' : 'en'})}),

@@ -1,6 +1,6 @@
 // Stand-ins for Claude, ElevenLabs and Azure, seen by the server as the real internet.
 export const env = {ACCESS_CODE: 'open sesame', ANTHROPIC_API_KEY: 'sk-test', AZURE_SPEECH_KEY: 'az', AZURE_SPEECH_REGION: 'uaenorth'};
-export const withEleven = {...env, ELEVENLABS_API_KEY: 'el', ELEVENLABS_VOICE_ID: 'voice1'};
+export const withEleven = {...env, ELEVENLABS_API_KEY: 'el'};
 export const REPLY = '[surprised] Wait, really? [smile nod] هذا خبر وايد حلو. [curious] So what happens on Monday?';
 
 // A tone with silence either side, as a WAV file.

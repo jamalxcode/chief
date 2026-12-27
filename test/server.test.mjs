@@ -51,6 +51,9 @@ test('the chosen voice is used, and the other steps in when it fails', async () 
   assert.equal((await say('azure')).headers.get('x-chief-voice'), 'azure');
   assert.equal((await say('elevenlabs')).headers.get('x-chief-voice'), 'elevenlabs');
   assert.equal(seen.eleven.at(-1).body.language_code, 'ar');
+  assert.match(seen.eleven.at(-1).url, /\/G1QUjBCuRBbLbAmYlTgl\//);
+  await call('/api/speak', {text: 'hi'}, {cookie, e: {...withEleven, ELEVENLABS_VOICE_ID: 'other'}});
+  assert.match(seen.eleven.at(-1).url, /\/other\//);
   seen.fail.eleven = 402;
   assert.equal((await say('elevenlabs')).headers.get('x-chief-voice'), 'azure');
   seen.fail.azure = 429;

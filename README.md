@@ -33,10 +33,10 @@ The host is Cloudflare Workers.
 |---|---|
 | `ACCESS_CODE` | A long code you make up. Visitors must enter it, so strangers can't spend your credit. Without it Chief stays closed. |
 | `ANTHROPIC_API_KEY` | Chief's thinking. From platform.claude.com. |
-| `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | Voice: Azure's Kuwaiti Fahed for Arabic, a matching male voice for English. |
-| `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | Voice: ElevenLabs. |
+| `ELEVENLABS_API_KEY` | Main voice: Abu Salem, a Kuwaiti voice from ElevenLabs' Voice Library. Library voices need a paid ElevenLabs plan. |
+| `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | Backup voice, optional: Azure's Kuwaiti Fahed for Arabic, a matching male voice for English. |
 
-One voice is enough. With both, a switch appears in the page's panel, and if one fails the other steps in. Optional settings (`CHIEF_MODEL`, `ELEVENLABS_MODEL`, `AZURE_VOICE_AR`, `AZURE_VOICE_EN`) are listed in `.dev.vars.example`.
+One voice is enough. With both, a switch appears in the page's panel, and if one fails the other steps in. Optional settings (`CHIEF_MODEL`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL`, `AZURE_VOICE_AR`, `AZURE_VOICE_EN`) are listed in `.dev.vars.example`.
 
 Never put a key in this repo or in a chat.
 
