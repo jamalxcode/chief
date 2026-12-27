@@ -318,6 +318,7 @@ class Listener {
   constructor() {
     this.ear = new Tone(); this.tone = [];      // how you sounded, against your usual
     this.language = 'ar-KW'; this.own = [];     // your own names and words to expect
+    this.known = [];                            // the languages you have talked to him in before
     // breath: you paused, with the words so far. resumed: you went on after it.
     this.on = {level() {}, started() {}, ended() {}, cutIn() {}, lost() {}, breath() {}, resumed() {}};
     this.partial = () => {}; this.stream = null; this.quipUntil = 0;
@@ -427,19 +428,20 @@ class Listener {
 // A line to ElevenLabs' live listening. It stays open between turns, but sound goes down it only
 // while you talk. Words settle each time you pause.
 class Stream {
-  constructor({language, own}, partial) {
-    this.key = JSON.stringify([language, own]); this.partial = partial; this.waiting = []; this.last = performance.now();
+  constructor({language, own, known}, partial) {
+    this.key = JSON.stringify([language, own, known]); this.partial = partial; this.waiting = []; this.last = performance.now();
     this.clear();
-    this.opening = this.open(language.slice(0, 2), own).catch(() => this.close());
+    this.opening = this.open(language.slice(0, 2), own, known).catch(() => this.close());
   }
-  fits({language, own}) { return !this.closed && this.key === JSON.stringify([language, own]) && performance.now() - this.last < 10*60000; }
+  fits({language, own, known}) { return !this.closed && this.key === JSON.stringify([language, own, known]) && performance.now() - this.last < 10*60000; }
   clear() { this.settled = ''; this.answered = false; this.fresh = 0; this.asked = null; this.live = false; }
 
-  async open(language, own) {
+  async open(language, own, known) {
     const {token, expected} = await post('api/pass', {}).then(r => r.json());
     if (this.closed) return;
-    // His own two languages are always understood as well.
-    const others = ['ar', 'en'].filter(l => l !== language), query = new URLSearchParams({model_id: 'scribe_v2_realtime', audio_format: 'pcm_16000', commit_strategy: 'manual', language_code: language, token});
+    // His own two languages are always understood as well, and so is any you have used before. A
+    // language that isn't listed comes out as nonsense in one that is.
+    const others = [...new Set(['ar', 'en', ...known.map(l => l.slice(0, 2))])].filter(l => l !== language), query = new URLSearchParams({model_id: 'scribe_v2_realtime', audio_format: 'pcm_16000', commit_strategy: 'manual', language_code: language, token});
     others.forEach(l => query.append('secondary_languages', l));
     const ws = this.ws = new WebSocket(`wss://api.elevenlabs.io/v1/speech-to-text/realtime?${query}`);
     ws.onmessage = ({data}) => {

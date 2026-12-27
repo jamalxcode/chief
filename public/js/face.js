@@ -25,6 +25,9 @@ export const EXPRESSIONS = {
 // the straight photo is bent to fit.
 const ASIDE = {listen:'calm', soft:'calm', smile:'smile', joy:'smile', amused:'smile', laugh:'smile', ah:'aa', aaa:'aa', mbp:'mm', mm:'mm'};
 const TURNED = ['smile', 'aa', 'mm', 'closed'];
+// He never turns further than this. Up to here one straight photo bends cleanly. Past 1.35 the photos of him turned
+// would take over, but his neck and jaw don't yet meet them well, so they are not even loaded.
+const WIDEST = 1, BIG = WIDEST > 1.35;
 // Blending softens a photo, so his surprise is pushed a little past the one it comes from.
 const PUSH = {shock: 1.45};
 const LEVEL = {slight: .52, strong: 1}, USUAL = .8;
@@ -255,7 +258,7 @@ export class Face {
     };
     // Mouths next, since he may be asked to talk at once. One that fails to load is just not used.
     const rest = [...m.mouths, ...m.panels.filter(p => !m.mouths.includes(p) && !FIRST.includes(p))];
-    this.all = Promise.all([this.cut().then(() => Promise.all([turned('L'), turned('R')])).then(([L, R]) => { if (L && R) this.turns = {L, R}; }).catch(e => console.error(e)), ...[0, 1, 2, 3].map(async () => { while (rest.length) { const p = rest.shift(); await photo(p).then(im => add(p, im)).catch(e => console.error(e)); } })]);
+    this.all = Promise.all([BIG && this.cut().then(() => Promise.all([turned('L'), turned('R')])).then(([L, R]) => { if (L && R) this.turns = {L, R}; }).catch(e => console.error(e)), ...[0, 1, 2, 3].map(async () => { while (rest.length) { const p = rest.shift(); await photo(p).then(im => add(p, im)).catch(e => console.error(e)); } })]);
     this.wall = this.program(ROOM_VS, ROOM_FS); this.wallBuf = buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
     this.skin = this.program(SKIN_VS, SKIN_FS); this.hole = this.program(HOLE_VS, HOLE_FS);
     this.zoneBuf = buffer(this.zone);
@@ -302,7 +305,7 @@ export class Face {
   }
 
   frame(t) {
-    const dt = Math.min(.05, (t - this.last)/1000); this.last = t; this.step = dt;
+    const dt = Math.max(0, Math.min(.05, (t - this.last)/1000)); this.last = t; this.step = dt;
     const s = this.now, e = EXPRESSIONS[this.name], still = this.calm.matches ? .35 : 1, habit = HABITS[this.mode];
     const talk = this.mouth();
     const full = this.level, to = {shut: e.shut ?? 0, tilt: (e.tilt ?? 0)*full, nod: (e.nod ?? 0)*full, turn: (e.turn ?? 0)*full, gx: e.gx ?? 0, gy: e.gy ?? 0, lean: this.mode === 'listening' ? 1 + this.heard*.6 : 0, energy: 0};
@@ -442,7 +445,7 @@ export class Face {
   }
 
   draw({turn, nod, tilt, breath, shoulders = 0, shutL, shutR, body = {turn: 0, tilt: 0, x: 0}}) {
-    turn = Math.tanh(turn);      // small turns only, until his neck is right in the big ones
+    turn = WIDEST*Math.tanh(turn/WIDEST);
     const gl = this.gl, m = this.mesh, s = this.now, n = m.base.length;
     const {base, pos, posed, delta} = this;
     pos.set(base);
@@ -495,6 +498,7 @@ export class Face {
     // Swinging back fast, it has to be gone by the time he faces you.
     if (this.showing) this.aside = Math.min(this.aside, this.showing === which ? clamp((far - .04)/.2, 0, 1) : 0);
     if (this.aside > 0 && (!this.showing || this.aside < .15)) this.showing = which;
+    if (!turns) this.aside = 0;
     if (!this.aside) this.showing = null;
     // As it does, his outline grows into the one in that photo, so the two never show side by side.
     const into = this.showing && turns[this.showing].swell, grown = this.aside*this.aside*(3 - 2*this.aside);

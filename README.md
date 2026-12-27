@@ -21,7 +21,7 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 
 | Path | What it does |
 |---|---|
-| `public/js/face.js` | The face. Bends and blends 47 photos of Chief in WebGL: eleven moods, 21 mouth shapes, blinking, eye movement and nods. When he turns well to one side, photos of him turned take over: calm, smiling, saying "aa" or "mm", and eyes closed, five to each side. It also draws the room, with its steam and moving light. |
+| `public/js/face.js` | The face. Bends and blends 47 photos of Chief in WebGL: eleven moods, 21 mouth shapes, blinking, eye movement and nods. His head turns are kept small, because bigger ones that swapped to photos of him turned pinched his neck and smeared his mouth. It also draws the room, with its steam and moving light. |
 | `public/js/visemes.js` | Turns text in his five languages into mouth shapes, and fits them to real sound when there is some. Shapes are held about 120 ms, so his lips don't flutter. |
 | `public/js/voice.js` | Speaks a reply sentence by sentence, keeps the lips in step, and times the nods on stressed words. |
 | `public/js/persona.js` | Who Chief is: his manner, his Kuwaiti with example chats, his story, and how he uses memory and search. |
@@ -119,6 +119,5 @@ node tools/webkit_check.mjs        # by hand, on Linux: records his voice coming
 - Tone is measured, not understood: he needs about three turns to learn your usual, and only the words "quieter", "faster" and so on reach him. It works with ElevenLabs listening, not the browser's.
 - His messages need a browser with push notifications. On iPhone, that means adding him to the Home Screen first.
 - With Azure and the Claude voices, lip shapes are estimated from spelling, fitted to the length of the sound. ElevenLabs reports when each letter is said, so its lips are closer.
-- His face is one straight photo bent to turn, so he never turns to a full side view. He has no hands.
-- Turned, he has his own photos for calm, smiling, "aa", "mm" and closed eyes. Other sounds and moods on a turned head are bent from the straight photos.
+- His head only turns a little. The ten photos of him turned are kept in `originals/turned/` but not used for now; `WIDEST` in `public/js/face.js` sets how far he may turn. He has no hands.
 - His voice must stay on ElevenLabs' v4 models. Flash, Multilingual v2 and v3 turn the same voice into a different man who doesn't sound Kuwaiti.

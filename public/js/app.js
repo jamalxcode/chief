@@ -104,9 +104,9 @@ services.then(async s => {
   if (d.words) Object.assign(d.on, {
     level: l => face.hearing(l),
     breath, resumed: forgetEarly,
-    started() { if (state !== 'listening') return; lastWords = performance.now(); caption('Go on…'); },
+    started() { if (state !== 'listening') return; lastWords = performance.now(); caption(GO_ON[ears.language]); },
     ended: finishListening,
-    cutIn() { interrupt(); startListening(); caption('Go on…'); },
+    cutIn() { interrupt(); startListening(); caption(GO_ON[ears.language]); },
     lost() { mute('The microphone was disconnected. Press Talk to start again.'); },
   });
   d.onState(({state: s, reason}) => {
@@ -348,6 +348,7 @@ function hear(text, final) {
 const SOUNDS_LIKE = {
   'ar-KW': 'هذا صوتي الحين، شرايك؟', 'en-US': 'This is how I sound now.', 'ru-RU': 'Вот так я теперь звучу.', 'fr-FR': 'Voilà ma voix maintenant.', 'ka-GE': 'აი, ასე ვჟღერ ახლა.',
 };
+const GO_ON = {'ar-KW': 'كمّل…', 'en-US': 'Go on…', 'ru-RU': 'Слушаю…', 'fr-FR': 'Je t’écoute…', 'ka-GE': 'გისმენ…'};
 const MIC_ON = {
   'ar-KW': 'Microphone on. Speak Arabic, no need to press anything.', 'en-US': 'Microphone on. Speak English, no need to press anything.',
   'ru-RU': 'Микрофон включён. Говорите по-русски, ничего нажимать не нужно.', 'fr-FR': 'Micro activé. Parlez français, sans rien toucher.', 'ka-GE': 'მიკროფონი ჩართულია. ილაპარაკეთ ქართულად, დაჭერა არ არის საჭირო.',
@@ -599,9 +600,15 @@ function drawLanguages() {
     ears.language = name;
     chips($('languages'), Object.keys(EARS), choose, name, EARS);
   };
-  hearIn = name => { store.set('hears', name); pick(name); prepareQuips(); };
+  hearIn = name => {
+    store.set('hears', name);
+    // Replaced, not changed, since the live line was opened with the old list.
+    if (!ears.known?.includes(name)) store.set('known', ears.known = [...ears.known ?? [], name]);
+    pick(name); prepareQuips();
+  };
   const choose = name => { hearIn(name); if (live && state === 'listening') startListening(); };
   $('language-title').hidden = false;
+  ears.known = [...new Set([...store.get('known') ?? [], store.get('hears')])].filter(l => EARS[l]);
   // Arabic unless they choose otherwise, whatever language their browser is in.
   pick(EARS[store.get('hears')] ? store.get('hears') : 'ar-KW');
 }
