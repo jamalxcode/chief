@@ -25,9 +25,8 @@ The same page runs in two places:
 
 GitHub tests him and puts him live on Cloudflare Workers with every push to `main` (`.github/workflows/deploy.yml`). Until everything below is ready, the run says what is still needed and stops.
 
-1. The photos in `public/assets/` must be in the repo. They are left out while it is public (see below).
-2. Make a Cloudflare account, then an API token from the **Edit Cloudflare Workers** template, for that one account.
-3. In this repo, open **Settings**, **Secrets and variables**, **Actions**, and add these repository secrets:
+1. Make a Cloudflare account, then an API token from the **Edit Cloudflare Workers** template, for that one account.
+2. In this repo, open **Settings**, **Secrets and variables**, **Actions**, and add these repository secrets:
 
 | Name | What it is |
 |---|---|
@@ -41,9 +40,9 @@ One voice is enough. With both, a switch appears in the page's panel, and if one
 
 After changing a secret, run **Put Chief live** again from the **Actions** tab. Never put a key in the repo's files or in a chat.
 
-## The face's photos are not in this repo
+## Change his face
 
-This repo is public, so the expression sheet and `public/assets/` are left out. To build them:
+`public/assets/` is made from an AI-generated expression sheet: neutral, big smile, speaking, raised brows, worried, soft smile. To rebuild it from a new sheet:
 
 ```
 pip install mediapipe==0.10.21 scipy pillow      # Python 3.12 or older
@@ -55,7 +54,7 @@ python tools/build_face.py "Expression Sheet.png" public/assets
 ```
 npm install && npx playwright install chromium
 cp .dev.vars.example .dev.vars     # fill in, then: npm run dev
-npm test                           # stand-ins for every outside service; needs public/assets
+npm test                           # stand-ins for every outside service
 ```
 
 ## Known limits
