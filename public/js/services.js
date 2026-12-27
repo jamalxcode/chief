@@ -11,7 +11,16 @@ export async function connect(askForCode) {
   if (!config?.chief) return {brain: null, tts: null, ears: null, voices: [], where: 'nowhere'};
   if (config.missing.length) return {brain: null, tts: null, ears: null, voices: [], where: 'unfinished', missing: config.missing};
   if (!config.open) await askForCode(code => post('api/login', {code}));
-  return {brain: brain(), tts: config.voices.length ? new Speaker() : null, ears: Ears.create(), voices: config.voices, where: 'own'};
+  return {brain: brain(), tts: config.voices.length ? new Speaker() : null, ears: findEars(), voices: config.voices, where: 'own'};
+}
+
+// ElevenLabs listens if its key allows, since it knows Kuwaiti better; otherwise the browser does.
+async function findEars() {
+  if (window.AudioWorkletNode && navigator.mediaDevices) {
+    const {ready} = await fetch('api/hear').then(r => r.json()).catch(() => ({}));
+    if (ready) return new Listener();
+  }
+  return Ears.create();
 }
 
 async function post(url, body, signal) {
@@ -107,8 +116,97 @@ function edges(buffer) {
   return a === b ? {from: 0, to: buffer.duration*1000} : {from: a/buffer.sampleRate*1000, to: b/buffer.sampleRate*1000};
 }
 
+// Keeps the microphone open through a whole conversation. It works out on this device when you
+// start and stop talking, and only what you said goes to the server, so silence is never sent.
+// While Chief thinks or talks it is on guard, and only a clear voice counts as cutting in.
+const PIECE_MS = 50, LEAD = 12, PAUSE_MS = 1200, LONGEST_MS = 45000;
+class Listener {
+  handsFree = true; canCutIn = true;
+  constructor() { this.language = 'ar-KW'; this.on = {level() {}, started() {}, ended() {}, cutIn() {}, lost() {}}; this.reset(); this.guard = true; this.deafUntil = 0; }
+  onPartial() {}                 // the words come all at once, at the end
+  onFinal() {}
+  onState() {}
+  reset() { this.pieces = []; this.talking = false; this.hot = 0; this.quiet = 0; this.room = .01; this.echo = 0; this.guardedFor = 0; }
+
+  // Must be called from a press the first time, so the browser allows it.
+  async open() {
+    if (this.line) return;
+    const line = this.line = {context: new AudioContext()};
+    try {
+      line.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+      await line.context.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url));
+      if (this.line !== line) return this.shut(line);
+      const node = new AudioWorkletNode(line.context, 'mic', {numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit'});
+      node.port.onmessage = e => { if (this.line === line) this.take(e.data); };
+      line.context.createMediaStreamSource(line.stream).connect(node);
+      line.stream.getTracks().forEach(t => { t.onended = () => { if (this.line === line) { this.close(); this.on.lost(); } }; });
+      await line.context.resume();
+      this.reset();
+    } catch (e) {
+      this.close(line);
+      throw {code: e.name === 'NotAllowedError' ? 'not_granted' : 'unavailable'};
+    }
+  }
+  shut(line) { line.stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); if (line.context.state !== 'closed') line.context.close(); }
+  close(line = this.line) { if (!line) return; this.shut(line); if (this.line === line) this.line = null; this.guard = true; }
+
+  // Keys are loud next to a laptop's microphone, so typing doesn't count as talking.
+  typing() { this.deafUntil = performance.now() + 900; }
+  // Listening for your turn. What you said while cutting in is kept.
+  listen() { this.guard = false; this.guardedFor = 0; }
+  // Chief is thinking or, with speaking set, talking.
+  watch(speaking = false) { this.guard = true; this.speaking = speaking; this.guardedFor = 0; this.echo = 0; this.hot = 0; if (this.talking) { this.talking = false; this.pieces = []; } }
+
+  take({sound, loud}) {
+    this.pieces.push(sound);
+    // Quietest lately is the room itself. On guard, whatever leaks from the speakers is the floor.
+    if (!this.guard && !this.talking) this.room = loud < this.room ? loud : Math.min(.03, this.room*1.01 + 1e-6);
+    let bar = Math.max(.008, this.room*3), need = 4;
+    if (this.guard) {
+      this.guardedFor += PIECE_MS;
+      this.echo += (loud - this.echo)*(loud > this.echo ? .06 : .02);
+      bar = Math.max(.025, this.room*4, this.echo*2.2); need = 6;
+      // Echo cancelling needs a moment to settle each time he starts.
+      if (this.speaking && (!this.canCutIn || this.guardedFor < 700)) bar = Infinity;
+    }
+    if (performance.now() < this.deafUntil && !this.talking) bar = Infinity;
+    const heard = loud > (this.talking ? bar*.7 : bar);
+    if (this.talking) {
+      this.quiet = heard ? 0 : this.quiet + PIECE_MS;
+      if (heard) this.on.level(Math.min(1, loud*8));
+      if (this.quiet >= PAUSE_MS || this.pieces.length*PIECE_MS >= LONGEST_MS) this.on.ended();
+      return;
+    }
+    this.hot = heard ? this.hot + 1 : Math.max(0, this.hot - 1);
+    if (this.hot >= need) {
+      const cutIn = this.guard;
+      this.talking = true; this.hot = this.quiet = 0; this.guard = false;
+      if (cutIn) this.on.cutIn(); else this.on.started();
+    } else if (this.pieces.length > LEAD) this.pieces.shift();
+  }
+
+  // Sends off what was said and resolves with the words.
+  async words() {
+    const {pieces} = this;
+    this.pieces = []; this.talking = false; this.watch();
+    const r = await fetch('api/hear?language=' + this.language.slice(0, 2), {method: 'POST', headers: {'content-type': 'audio/wav'}, body: wav(pieces)});
+    const answer = await r.json().catch(() => ({}));
+    if (!r.ok) throw {code: answer.code ?? 'unavailable'};
+    return answer.text;
+  }
+}
+function wav(pieces, rate = 16000) {
+  const bytes = pieces.reduce((n, p) => n + p.byteLength, 0), head = new DataView(new ArrayBuffer(44));
+  const text = (at, s) => [...s].forEach((c, i) => head.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); head.setUint32(4, 36 + bytes, true); text(8, 'WAVEfmt '); head.setUint32(16, 16, true);
+  head.setUint16(20, 1, true); head.setUint16(22, 1, true); head.setUint32(24, rate, true); head.setUint32(28, rate*2, true);
+  head.setUint16(32, 2, true); head.setUint16(34, 16, true); text(36, 'data'); head.setUint32(40, bytes, true);
+  return new Blob([head, ...pieces], {type: 'audio/wav'});
+}
+
 // The browser's speech recognition, which must be told the language.
 class Ears {
+  handsFree = true;
   static languages = {'ar-KW': 'العربية', 'en-US': 'English'};
   static create() {
     const Engine = window.SpeechRecognition ?? window.webkitSpeechRecognition;
@@ -135,14 +233,16 @@ class Ears {
       };
       e.onerror = ev => { this.error = ev.error; no({code: ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'not_granted' : 'unavailable'}); };
       e.onend = () => {
+        const replaced = this.engine !== e && !e.finished;
         if (this.engine === e) this.engine = null;
         no({code: 'unavailable'});
         e.finished?.();
-        this.states.forEach(f => f({state: 'idle', reason: e.finished ? 'stopped' : 'ended'}));
+        if (!replaced) this.states.forEach(f => f({state: 'idle', reason: e.finished ? 'stopped' : 'ended'}));
       };
       e.start();
     });
   }
+  cancel() { this.engine?.abort(); }
   stop() {
     const e = this.engine;
     if (!e) return Promise.resolve();

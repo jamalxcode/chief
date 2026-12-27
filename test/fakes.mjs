@@ -13,7 +13,7 @@ export function wav(seconds, quiet = .1, rate = 16000) {
 }
 
 export function install() {
-  const seen = {claude: [], eleven: [], azure: [], fail: {}};
+  const seen = {claude: [], eleven: [], azure: [], heard: [], ears: false, fail: {}};
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input.url ?? input), headers = new Headers(init.headers);
     if (url.startsWith('https://api.anthropic.com/')) {
@@ -29,6 +29,13 @@ export function install() {
         {type: 'message_stop'},
       ];
       return new Response(events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), {headers: {'content-type': 'text/event-stream'}});
+    }
+    if (url === 'https://api.elevenlabs.io/v1/speech-to-text') {
+      const form = init.body, file = form.get('file');
+      if (!seen.ears) return Response.json({detail: 'missing_permissions'}, {status: 401});
+      if (!file) return Response.json({detail: 'no file'}, {status: 422});
+      seen.heard.push({language: form.get('language_code'), type: file.type, bytes: file.size});
+      return Response.json({text: seen.words ?? ' شلونك يا چيف؟ '});
     }
     if (url.startsWith('https://api.elevenlabs.io/')) {
       const body = JSON.parse(init.body); seen.eleven.push({url, headers, body});

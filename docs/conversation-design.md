@@ -8,13 +8,15 @@ Warm, quick, a little dry, curious about you. He talks like a good friend with s
 
 | Moment | What he does |
 |---|---|
-| Waiting | Breathes, blinks, glances around, follows your pointer. |
-| You talk | Leans in, holds eye contact, nods about every seven words, and mirrors the feeling of your last few words. |
+| Opening | One press, or entering the access code, opens a conversation that keeps going until you press Mute. |
+| Waiting | Breathes, blinks, glances around, settles into a new pose every few seconds, follows your pointer. |
+| You talk | Leans in, holds eye contact, nods, tilts his head and lifts his brows with your voice. With the browser listening he also mirrors the feeling of your last few words. |
 | You pause | After about a second he takes it as the end of your turn. |
 | He thinks | Looks up and away with one brow raised, as people do. |
 | He talks | Starts on the first finished sentence while the rest is still being written. Each sentence carries its own mood. |
-| You cut in | Press Talk and he stops at once and listens. |
-| He finishes | Holds the last expression for a moment, then relaxes. |
+| You cut in | Just talk, and he stops and listens. With the browser listening, press Cut in instead. |
+| He finishes | Holds the last expression for a moment, relaxes, and listens again. |
+| Silence | Never sent anywhere. After four minutes without a word, or when you switch tabs, the microphone turns off. |
 
 ## Moods
 
@@ -33,12 +35,11 @@ Gestures: `nod`, `shake`, `wink`.
 
 ## Language
 
-He answers in the language and dialect you use. In Arabic he defaults to everyday Kuwaiti.
+He listens for Kuwaiti unless you choose English in the panel, and answers in the language of your latest message. His own Arabic is everyday Kuwaiti.
 
 ## Ideas for later
 
 - **Real mouth positions from Azure.** Its live connection may report them, which would beat the spelling estimate for Fahed.
 - **More photos of Chief**, such as closed eyes, a rounded "oo" mouth and slight side views, for richer movement.
-- **Hands-free talk**, with no press per turn. His own site makes this possible.
 - **Small sounds while listening**, such as "mm" and "إي".
 - **Memory between visits**, such as your name and what you were working on.

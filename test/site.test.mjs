@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {env, withEleven, install} from './fakes.mjs';
+import {env, withEleven, install, REPLY} from './fakes.mjs';
 const seen = install();
 const {default: chief} = await import('../server/index.js');
 
@@ -48,18 +48,22 @@ try {
   await p.waitForSelector('#form:not([hidden])');
   if (process.argv[2]) await p.screenshot({path: process.argv[2] + '/site.png'});
 
-  // Azure only: he hears, thinks, and speaks with moving lips.
-  await p.click('#mic'); await state(p, 'listening');
+  // Azure only, with the browser listening. Entering the code opens the conversation, he hears,
+  // thinks, speaks with moving lips, and listens again.
+  await state(p, 'listening');
   assert.equal(await p.evaluate(() => mic.lang), 'ar-KW');
   await p.evaluate(() => { mic.say('I got the', false); mic.say('I got the job', true); });
   await state(p, 'speaking');
   const shapes = await p.evaluate(async () => { const s = new Set(); for (let i = 0; i < 30; i++) { s.add(chiefFace.opening.toFixed(1)); await new Promise(r => setTimeout(r, 25)); } return s.size; });
   assert.ok(shapes > 8, `mouth shapes: ${shapes}`);
-  await state(p, 'idle');
+  await state(p, 'listening');
   assert.equal(seen.claude.at(-1).body.messages.at(-1).content, 'I got the job');
   assert.deepEqual((await said(p)).slice(-3), ['Wait, really?', 'هذا خبر وايد حلو.', 'So what happens on Monday?']);
   assert.equal(seen.azure.length, 3);
-  assert.equal(await p.textContent('#status'), '');
+  // The browser hanging up on a silence is not the end of the conversation.
+  await p.evaluate(() => { window.old = mic; mic.onend(); });
+  await p.waitForFunction(() => window.mic !== window.old); await state(p, 'listening');
+  await p.click('#mic'); await state(p, 'idle');
 
   // The code is remembered, both voices are offered, and exact timing drives the lips.
   settings = withEleven;
@@ -73,13 +77,51 @@ try {
   await p.click('#close-panel');
   await p.fill('#message', 'hello'); await p.press('#message', 'Enter'); await state(p, 'speaking');
   await p.click('#mic'); await state(p, 'listening');
-  await p.click('#mic'); await state(p, 'idle');
+  await p.waitForTimeout(1000); await p.click('#mic'); await state(p, 'idle');
 
   // Both voices down: captions still carry the reply.
   seen.fail = {eleven: 500, azure: 500};
   await p.fill('#message', 'hello'); await p.press('#message', 'Enter');
   await p.waitForFunction(() => /captions/.test(document.querySelector('#status').textContent));
   await state(p, 'idle');
+
+  // With a key that may listen: one press, then a conversation without another.
+  seen.fail = {}; seen.ears = true; settings = withEleven;
+  await p.addInitScript(() => {
+    // A microphone in a quiet room that talks when told to.
+    navigator.mediaDevices.getUserMedia = async () => {
+      const c = new AudioContext(), out = c.createMediaStreamDestination(), hum = c.createOscillator(), voice = window.voiceLevel = c.createGain();
+      voice.gain.value = .0005; hum.connect(voice).connect(out); hum.start();
+      return window.line = out.stream;
+    };
+    window.talk = async (ms, level = .3) => { voiceLevel.gain.value = level; await new Promise(r => setTimeout(r, ms)); voiceLevel.gain.value = .0005; };
+    window.micOn = () => window.line?.getTracks()[0].readyState === 'live';
+  });
+  const replies = () => seen.claude.length, start = replies();
+  await p.reload(); await p.waitForSelector('#languages button >> nth=1', {state: 'attached'});
+  await p.click('#mic'); await state(p, 'listening');
+  await p.waitForTimeout(2500);
+  assert.equal(seen.heard.length, 0, 'silence is never sent');
+  await p.evaluate(() => talk(900)); await state(p, 'thinking'); await state(p, 'speaking');
+  assert.equal(seen.claude.at(-1).body.messages.at(-1).content, 'شلونك يا چيف؟');
+  assert.equal(seen.heard.length, 1); assert.equal(seen.heard[0].language, 'ar'); assert.equal(seen.heard[0].type, 'audio/wav');
+  assert.ok(seen.heard[0].bytes > 32000*1.5 && seen.heard[0].bytes < 32000*4, `sent ${seen.heard[0].bytes} bytes`);
+  // His own voice, faint in the microphone, doesn't stop him; yours does, and nothing needs pressing.
+  await p.waitForTimeout(750); await p.evaluate(() => talk(400, .02));
+  assert.equal(await p.evaluate(() => document.body.dataset.state), 'speaking');
+  await p.evaluate(() => talk(700)); await state(p, 'listening');
+  await state(p, 'speaking'); assert.equal(seen.heard.length, 2);
+  await state(p, 'listening');
+  // If the microphone hears his own words, he doesn't answer himself.
+  const before = replies(); seen.words = REPLY;
+  await p.evaluate(() => talk(700)); await state(p, 'thinking'); await state(p, 'listening');
+  assert.equal(replies(), before); delete seen.words;
+  // Mute lets go of the microphone.
+  assert.equal(await p.textContent('#mic-label'), 'Mute'); assert.equal(await p.evaluate(() => micOn()), true);
+  if (process.argv[2]) await p.screenshot({path: process.argv[2] + '/live.png'});
+  await p.click('#mic'); await state(p, 'idle');
+  assert.equal(await p.evaluate(() => micOn()), false);
+  assert.equal(replies(), start + 2);
 
   settings = {ACCESS_CODE: 'x'};
   await p.reload(); await p.fill('#message', 'hi'); await p.press('#message', 'Enter');

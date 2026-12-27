@@ -2,7 +2,7 @@
 // Every photo shares one mesh, so any mix of expressions lines up. The upper and lower
 // face mix separately, which lets the mouth talk while the eyes keep the mood.
 // Assets come from tools/build_face.py. The rest of the app uses only:
-//   express(name), gesture(name), look(x, y), and the mode / mouth properties.
+//   express(name), gesture(name), look(x, y), hearing(level), and the mode / mouth properties.
 
 // up, low: how much of each photo the upper and lower face take; the rest is neutral.
 // open: resting mouth opening. shut: eyelids lowered. tilt in degrees, nod in pixels.
@@ -20,6 +20,18 @@ export const EXPRESSIONS = {
 const PANELS = ['neutral', 'smile', 'talk', 'raised', 'worried', 'soft'];
 const CROP = 452;      // photo rows shown; below this the shoulders run off the photo's sides
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const around = r => (Math.random()*2 - 1)*r;
+// A slow wander between -1 and 1 that never visibly repeats.
+const drift = (t, seed) => (Math.sin(t/1310 + seed) + Math.sin(t/2090 + seed*2.3) + Math.sin(t/3370 + seed*4.1))/2.4;
+
+// What he does unprompted: how far his head shifts (turn, tilt, nod), how often in ms, how far
+// his eyes roam, and how likely each shift brings raised brows or a small nod.
+const HABITS = {
+  idle:      {shift:[.55, 1.6, 2], every:[2600, 3600], eyes:.3, brow:.25, nod:0},
+  listening: {shift:[.35, 2.4, 2.5], every:[1300, 1700], eyes:.08, brow:.4, nod:.45},
+  thinking:  {shift:[.7, 2, 2.5], every:[900, 1300], eyes:.4, brow:.5, nod:0},
+  speaking:  {shift:[.6, 1.8, 2], every:[900, 1500], eyes:.16, brow:.3, nod:.12},
+};
 
 const SKIN_VS = `attribute vec2 pos,t0,t1,t2,t3,t4,t5; attribute vec2 zone; uniform vec4 view;
 varying vec2 v0,v1,v2,v3,v4,v5,vz;
@@ -57,6 +69,8 @@ export class Face {
     this.now = {up: PANELS.map(() => 0), low: PANELS.map(() => 0), talk:0, wide:0, round:0, shut:0, tilt:0, nod:0, turn:0, gx:0, gy:0, lean:0, energy:0};
     this.point = {x:0, y:0, until:0};
     this.gaze = {x:0, y:0, next:0};
+    this.pose = {turn:0, tilt:0, nod:0, brow:0, next:0, mode:'idle'};
+    this.heard = 0;                // how loudly you are speaking, 0 to 1
     this.moves = [];
     this.blinkAt = 1200; this.blink0 = -1e4; this.last = 0;
     this.calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -65,7 +79,9 @@ export class Face {
 
   express(name) { if (EXPRESSIONS[name]) this.name = name; }
   // nod, shake or wink
-  gesture(kind) { this.moves.push({kind, at: performance.now()}); }
+  gesture(kind, size = 1) { this.moves.push({kind, size, at: performance.now()}); }
+  // Called while you speak, so he leans in and reacts to your voice.
+  hearing(level) { this.heard = Math.max(this.heard, clamp(level, 0, 1)); }
   look(x, y) { this.point = {x: clamp(x, -1, 1), y: clamp(y, -1, 1), until: performance.now() + 2500}; }
 
   // Without WebGL he is a still photo with a voice.
@@ -136,9 +152,10 @@ export class Face {
 
   frame(t) {
     const dt = Math.min(.05, (t - this.last)/1000); this.last = t;
-    const s = this.now, e = EXPRESSIONS[this.name], still = this.calm.matches ? 0 : 1;
+    const s = this.now, e = EXPRESSIONS[this.name], still = this.calm.matches ? .35 : 1, habit = HABITS[this.mode];
     const talk = this.mode === 'speaking' ? this.mouth() : null;
-    const to = {talk: e.open ?? 0, wide:0, round:0, shut: e.shut ?? 0, tilt: e.tilt ?? 0, nod: e.nod ?? 0, turn: e.turn ?? 0, gx: e.gx ?? 0, gy: e.gy ?? 0, lean: this.mode === 'listening' ? 1 : 0, energy: 0};
+    const to = {talk: e.open ?? 0, wide:0, round:0, shut: e.shut ?? 0, tilt: e.tilt ?? 0, nod: e.nod ?? 0, turn: e.turn ?? 0, gx: e.gx ?? 0, gy: e.gy ?? 0, lean: this.mode === 'listening' ? 1 + this.heard*.6 : 0, energy: 0};
+    this.heard *= Math.exp(-dt*2.5);
     const up = {...e.up}, low = {...e.low};
     if (talk) {
       // Words own the mouth. A toothy smile becomes a closed one so lips can meet.
@@ -150,16 +167,24 @@ export class Face {
 
     // Small eye movements, so he never stares. He looks at you while listening.
     if (t > this.gaze.next) {
-      const range = {listening:.06, thinking:.2, speaking:.16}[this.mode] ?? .22;
-      this.gaze = {x:(Math.random()*2-1)*range, y:(Math.random()*2-1)*range*.5, next: t + 700 + Math.random()*2200};
+      this.gaze = {x: around(habit.eyes), y: around(habit.eyes*.5), next: t + 600 + Math.random()*1700};
     }
+    // Every so often he settles into a new pose; sooner when what he is doing changes.
+    const pose = this.pose;
+    if (t > pose.next || pose.mode !== this.mode) {
+      const [turn, tilt, nod] = habit.shift, [least, more] = habit.every;
+      Object.assign(pose, {turn: around(turn), tilt: around(tilt), nod: around(nod), brow: Math.random() < habit.brow ? .25 + Math.random()*.25 : 0, next: t + least + Math.random()*more, mode: this.mode});
+      if (Math.random() < habit.nod) this.gesture('nod', .55 + Math.random()*.25);
+    }
+    to.turn += pose.turn*still; to.tilt += pose.tilt*still; to.nod += pose.nod*still;
+    up.raised = (up.raised ?? 0) + pose.brow + (this.mode === 'listening' ? this.heard*.25 : 0);
     to.gx += this.gaze.x; to.gy += this.gaze.y;
     if (t < this.point.until && this.mode !== 'thinking') { to.gx += this.point.x*.55; to.gy += this.point.y*.45; }
     to.turn += to.gx*.6;
 
     const ease = (from, goal, rate) => from + (goal - from)*(1 - Math.exp(-dt*rate));
     PANELS.forEach((p, i) => { s.up[i] = ease(s.up[i], up[p] ?? 0, 7); s.low[i] = ease(s.low[i], low[p] ?? 0, 8); });
-    const rates = {talk:24, wide:18, round:18, gx:24, gy:24, shut:14, energy:4};
+    const rates = {talk:24, wide:18, round:18, gx:24, gy:24, shut:14, energy:4, turn:3.5, tilt:3, nod:3.5};
     for (const k in to) s[k] = ease(s[k], to[k], rates[k] ?? 5);
 
     // Blinks, sway and gestures sit on top of the eased pose.
@@ -169,16 +194,16 @@ export class Face {
     this.moves = this.moves.filter(m => {
       const p = (t - m.at)/(m.kind === 'wink' ? 420 : 950); if (p > 1) return false;
       const w = Math.sin(p*Math.PI);
-      if (m.kind === 'nod') nod += w*Math.sin(p*Math.PI*3)*6;
+      if (m.kind === 'nod') nod += w*Math.sin(p*Math.PI*3)*7*(m.size ?? 1);
       if (m.kind === 'shake') turn += w*Math.sin(p*Math.PI*5)*1.1;
       if (m.kind === 'wink') wink = w;
       return true;
     });
     this.draw({
-      turn: s.turn + turn + Math.sin(t/2300)*.22*still,
-      nod: s.nod + nod + s.gy*2 + s.energy*3*still + Math.sin(t/1700)*.7*still,
-      tilt: s.tilt + Math.sin(t/3100)*.7*still + Math.sin(t/900)*s.energy*.6*still,
-      breath: Math.sin(t/1500)*still,
+      turn: s.turn + turn + drift(t, 1)*.6*still,
+      nod: s.nod + nod + s.gy*2 + s.energy*3*still + drift(t, 2)*1.8*still,
+      tilt: s.tilt + drift(t, 3)*1.1*still + Math.sin(t/900)*s.energy*.6*still,
+      breath: Math.sin(t/680)*1.7*still,
       shutL: clamp(Math.max(s.shut + blink, wink), 0, 1), shutR: clamp(s.shut + blink, 0, 1),
     });
   }

@@ -13,10 +13,16 @@ const face = window.chiefFace = new Face($('stage'));
 let history = store.get('history', []);
 let state = 'idle', job = null, calmDown = 0;
 
+// On his own site one press opens a conversation that keeps going: he listens, answers and
+// listens again. `live` is true while it is open, which is also when the microphone is on.
+let live = false;
 const LABELS = {idle:'Talk', listening:'Done', thinking:'Talk', speaking:'Talk'};
+const LIVE_LABELS = {idle:'Mute', listening:'Mute', thinking:'Mute', speaking:'Cut in'};
 function setState(s) {
   state = document.body.dataset.state = face.mode = s;
-  $('mic-label').textContent = LABELS[s];
+  document.body.dataset.live = live;
+  $('mic-label').textContent = (live ? LIVE_LABELS : LABELS)[s];
+  if (live && ears?.words && (s === 'thinking' || s === 'speaking')) ears.watch(s === 'speaking');
 }
 const status = t => { $('status').textContent = t; };
 
@@ -59,6 +65,13 @@ services.then(async s => {
   if (s.where === 'own') drawLanguages();
   d.onPartial(({text}) => hear(text, false));
   d.onFinal(({text}) => hear(text, true));
+  if (d.words) Object.assign(d.on, {
+    level: l => face.hearing(l),
+    started() { if (state !== 'listening') return; lastWords = performance.now(); $('caption').textContent = 'Go on…'; },
+    ended: finishListening,
+    cutIn() { interrupt(); startListening(); $('caption').textContent = 'Go on…'; },
+    lost() { mute('The microphone was disconnected. Press Talk to start again.'); },
+  });
   d.onState(({state: s, reason}) => {
     if (s === 'idle' && state === 'listening' && reason !== 'stopped') finishListening();
   });
@@ -75,8 +88,10 @@ function askForCode(tryCode) {
       try { await tryCode($('code').value); }
       catch (e) { status(e.code === 'wrong_code' ? 'That code isn’t right.' : e.code === 'rate_limited' ? 'Too many tries. Wait a minute.' : 'I couldn’t check that. Try again.'); return; }
       $('code').value = ''; $('gate').hidden = true; $('form').hidden = false;
-      $('caption').textContent = 'Good to see you. Press Talk and say something, or type below.';
+      $('caption').textContent = 'Good to see you. Allow the microphone and just talk, or type below.';
       setMood('smile'); settle(); $('message').focus(); done();
+      // Entering the code was a press, so the conversation can open by itself.
+      services.then(s => s.ears).then(d => { if (d && ears && state === 'idle' && !live) converse(); });
     };
   });
 }
@@ -100,7 +115,8 @@ async function speakLine(beat) {
 function settle() {
   setState('idle');
   clearTimeout(calmDown);
-  calmDown = setTimeout(() => { if (state === 'idle') face.express('soft'); }, 1800);
+  calmDown = setTimeout(() => { if (state === 'idle' || live) face.express('soft'); }, 1800);
+  if (live) startListening();
 }
 
 function interrupt() {
@@ -149,6 +165,7 @@ async function send(text) {
       $('caption').textContent = 'I need your OK before I can answer.'; setMood('concern'); return settle();
     }
     const busy = e?.code === 'rate_limited';
+    if (busy || e?.code === 'bad_key') mute();
     if (e?.code === 'locked') return location.reload();
     status(busy ? 'The limit has been reached for now. Try again later.' : e?.code === 'bad_key' ? 'Claude refused the server’s key. Check ANTHROPIC_API_KEY.' : 'That reply didn’t come through. Send it again.');
     speakLine({text: busy ? 'I need a breather. Give me a little while.' : 'Sorry, I lost my train of thought. Say that again?', mood: 'concern'});
@@ -177,6 +194,7 @@ function hear(text, final) {
   if (final) { finals = (finals + ' ' + text).trim(); partial = ''; } else partial = text;
   const all = (finals + ' ' + partial).trim();
   $('caption').textContent = all || 'I’m listening.';
+  face.hearing(.6);
   // React while they talk: mirror the feeling of the last few words, and nod along.
   const recent = all.split(/\s+/).slice(-6).join(' ');
   setMood(TELLS.find(([, re]) => re.test(recent))?.[0] ?? 'soft');
@@ -186,36 +204,135 @@ function hear(text, final) {
   quiet = setTimeout(finishListening, final ? 1100 : 2200);
 }
 
+const LANGUAGE = {'ar-KW': 'Arabic', 'en-US': 'English'};
+const micOff = 'The microphone is off for this page. You can still type.';
+let round = 0, carried = '', lastWords = 0, misses = 0, opened = 0;
+
 function listen() {
   interrupt();
   finals = partial = ''; words = 0;
   const started = ears.start();   // must run directly inside the press
-  setState('listening'); setMood('soft'); status(`Listening${{'ar-KW': ' for Arabic', 'en-US': ' for English'}[ears.language] ?? ''}. Pause when you’re done, or press Done.`);
+  setState('listening'); setMood('soft'); status('Listening. Pause when you’re done, or press Done.');
   $('heard').textContent = ''; $('caption').textContent = 'I’m listening.';
   started.catch(e => {
     if (state !== 'listening') return;
-    if (e?.code === 'not_granted') { ears = null; status('The microphone is off for this page. You can still type.'); }
+    if (e?.code === 'not_granted') { ears = null; status(micOff); }
     else status(e?.code === 'dismissed' ? 'Press Talk again when you’re ready to use the microphone.' : 'I couldn’t reach the microphone. Try again, or type.');
     $('caption').textContent = 'You can type to me too.';
     settle();
   });
 }
 
+// Opens the conversation.
+async function converse() {
+  interrupt();
+  live = true; carried = ''; misses = 0; opened = lastWords = performance.now();
+  $('heard').textContent = ''; $('caption').textContent = 'I’m listening.';
+  setState('idle'); setMood('soft'); status('Waiting for the microphone…');
+  try { await ears.open?.(); }
+  catch (e) {
+    mute(e?.code === 'not_granted' ? 'The microphone is blocked for this page. Allow it in the browser’s address bar and press Talk, or type.' : 'I couldn’t reach the microphone. Press Talk to try again, or type.');
+    $('caption').textContent = 'You can type to me too.';
+    return;
+  }
+  if (live && state === 'idle') startListening();
+}
+
+// Listens for the next turn of an open conversation.
+function startListening() {
+  finals = partial = ''; words = 0;
+  setState('listening');
+  status(`Microphone on. Speak ${LANGUAGE[ears.language]}, no need to press anything.`);
+  if (ears.words) return ears.listen();
+  const me = ++round;
+  ears.start().catch(e => {
+    if (me !== round || state !== 'listening') return;
+    if (e?.code === 'not_granted') return mute(micOff);
+    // Browsers hang up now and then; try again, but not forever.
+    if (++misses > 4) return mute('I couldn’t reach the microphone. Press Talk to try again, or type.');
+    setTimeout(() => { if (me === round && live && state === 'listening') startListening(); }, 400*misses);
+  });
+}
+
+// Closes the conversation and the microphone.
+function mute(why = 'Microphone off. Press Talk to start again.') {
+  round++; live = false; carried = '';
+  clearTimeout(quiet);
+  if (ears?.close) ears.close(); else ears?.cancel?.();
+  if (state === 'listening' || state === 'idle') { setState('idle'); setMood('soft'); $('caption').textContent = 'I’m here when you want me.'; }
+  else setState(state);
+  status(why);
+}
+
 async function finishListening() {
   if (state !== 'listening') return;
   clearTimeout(quiet);
-  setState('thinking'); setMood('thinking');
-  // Late words still count while the microphone closes.
-  const late = ears.onFinal(({text}) => { finals = (finals + ' ' + text).trim(); partial = ''; });
-  await Promise.race([Promise.resolve(ears.stop()).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
-  late?.();
-  if (state !== 'thinking') return;
-  const said = (finals + ' ' + partial).trim();
-  if (said) return send(said);
+  const me = ++round;
+  let said, trouble;
+  if (ears.words) {
+    const heard = ears.words();   // takes the recording before he goes on guard
+    setState('thinking'); setMood('thinking');
+    said = await heard.catch(e => { trouble = e?.code ?? 'unavailable'; return ''; });
+    // You carried on after a pause, so this is only the first half.
+    if (me !== round || state !== 'thinking') { if (live && state === 'listening') carried = (carried + ' ' + said).trim(); return; }
+    if (trouble === 'locked') return location.reload();
+    if (isEcho(said)) { ears.canCutIn = false; said = ''; }
+  } else {
+    // Nothing said yet: the browser just stopped waiting, so carry on quietly.
+    if (live && !(finals + partial).trim()) return stillThere() && setTimeout(() => { if (me === round && live && state === 'listening') startListening(); }, 250);
+    setState('thinking'); setMood('thinking');
+    // Late words still count while the microphone closes.
+    const late = ears.onFinal(({text}) => { finals = (finals + ' ' + text).trim(); partial = ''; });
+    await Promise.race([Promise.resolve(ears.stop()).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+    late?.();
+    if (state !== 'thinking') return;
+    said = finals + ' ' + partial;
+  }
+  said = (carried + ' ' + said).trim(); carried = '';
+  if (said) { misses = 0; lastWords = performance.now(); return send(said); }
+  if (trouble) {
+    if (trouble === 'no_ears' || ++misses > 2) return mute('I’m having trouble hearing. Press Talk to try again, or type.');
+    $('caption').textContent = 'Sorry, I missed that. Say it again?'; setMood('concern'); return settle();
+  }
+  // A cough or a door, not words.
+  if (live) { setMood('soft'); $('caption').textContent = 'I’m listening.'; return settle(); }
   $('caption').textContent = 'I didn’t catch anything. Try again?'; status(''); setMood('curious'); settle();
 }
 
+// Whether the microphone picked up Chief himself rather than you.
+function isEcho(said) {
+  const plain = t => t.toLowerCase().replace(/\[[^\]]*\]/g, ' ').replace(/[\u064B-\u0652\u0640]/g, '').match(/[\p{L}\p{N}]+/gu) ?? [];
+  const mine = new Set(plain(history.findLast(m => m.role === 'assistant')?.content ?? '')), theirs = plain(said);
+  return theirs.length >= 3 && theirs.filter(w => mine.has(w)).length/theirs.length > .75;
+}
+
+// After a few minutes without a word he stops listening, so a forgotten tab costs nothing.
+const PATIENCE = 4*60000;
+function stillThere() {
+  if (performance.now() - lastWords < PATIENCE) return true;
+  mute('It’s been quiet, so I turned the microphone off. Press Talk to start again.');
+  return false;
+}
+setInterval(() => { if (live && state === 'listening' && !ears.talking) stillThere(); }, 5000);
+
+// The microphone never stays on behind another tab. It comes back when you do.
+let away = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && live) { away = true; mute('Microphone off while you’re away.'); }
+  else if (!document.hidden && away) {
+    away = false;
+    if (live) return;
+    if (state === 'idle') return converse();
+    live = true; setState(state); status('');   // let him finish first
+    ears.open?.().catch(() => mute());
+  }
+});
+
 function pressMic() {
+  // It can open by itself just as you reach for the button; that press meant Talk, not Mute.
+  if (live && performance.now() - opened < 1000) return;
+  if (live) { if (state !== 'speaking') return mute(); interrupt(); return startListening(); }
+  if (ears?.handsFree) return converse();
   if (state === 'listening') return finishListening();
   if (ears) return listen();
   interrupt();
@@ -226,16 +343,18 @@ function pressMic() {
 // Controls ---------------------------------------------------------------
 
 $('mic').onclick = pressMic;
+// Tapping him works too.
+$('stage').onclick = () => { if (ears?.handsFree && !live && $('gate').hidden) converse(); };
 $('form').onsubmit = e => {
   e.preventDefault();
   const text = $('message').value;
   if (!text.trim()) return;
-  if (state === 'listening') { clearTimeout(quiet); ears.stop().catch(() => {}); setState('idle'); }
+  if (state === 'listening') { round++; clearTimeout(quiet); if (ears.cancel) ears.cancel(); else if (!ears.words) ears.stop().catch(() => {}); setState('idle'); }
   $('message').value = ''; store.set('draft', '');
   send(text);
 };
 $('message').value = store.get('draft', '');
-$('message').oninput = e => store.set('draft', e.target.value);
+$('message').oninput = e => { store.set('draft', e.target.value); ears?.typing?.(); };
 addEventListener('pointermove', e => {
   const r = $('stage').getBoundingClientRect();
   face.look((e.clientX - r.left - r.width/2) / (r.width/2), (e.clientY - r.top - r.height*.45) / (r.height/2));
@@ -300,7 +419,7 @@ function drawVoices(names) {
   const pick = (name, say = true) => {
     voice.name = name; store.set('voice', name);
     chips($('voices'), names, pick, name, VOICE_NAMES);
-    if (say) { interrupt(); speakLine({text: ears?.language === 'ar-KW' ? 'هذا صوتي الحين، شرايك؟' : 'This is how I sound now.', mood: 'soft'}); }
+    if (say) { interrupt(); round++; if (live && !ears.words) ears.cancel(); speakLine({text: ears?.language === 'ar-KW' ? 'هذا صوتي الحين، شرايك؟' : 'This is how I sound now.', mood: 'soft'}); }
   };
   const saved = store.get('voice', names[0]);
   pick(names.includes(saved) ? saved : names[0], false);
@@ -310,7 +429,7 @@ function drawLanguages() {
     ears.language = name;
     chips($('languages'), Object.keys(EAR_LANGUAGES), choose, name, EAR_LANGUAGES);
   };
-  const choose = name => { store.set('hears', name); pick(name); };
+  const choose = name => { store.set('hears', name); pick(name); if (live && state === 'listening') startListening(); };
   $('language-title').hidden = false;
   // Arabic unless they choose otherwise, whatever language their browser is in.
   pick(EAR_LANGUAGES[store.get('hears')] ? store.get('hears') : 'ar-KW');

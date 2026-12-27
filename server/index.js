@@ -1,5 +1,6 @@
 // Chief's server, a Cloudflare Worker. It holds the keys, checks the access code and
 // passes requests on to Claude for his words and to ElevenLabs or Azure for his voice.
+// ElevenLabs can also listen for him, which it does better in Kuwaiti than browsers do.
 import Anthropic from '@anthropic-ai/sdk';
 import {persona} from '../public/js/persona.js';
 
@@ -134,6 +135,35 @@ async function speak(request, env) {
   return status === 429 ? fail('rate_limited', 429) : fail('unavailable', 502);
 }
 
+const listen = (env, form) => fetch('https://api.elevenlabs.io/v1/speech-to-text', {method: 'POST', headers: {'xi-api-key': env.ELEVENLABS_API_KEY}, body: form});
+
+// Whether the key may listen. An empty request costs nothing: it is turned away for having no
+// recording if the key may, and for lack of permission if not.
+async function canHear(env) {
+  if (!env.ELEVENLABS_API_KEY) return json({ready: false});
+  const form = new FormData();
+  form.set('model_id', 'scribe_v2');
+  const r = await listen(env, form);
+  return json({ready: r.status === 400 || r.status === 422});
+}
+
+// Takes a recording and answers {text}.
+async function hear(request, env) {
+  if (!env.ELEVENLABS_API_KEY) return fail('no_ears', 503);
+  const sound = await request.arrayBuffer();
+  if (!sound.byteLength || sound.byteLength > 4e6) return fail('invalid', 400);
+  const form = new FormData();
+  form.set('model_id', 'scribe_v2');
+  form.set('language_code', new URL(request.url).searchParams.get('language') === 'en' ? 'en' : 'ar');
+  form.set('tag_audio_events', 'false');
+  form.set('timestamps_granularity', 'none');
+  form.set('file', new Blob([sound], {type: request.headers.get('content-type') ?? 'audio/wav'}), 'speech.wav');
+  const r = await listen(env, form);
+  if (r.ok) return json({text: String((await r.json()).text ?? '').trim()});
+  console.error('listening:', r.status, (await r.text()).slice(0, 300));
+  return r.status === 401 || r.status === 403 ? fail('no_ears', 503) : r.status === 429 ? fail('rate_limited', 429) : fail('unavailable', 502);
+}
+
 export default {
   async fetch(request, env) {
     const {pathname} = new URL(request.url), route = `${request.method} ${pathname}`;
@@ -145,10 +175,11 @@ export default {
         missing: ['ACCESS_CODE', 'ANTHROPIC_API_KEY'].filter(k => !env[k]),
       });
       if (route === 'POST /api/login') return await login(request, env);
-      if (route === 'POST /api/chat' || route === 'POST /api/speak') {
+      const paid = {'POST /api/chat': chat, 'POST /api/speak': speak, 'GET /api/hear': (_, env) => canHear(env), 'POST /api/hear': hear}[route];
+      if (paid) {
         if (!await allowed(request, env)) return fail('locked', 401);
         if (await limited(env.TALK_LIMIT, request)) return fail('rate_limited', 429);
-        return await (pathname === '/api/chat' ? chat : speak)(request, env);
+        return await paid(request, env);
       }
       return fail('not_found', 404);
     } catch (e) {

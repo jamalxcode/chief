@@ -65,3 +65,19 @@ test('limits stop guessing', async () => {
   const LOGIN_LIMIT = {limit: async () => ({success: false})};
   assert.equal((await call('/api/login', {code: env.ACCESS_CODE}, {e: {...env, LOGIN_LIMIT}})).status, 429);
 });
+
+test('ElevenLabs listens only when its key allows', async () => {
+  const cookie = await enter(), e = withEleven;
+  const record = (bytes, q = '') => server.fetch(new Request('https://chief.test/api/hear' + q, {method: 'POST', headers: {cookie, 'content-type': 'audio/webm'}, body: new Uint8Array(bytes)}), e);
+  assert.equal((await call('/api/hear', null, {e})).status, 401);
+  assert.deepEqual(await (await call('/api/hear', null, {cookie})).json(), {ready: false});
+  assert.deepEqual(await (await call('/api/hear', null, {e, cookie})).json(), {ready: false});
+  assert.deepEqual(await (await record(9)).json(), {code: 'no_ears'});
+  seen.ears = true;
+  assert.deepEqual(await (await call('/api/hear', null, {e, cookie})).json(), {ready: true});
+  assert.deepEqual(await (await record(9)).json(), {text: 'شلونك يا چيف؟'});
+  assert.equal((await record(0)).status, 400);
+  await record(9, '?language=en');
+  assert.deepEqual(seen.heard, [{language: 'ar', type: 'audio/webm', bytes: 9}, {language: 'en', type: 'audio/webm', bytes: 9}]);
+  seen.ears = false; seen.heard.length = 0;
+});

@@ -28,7 +28,11 @@ form{display:flex;gap:8px}
 #mic{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;min-width:112px;border-radius:26px;background:var(--solid);color:var(--on-solid)}
 #mic svg{width:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #mic svg rect{fill:currentColor}
-[data-state=listening] #mic{background:#d3203f;color:#fff}
+[data-state=listening] #mic,[data-live=true] #mic{background:#d3203f;color:#fff}
+[data-live=true] #status::before{content:"";display:inline-block;width:9px;height:9px;margin-inline-end:7px;border-radius:50%;background:#ff5a73}
+[data-live=true][data-state=listening] #status::before{animation:on 1.6s ease-in-out infinite}
+@keyframes on{50%{opacity:.25}}
+#stage{cursor:pointer}[data-live=true] #stage{cursor:auto}
 #message,#code{flex:1;height:52px;border:2px solid var(--line);border-radius:26px;background:none;padding:0 18px}
 #message::placeholder,#code::placeholder{color:inherit;opacity:.7}
 #send{min-height:52px}
