@@ -7,7 +7,7 @@ import {createRequire} from 'node:module';
 const {chromium} = createRequire(import.meta.url)('playwright');
 
 const root = new URL('../', import.meta.url), shots = process.argv[2];
-const types = {html:'text/html', css:'text/css', js:'text/javascript'};
+const types = {html:'text/html', css:'text/css', js:'text/javascript', json:'application/json', jpg:'image/jpeg'};
 const server = createServer(async (q, r) => {
   const path = q.url === '/' ? 'index.html' : q.url.slice(1);
   try { const body = await readFile(new URL(path, root)); r.setHeader('content-type', types[path.split('.').pop()] ?? 'text/plain'); r.end(body); }
@@ -53,17 +53,17 @@ function fakes() {
   window.claude = {use: async n => ({tts, sample, dictation})[n] ?? null};
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
 const errors = [];
 async function open(opts = {}, fake = true) {
   const page = await (await browser.newContext({viewport: {width: 1000, height: 760}, ...opts})).newPage();
   page.on('pageerror', e => errors.push(e.message));
   if (fake) await page.addInitScript(fakes);
   await page.goto(url, {waitUntil: 'domcontentloaded'});
-  await page.waitForSelector('#head');
+  await page.waitForSelector('#stage[data-ready]');
   return page;
 }
-const state = (p, s) => p.waitForFunction(s => document.body.dataset.state === s, s, {timeout: 15000});
+const state = (p, s) => p.waitForFunction(s => document.body.dataset.state === s, s, {timeout: 25000});
 const shot = (p, name) => shots && p.screenshot({path: `${shots}/${name}.png`});
 
 try {
@@ -72,7 +72,7 @@ try {
   await state(p, 'speaking');
   assert.equal(await p.textContent('#caption'), 'Wait, really?');
   // The mouth really moves while he talks.
-  const seen = await p.evaluate(async () => { const s = new Set(); for (let i = 0; i < 40; i++) { s.add(document.querySelector('#mouthin').getAttribute('d')); await new Promise(r => setTimeout(r, 25)); } return s.size; });
+  const seen = await p.evaluate(async () => { const s = new Set(); for (let i = 0; i < 40; i++) { s.add(chiefFace.opening.toFixed(1)); await new Promise(r => setTimeout(r, 25)); } return s.size; });
   assert.ok(seen > 10, `mouth shapes: ${seen}`);
   await shot(p, 'speaking');
   await state(p, 'idle');
@@ -109,13 +109,13 @@ try {
 
   // The conversation survives a reload.
   const turns = await p.locator('#log li').count();
-  await p.reload(); await p.waitForSelector('#head');
+  await p.reload(); await p.waitForSelector('#stage[data-ready]');
   assert.equal(await p.locator('#log li').count(), turns);
 
   await p.click('#open-panel'); await shot(p, 'panel');
   if (shots) for (const m of await p.locator('#moods button').all()) {
     await m.click(); await p.waitForTimeout(700);
-    await p.locator('#stage').screenshot({path: `${shots}/mood-${(await m.textContent()).toLowerCase()}.png`});
+    await p.screenshot({path: `${shots}/mood-${(await m.textContent()).toLowerCase()}.png`});
   }
 
   const phone = await open({viewport: {width: 360, height: 700}, colorScheme: 'dark'});

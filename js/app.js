@@ -8,7 +8,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('chief.' + k, JSON.stringify(v)); } catch {} },
 };
 
-const face = new Face($('stage'));
+const face = window.chiefFace = new Face($('stage'));
 let history = store.get('history', []);
 let state = 'idle', job = null, calmDown = 0;
 
@@ -36,6 +36,7 @@ const voice = new Voice({
   },
 });
 face.mouth = () => voice.mouth();
+face.ready.then(() => { $('stage').dataset.ready = ''; });
 
 // Capabilities arrive late, or never outside claude.ai.
 const use = name => window.claude?.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null);

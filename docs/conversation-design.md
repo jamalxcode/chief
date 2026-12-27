@@ -38,7 +38,7 @@ He answers in the language and dialect you use. In Arabic he defaults to everyda
 ## Ideas for later
 
 - **Kuwaiti voice.** Candidate, not tested: Azure Speech and its Kuwaiti male voice, `ar-KW-FahedNeural`. If it reports mouth positions for that voice, those would replace the spelling estimate; check this first. It needs an Azure key kept on a small server, and hosting outside claude.ai.
-- **Chief's own look.** Replace the stand-in in `js/face.js`.
+- **More photos of Chief**, such as closed eyes, a rounded "oo" mouth and slight side views, for richer movement.
 - **Hands-free talk**, with no press per turn. This also needs our own hosting.
 - **Small sounds while listening**, such as "mm" and "إي".
 - **Memory between visits**, such as your name and what you were working on.

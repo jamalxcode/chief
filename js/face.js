@@ -1,102 +1,66 @@
-// The stand-in face: an illustrated SVG rig. Swap this file to change Chief's look.
-// Anything that replaces it needs the same small interface:
+// Chief's face: the six photos of his expression sheet, bent and blended in WebGL.
+// Every photo shares one mesh, so any mix of expressions lines up. The upper and lower
+// face mix separately, which lets the mouth talk while the eyes keep the mood.
+// Assets come from tools/build_face.py. The rest of the app uses only:
 //   express(name), gesture(name), look(x, y), and the mode / mouth properties.
 
-// bl, br: left and right brow raise. bi: inner brow lift (worry). fur: brows drawn together.
-// lid: eye opening. sq: lower lid squint. smile: -1..1. open, wide: resting mouth shape.
-const REST = {bl:0, br:0, bi:0, fur:0, lid:.8, sq:0, smile:.08, open:0, wide:0, tilt:0, hy:0, gx:0, gy:0};
+// up, low: how much of each photo the upper and lower face take; the rest is neutral.
+// open: resting mouth opening. shut: eyelids lowered. tilt in degrees, nod in pixels.
 export const EXPRESSIONS = {
   neutral:   {},
-  soft:      {smile:.5, sq:.3, bl:.1, br:.1, tilt:2},
-  smile:     {smile:1, sq:.6, bl:.2, br:.2, open:.3, wide:.6},
-  laugh:     {smile:1, sq:1, lid:.42, bl:.45, br:.45, open:.8, wide:.6, hy:-8, tilt:-3},
-  curious:   {bl:.25, br:.95, lid:.92, smile:.2, tilt:6},
-  surprised: {bl:1.2, br:1.2, lid:1.2, open:.4, wide:-.3, smile:0, hy:-5},
-  concern:   {bi:1, bl:.15, br:.15, fur:.4, lid:.78, smile:-.45, tilt:-4, hy:3},
-  thinking:  {bl:-.1, br:.55, fur:.3, lid:.72, smile:-.1, gx:-.8, gy:-.8, tilt:-4},
-  skeptical: {bl:-.45, br:.9, fur:.3, lid:.6, sq:.3, smile:-.15, wide:-.2, tilt:3},
+  soft:      {up:{soft:1}, low:{soft:1}, tilt:1},
+  smile:     {up:{smile:.9}, low:{smile:1}, tilt:1.5},
+  laugh:     {up:{smile:1.1}, low:{smile:1.1}, open:.45, shut:.3, tilt:-2.5, nod:-4},
+  curious:   {up:{raised:.75, soft:.2}, low:{soft:.4}, tilt:3},
+  surprised: {up:{raised:1.25}, low:{raised:.5}, open:.55, nod:-3},
+  concern:   {up:{worried:1}, low:{worried:1}, tilt:-2.5, nod:2},
+  thinking:  {up:{raised:.4, worried:.25}, low:{worried:.3}, tilt:-2.5, gx:-.8, gy:-.7},
+  skeptical: {up:{raised:.35, worried:.35}, low:{worried:.25}, shut:.28, tilt:3, turn:.4},
 };
-
-const SVG = `<svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Chief, an illustrated man with swept dark hair and a moustache">
-<defs>
-  <clipPath id="faceclip"><use href="#faceshape"/></clipPath>
-  <clipPath id="eyeL"><path data-eye="0"/></clipPath><clipPath id="eyeR"><path data-eye="1"/></clipPath>
-  <clipPath id="mouthclip"><path id="mouthin"/></clipPath>
-  <clipPath id="torso"><path d="M20 600C30 520 80 492 178 468L245 440H355L422 468C520 492 570 520 580 600Z"/></clipPath>
-</defs>
-<circle id="disc" cx="300" cy="300" r="245" style="fill:var(--disc)"/>
-<g id="body">
-  <path d="M20 600C30 520 80 492 178 468L245 440H355L422 468C520 492 570 520 580 600Z" fill="#26304f"/>
-  <path d="M400 440L600 470V600H440Z" fill="#1b2340" clip-path="url(#torso)"/>
-  <path d="M236 446L300 600L364 446Z" fill="#fff0dc"/>
-  <path d="M300 600L364 446L330 440Z" fill="#e6cdb2"/>
-</g>
-<g id="neck">
-  <path d="M246 370V448Q300 520 354 448V370Z" fill="#b87850"/>
-  <path d="M246 398Q300 470 354 390V424Q300 480 246 428Z" fill="#96593a"/>
-</g>
-<path d="M240 432L212 470L276 540L300 500Z" fill="#fffaf0"/><path d="M360 432L388 470L324 540L300 500Z" fill="#f2dfc8"/>
-<g id="head">
-  <g id="back"><path d="M176 262C160 130 232 78 306 80C392 82 440 138 424 262L410 300H190Z" fill="#1d1420"/></g>
-  <g id="ears" fill="#b87850"><path d="M188 262C160 246 154 282 166 308C174 326 188 326 194 316Z"/><path d="M412 262C440 246 446 282 434 308C426 326 412 326 406 316Z"/>
-    <path d="M182 276Q168 274 174 300M418 276Q432 274 426 300" stroke="#8c5033" stroke-width="4" fill="none" stroke-linecap="round"/></g>
-  <path id="faceshape" d="M188 214C188 150 240 132 300 132C360 132 412 150 412 214V292C412 352 374 418 300 422C226 418 188 352 188 292Z" fill="#d6996a"/>
-  <g clip-path="url(#faceclip)">
-    <path id="plane" d="M372 120C392 220 392 320 330 430H440V120Z" fill="#c08152"/>
-    <path d="M180 120H420V196C360 170 260 196 180 214Z" fill="#b9794c" opacity=".55"/>
-    <g id="cheeks" fill="#dd7f5c"><ellipse cx="228" cy="312" rx="28" ry="17"/><ellipse cx="372" cy="312" rx="28" ry="17"/></g>
-  </g>
-  <g id="feat">
-    <g id="lines" stroke="#a5663f" stroke-width="4" fill="none" stroke-linecap="round"><path d="M262 188Q300 180 338 188"/><path d="M270 202Q300 195 330 202"/></g>
-    <path id="furrow" d="M294 226V244M306 226V244" stroke="#a5663f" stroke-width="4" stroke-linecap="round"/>
-    <g id="eyes"></g>
-    <path data-brow="0" fill="#1d1420"/><path data-brow="1" fill="#1d1420"/>
-    <path id="folds" fill="none" stroke="#a5663f" stroke-width="4" stroke-linecap="round"/>
-    <g id="mouth">
-      <path id="lips" fill="#a34a42"/><path id="mouthfill" fill="#4a1420"/>
-      <g clip-path="url(#mouthclip)"><path id="tongue" fill="#cf5b5b"/><path id="teeth" fill="#fff8ee"/></g>
-      <path id="crease" fill="none" stroke="#5e2224" stroke-width="4.5" stroke-linecap="round"/>
-      <path id="chin" d="M284 398Q300 392 316 398" fill="none" stroke="#b1734a" stroke-width="4" stroke-linecap="round"/>
-    </g>
-    <g id="nose"><path d="M302 246C304 272 322 296 325 308C327 322 312 326 300 326C288 326 274 321 277 308C278 303 283 300 286 296Z" fill="#c98a5b"/>
-      <path d="M302 246C304 272 322 296 325 308C327 322 312 326 300 326C314 312 300 280 302 246Z" fill="#ab6c43"/>
-      <path d="M284 318Q288 313 293 319M308 319Q313 313 317 318" stroke="#7d452b" stroke-width="4" fill="none" stroke-linecap="round"/></g>
-    <path id="tache" fill="#1d1420"/>
-  </g>
-  <g id="front">
-    <path d="M182 270C172 214 178 178 196 158C190 104 246 62 322 66C402 70 442 122 426 184C424 212 420 246 416 270C404 246 408 214 398 192C352 196 300 182 262 150C254 178 214 190 202 206C194 226 196 250 182 270Z" fill="#2a1d2c"/>
-    <path d="M262 150C300 182 352 196 398 192C376 160 330 150 284 112M228 132C250 100 300 88 350 100" fill="none" stroke="#4b3548" stroke-width="7" stroke-linecap="round"/>
-  </g>
-</g></svg>`;
-
-const eyeArt = (i, cx) => `<g clip-path="url(#eye${i ? 'R' : 'L'})"><rect x="${cx-40}" y="215" width="80" height="80" fill="#fffaf2"/>
-  <g data-iris="${i}"><circle cx="${cx}" cy="263" r="14" fill="#5b3320"/><circle cx="${cx}" cy="263" r="7" fill="#150a0c"/><circle cx="${cx-5}" cy="257" r="4" fill="#fff"/></g></g>
-  <path data-lid="${i}" fill="none" stroke="#1d1420" stroke-width="6" stroke-linecap="round"/>
-  <path data-low="${i}" fill="none" stroke="#a5663f" stroke-width="3" stroke-linecap="round"/>`;
-
-const n = v => v.toFixed(1);
+const PANELS = ['neutral', 'smile', 'talk', 'raised', 'worried', 'soft'];
+const CROP = 452;      // photo rows shown; below this the shoulders run off the photo's sides
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const SKIN_VS = `attribute vec2 pos,t0,t1,t2,t3,t4,t5; attribute vec2 zone; uniform vec4 view;
+varying vec2 v0,v1,v2,v3,v4,v5,vz;
+void main(){v0=t0;v1=t1;v2=t2;v3=t3;v4=t4;v5=t5;vz=zone;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
+const SKIN_FS = `precision mediump float; uniform sampler2D s0,s1,s2,s3,s4,s5; uniform float up[6],low[6];
+varying highp vec2 v0,v1,v2,v3,v4,v5,vz;
+void main(){float w[6]; float m=vz.x, sum=0.;
+  for(int i=1;i<6;i++){w[i]=mix(up[i],low[i],m)*vz.y;sum+=w[i];}
+  float k=1./max(1.,sum); w[0]=max(0.,1.-sum);
+  vec3 c=texture2D(s0,v0).rgb*w[0]+(texture2D(s1,v1).rgb*w[1]+texture2D(s2,v2).rgb*w[2]+texture2D(s3,v3).rgb*w[3]+texture2D(s4,v4).rgb*w[4]+texture2D(s5,v5).rgb*w[5])*k;
+  // Melt the photo's edges into the backdrop around it.
+  vec2 e=clamp(v0,vec2(.004),vec2(.996,.8));
+  c=mix(texture2D(s0,vec2(v0.x<.5?.004:.996,e.y),4.5).rgb,c,smoothstep(0.,.05,min(v0.x,1.-v0.x)));
+  c=mix(texture2D(s0,vec2(e.x,.004),2.5).rgb,c,smoothstep(0.,.05,v0.y));
+  gl_FragColor=vec4(c,1.);}`;
+const HOLE_VS = `attribute vec2 pos,ta,tb; attribute float shade; uniform vec4 view; varying vec2 a,b; varying float s;
+void main(){a=ta;b=tb;s=shade;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
+// Eyes and the inside of the mouth. The gaze slides the iris without moving the lids.
+const HOLE_FS = `precision highp float; uniform sampler2D A,B; uniform float blend, soft; uniform vec4 iris; uniform float irisR;
+varying vec2 a,b; varying float s;
+void main(){float g=irisR>0.?1.-smoothstep(irisR*.9,irisR*2.3,distance(a,iris.xy+iris.zw)):0.;
+  gl_FragColor=vec4(mix(texture2D(A,a-iris.zw*g,soft).rgb,texture2D(B,b).rgb,blend)*s,1.);}`;
 
 export class Face {
   constructor(host) {
-    host.innerHTML = SVG;
     this.host = host;
-    const q = s => host.querySelector(s);
-    q('#eyes').innerHTML = eyeArt(0, 246) + eyeArt(1, 354);
-    this.el = {};
-    for (const id of ['disc','body','neck','head','back','ears','plane','cheeks','feat','lines','furrow','folds','lips','mouthfill','mouthin','tongue','teeth','crease','chin','nose','tache','front']) this.el[id] = q('#' + id);
-    for (const k of ['eye','iris','lid','low','brow']) this.el[k] = [0, 1].map(i => q(`[data-${k}="${i}"]`));
-    this.now = {...REST, talk:0, tw:0, tp:0, lean:0, hx:0, energy:0};
+    this.canvas = document.createElement('canvas');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Chief, a man with dark curly hair and a short beard');
+    host.append(this.canvas);
     this.name = 'neutral';
     this.mode = 'idle';            // idle | listening | thinking | speaking
     this.mouth = () => null;       // returns {open, wide, round} while speaking
+    this.opening = 0;              // current lip gap in photo pixels
+    this.now = {up: PANELS.map(() => 0), low: PANELS.map(() => 0), talk:0, wide:0, round:0, shut:0, tilt:0, nod:0, turn:0, gx:0, gy:0, lean:0, energy:0};
     this.point = {x:0, y:0, until:0};
+    this.gaze = {x:0, y:0, next:0};
     this.moves = [];
-    this.blinkAt = 1200; this.blink0 = -1e4; this.gaze = {x:0, y:0, next:0};
+    this.blinkAt = 1200; this.blink0 = -1e4; this.last = 0;
     this.calm = matchMedia('(prefers-reduced-motion: reduce)');
-    this.last = 0;
-    const tick = t => { this.frame(t); requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
+    this.ready = this.load().catch(e => { console.error(e); this.still(); });
   }
 
   express(name) { if (EXPRESSIONS[name]) this.name = name; }
@@ -104,108 +68,226 @@ export class Face {
   gesture(kind) { this.moves.push({kind, at: performance.now()}); }
   look(x, y) { this.point = {x: clamp(x, -1, 1), y: clamp(y, -1, 1), until: performance.now() + 2500}; }
 
+  // Without WebGL he is a still photo with a voice.
+  still() {
+    const img = new Image();
+    img.src = 'assets/neutral.jpg'; img.alt = 'Chief'; img.className = 'still';
+    this.host.replaceChildren(img);
+  }
+
+  async load() {
+    const get = async f => { const r = await fetch('assets/' + f); if (!r.ok) throw Error(`assets/${f}: ${r.status}`); return r; };
+    const [mesh, ...images] = await Promise.all([
+      get('face.json').then(r => r.json()),
+      ...PANELS.map(n => get(n + '.jpg').then(r => r.blob()).then(b => createImageBitmap(b))),
+    ]);
+    const m = this.mesh = mesh, n = m.base.length;
+    const flat = a => Float32Array.from(a.flat());
+    this.base = flat(m.base); this.pos = new Float32Array(n*2); this.posed = new Float32Array(n*2);
+    this.delta = Object.fromEntries(Object.entries(m.deltas).map(([k, v]) => [k, flat(v)]));
+    this.zone = new Float32Array(n*2);
+    for (let i = 0; i < n; i++) { this.zone[i*2] = m.lower[i]; this.zone[i*2+1] = m.inner[i]; }
+
+    const gl = this.gl = this.canvas.getContext('webgl', {alpha:false, antialias:true});
+    if (!gl) throw Error('WebGL is unavailable');
+    this.canvas.addEventListener('webglcontextlost', () => { this.gl = null; this.still(); });
+    images.forEach((im, i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    });
+    this.skin = this.program(SKIN_VS, SKIN_FS); this.hole = this.program(HOLE_VS, HOLE_FS);
+    const buffer = (data, kind = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
+    this.uv = m.uv.map(u => buffer(flat(u)));
+    this.zoneBuf = buffer(this.zone);
+    this.tris = buffer(Uint16Array.from(m.tri.flat()), gl.ELEMENT_ARRAY_BUFFER); this.triCount = m.tri.length*3;
+    this.posBuf = gl.createBuffer(); this.holeBuf = gl.createBuffer();
+    new ResizeObserver(() => this.resize()).observe(this.host);
+    this.resize();
+    const tick = t => { if (!this.gl) return; this.frame(t); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+
+  program(vs, fs) {
+    const gl = this.gl, p = gl.createProgram();
+    for (const [kind, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(kind);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+      gl.attachShader(p, s);
+    }
+    gl.linkProgram(p);
+    const seen = {}, once = (k, f) => k in seen ? seen[k] : seen[k] = f();
+    return {p, u: n => once('u' + n, () => gl.getUniformLocation(p, n)), a: n => once('a' + n, () => gl.getAttribLocation(p, n))};
+  }
+
+  resize() {
+    const {clientWidth: w, clientHeight: h} = this.host, d = Math.min(devicePixelRatio || 1, 2);
+    if (!w || !h) return;
+    this.canvas.width = Math.round(w*d); this.canvas.height = Math.round(h*d);
+    // Stand him on the bottom edge, as large as fits with his hair below the header.
+    const s = Math.min((h - 40)/(CROP - 14), w/290);
+    this.view = [2*s/w, -2*s/h, -2*s*this.mesh.pivot[0]/w, 2*s*CROP/h - 1];
+  }
+
   frame(t) {
-    const dt = Math.min(.05, (t - this.last) / 1000); this.last = t;
-    const calm = this.calm.matches, s = this.now;
-    const to = {...REST, ...EXPRESSIONS[this.name]};
-    const talk = this.mode === 'speaking' ? this.mouth(t) : null;
+    const dt = Math.min(.05, (t - this.last)/1000); this.last = t;
+    const s = this.now, e = EXPRESSIONS[this.name], still = this.calm.matches ? 0 : 1;
+    const talk = this.mode === 'speaking' ? this.mouth() : null;
+    const to = {talk: e.open ?? 0, wide:0, round:0, shut: e.shut ?? 0, tilt: e.tilt ?? 0, nod: e.nod ?? 0, turn: e.turn ?? 0, gx: e.gx ?? 0, gy: e.gy ?? 0, lean: this.mode === 'listening' ? 1 : 0, energy: 0};
+    const up = {...e.up}, low = {...e.low};
+    if (talk) {
+      // Words own the mouth. A toothy smile becomes a closed one so lips can meet.
+      low.soft = (low.soft ?? 0)*.7 + (low.smile ?? 0)*.7; low.smile = (low.smile ?? 0)*.12;
+      if (low.worried) low.worried *= .7;
+      to.talk = talk.open*1.15; to.wide = talk.wide; to.round = talk.round; to.energy = talk.open;
+      up.raised = (up.raised ?? 0) + s.energy*.22;
+    }
 
     // Small eye movements, so he never stares. He looks at you while listening.
     if (t > this.gaze.next) {
-      const range = {listening:.08, thinking:.25, speaking:.25}[this.mode] ?? .35;
-      this.gaze = {x:(Math.random()*2-1)*range, y:(Math.random()*2-1)*range*.5, next:t+700+Math.random()*2200};
+      const range = {listening:.06, thinking:.2, speaking:.16}[this.mode] ?? .22;
+      this.gaze = {x:(Math.random()*2-1)*range, y:(Math.random()*2-1)*range*.5, next: t + 700 + Math.random()*2200};
     }
     to.gx += this.gaze.x; to.gy += this.gaze.y;
-    if (t < this.point.until && this.mode !== 'thinking') { to.gx += this.point.x*.6; to.gy += this.point.y*.5; to.hx = this.point.x*5; }
-    else to.hx = to.gx*5;
-    to.lean = this.mode === 'listening' ? 1 : 0;
+    if (t < this.point.until && this.mode !== 'thinking') { to.gx += this.point.x*.55; to.gy += this.point.y*.45; }
+    to.turn += to.gx*.6;
 
-    // While talking, the words own the mouth opening and the mood keeps the corners.
-    to.talk = talk ? talk.open : 0; to.tw = talk ? talk.wide : 0; to.tp = talk ? talk.round : 0;
-    to.energy = talk ? talk.open : 0;
-    if (talk) { to.open *= .15; to.smile *= .8; to.bl += talk.open*.12; to.br += talk.open*.12; }
-    for (const k in s) {
-      const rate = k === 'talk' || k === 'tw' || k === 'tp' ? 26 : k === 'gx' || k === 'gy' ? 22 : k === 'lid' ? 16 : k === 'energy' ? 5 : 8;
-      s[k] += (to[k] - s[k]) * (1 - Math.exp(-dt*rate));
-    }
+    const ease = (from, goal, rate) => from + (goal - from)*(1 - Math.exp(-dt*rate));
+    PANELS.forEach((p, i) => { s.up[i] = ease(s.up[i], up[p] ?? 0, 7); s.low[i] = ease(s.low[i], low[p] ?? 0, 8); });
+    const rates = {talk:24, wide:18, round:18, gx:24, gy:24, shut:14, energy:4};
+    for (const k in to) s[k] = ease(s[k], to[k], rates[k] ?? 5);
 
     // Blinks, sway and gestures sit on top of the eased pose.
-    if (t > this.blinkAt) { this.blink0 = t; this.blinkAt = t + (Math.random() < .15 ? 260 : 1900 + Math.random()*3400); }
-    const b = (t - this.blink0) / 170, shut = b < 1 ? Math.sin(b*Math.PI) : 0;
+    if (t > this.blinkAt) { this.blink0 = t; this.blinkAt = t + (Math.random() < .15 ? 280 : 2000 + Math.random()*3400); }
+    const b = (t - this.blink0)/190, blink = b < 1 ? Math.sin(b*Math.PI)**.7 : 0;
     let nod = 0, turn = 0, wink = 0;
     this.moves = this.moves.filter(m => {
-      const p = (t - m.at) / (m.kind === 'wink' ? 420 : 900); if (p > 1) return false;
+      const p = (t - m.at)/(m.kind === 'wink' ? 420 : 950); if (p > 1) return false;
       const w = Math.sin(p*Math.PI);
-      if (m.kind === 'nod') nod += w*Math.sin(p*Math.PI*3)*9;
-      if (m.kind === 'shake') turn += w*Math.sin(p*Math.PI*5)*13;
+      if (m.kind === 'nod') nod += w*Math.sin(p*Math.PI*3)*6;
+      if (m.kind === 'shake') turn += w*Math.sin(p*Math.PI*5)*1.1;
       if (m.kind === 'wink') wink = w;
       return true;
     });
-    const sway = calm ? 0 : 1, breath = Math.sin(t/1500)*sway;
-    const beat = s.energy*4*sway;
-    const hx = s.hx + turn + Math.sin(t/2300)*2.2*sway;
-    const hy = s.hy + nod + beat + breath*1.3 + s.gy*3;
-    const tilt = s.tilt + Math.sin(t/3100)*1.1*sway;
-    this.draw(s, {hx, hy, tilt, breath, shut, wink});
+    this.draw({
+      turn: s.turn + turn + Math.sin(t/2300)*.22*still,
+      nod: s.nod + nod + s.gy*2 + s.energy*3*still + Math.sin(t/1700)*.7*still,
+      tilt: s.tilt + Math.sin(t/3100)*.7*still + Math.sin(t/900)*s.energy*.6*still,
+      breath: Math.sin(t/1500)*still,
+      shutL: clamp(Math.max(s.shut + blink, wink), 0, 1), shutR: clamp(s.shut + blink, 0, 1),
+    });
   }
 
-  draw(s, {hx, hy, tilt, breath, shut, wink}) {
-    const e = this.el, set = (el, k, v) => el.setAttribute(k, v);
-    const grow = 1 + s.lean*.035;
-    // Layers slide by different amounts, which reads as the head turning.
-    set(e.head, 'transform', `translate(300 420) scale(${grow.toFixed(4)}) rotate(${n(tilt)}) translate(${n(-300+hx*.6)} ${n(-420+hy*.6)})`);
-    set(e.neck, 'transform', `translate(${n(hx*.25)} ${n(breath*-1.2)})`);
-    set(e.body, 'transform', `translate(0 ${n(breath*-2)})`);
-    set(e.back, 'transform', `translate(${n(hx*-.5)} 0)`);
-    set(e.ears, 'transform', `translate(${n(hx*-.45)} ${n(hy*-.3)})`);
-    set(e.front, 'transform', `translate(${n(hx*.25)} ${n(hy*.25)})`);
-    set(e.feat, 'transform', `translate(${n(hx*.9)} ${n(hy*.7)})`);
-    set(e.nose, 'transform', `translate(${n(hx*.5)} ${n(hy*.3)})`);
-    set(e.plane, 'transform', `translate(${n(hx*1.4)} 0)`);
-    set(e.disc, 'r', n(245 + s.energy*16 + s.lean*8));
-
-    const raise = (Math.max(0, s.bl) + Math.max(0, s.br)) / 2;
-    set(e.lines, 'opacity', clamp(raise*1.1 - .35 + s.bi*.5, 0, .8).toFixed(2));
-    set(e.furrow, 'opacity', clamp(s.fur*1.6 - .2, 0, .8).toFixed(2));
-    set(e.cheeks, 'opacity', clamp(.12 + s.smile*.4, .05, .5).toFixed(2));
-    set(e.cheeks, 'transform', `translate(${n(hx*.8)} ${n(-s.smile*7)})`);
-
-    for (const i of [0, 1]) {
-      const cx = i ? 354 : 246, d = i ? 1 : -1;
-      const open = Math.max(0, s.lid*(1-shut)*(i ? 1-wink : 1)), low = 267 + 9*(1-s.sq*.75);
-      const inner = cx - d*29, outer = cx + d*29, my = 266;
-      const top = low - (low - 240)*open - (open > 1 ? 4 : 0);
-      const peak = n(my + (top - my)*4/3);
-      const upper = `C${cx-d*18} ${peak} ${cx+d*16} ${peak} ${outer} ${my-3}`;
-      set(e.eye[i], 'd', `M${inner} ${my}${upper}Q${cx} ${n(2*low - my)} ${inner} ${my}Z`);
-      set(e.lid[i], 'd', `M${inner} ${my}${upper}`);
-      set(e.low[i], 'd', `M${inner+d*8} ${n(low+5)}Q${cx} ${n(low+9-s.sq*3)} ${outer-d*6} ${n(low+3)}`);
-      set(e.low[i], 'opacity', (.35 + s.sq*.6).toFixed(2));
-      set(e.iris[i], 'transform', `translate(${n(s.gx*11)} ${n(s.gy*7)})`);
-
-      const r = i ? s.br : s.bl, x1 = cx - d*(30+s.fur*7), x2 = cx + d*40;
-      const y1 = 228 - r*15 - s.bi*15 + s.fur*4, y2 = 229 - r*9 + s.bi*9, ym = 213 - r*20 - s.bi*1;
-      set(e.brow[i], 'd', `M${n(x1)} ${n(y1-8)}Q${n(cx+d*6)} ${n(ym-8)} ${x2} ${n(y2)}Q${n(cx+d*6)} ${n(ym+9)} ${n(x1)} ${n(y1+8)}Q${n(x1-d*5)} ${n(y1)} ${n(x1)} ${n(y1-8)}Z`);
+  draw({turn, nod, tilt, breath, shutL, shutR}) {
+    const gl = this.gl, m = this.mesh, s = this.now, n = m.base.length;
+    const {base, pos, posed, delta} = this;
+    pos.set(base);
+    const keys = PANELS.slice(1).map((p, i) => ({d: delta[p], up: s.up[i+1], low: s.low[i+1] + (p === 'talk' ? s.talk : 0)})).filter(k => k.up > .001 || k.low > .001);
+    for (const {d, up, low} of keys) for (let i = 0; i < n; i++) {
+      const w = up + (low - up)*m.lower[i];
+      pos[i*2] += d[i*2]*w; pos[i*2+1] += d[i*2+1]*w;
     }
 
-    // Mouth. Corners follow the mood; opening and width follow the words.
-    const open = Math.max(s.open, s.talk), round = s.tp, wide = s.wide*(1-round) + s.tw;
-    const w = clamp(43 + wide*9 + Math.max(0, s.smile)*10 - round*20, 18, 66);
-    const cy = 359 - s.smile*9 + open*3, up = 358 - open*4 + s.smile*5, lo = 360 + open*31 + s.smile*8;
-    const L = n(300-w), R = n(300+w), Q = m => n(2*m - cy);
-    const inside = `M${L} ${n(cy)}Q300 ${Q(up)} ${R} ${n(cy)}Q300 ${Q(lo)} ${L} ${n(cy)}Z`;
-    set(e.mouthin, 'd', inside); set(e.mouthfill, 'd', inside);
-    set(e.lips, 'd', `M${n(300-w-3)} ${n(cy)}Q300 ${Q(up-6)} ${n(300+w+3)} ${n(cy)}Q300 ${Q(lo+10-open*2)} ${n(300-w-3)} ${n(cy)}Z`);
-    set(e.teeth, 'd', `M200 330H400V${n(up+6+open*3)}Q300 ${n(up+11+open*5+s.smile*3)} 200 ${n(up+6+open*3)}Z`);
-    set(e.teeth, 'opacity', clamp(open*9 - .6, 0, 1).toFixed(2));
-    set(e.tongue, 'd', `M250 420Q300 ${n(lo-10-open*8)} 350 420Z`);
-    set(e.crease, 'd', `M${L} ${n(cy)}Q300 ${Q(up)} ${R} ${n(cy)}`);
-    set(e.crease, 'opacity', clamp(1 - open*5, 0, 1).toFixed(2));
-    const f = clamp(s.smile, 0, 1);
-    set(e.folds, 'd', `M${n(248-f*6)} 322Q${n(300-w-16)} ${n(334-f*3)} ${n(300-w-13)} ${n(cy+2)}M${n(352+f*6)} 322Q${n(300+w+16)} ${n(334-f*3)} ${n(300+w+13)} ${n(cy+2)}`);
-    set(e.folds, 'opacity', (f*.75).toFixed(2));
-    set(e.chin, 'transform', `translate(0 ${n(open*12)})`);
-    const tw = w + 9, ty = cy - 1 - s.smile*2;
-    set(e.tache, 'd', `M300 ${n(up-23)}C${n(300-tw*.5)} ${n(up-31)} ${n(300-tw*.9)} ${n(ty-16)} ${n(300-tw)} ${n(ty)}C${n(300-tw*.7)} ${n(up-2)} ${n(300-tw*.3)} ${n(up-2)} 300 ${n(up-7)}C${n(300+tw*.3)} ${n(up-2)} ${n(300+tw*.7)} ${n(up-2)} ${n(300+tw)} ${n(ty)}C${n(300+tw*.9)} ${n(ty-16)} ${n(300+tw*.5)} ${n(up-31)} 300 ${n(up-23)}Z`);
+    // Lids travel from wherever the expression left them down to the lower lid.
+    [[shutL, 'blinkL', m.eyes[0]], [shutR, 'blinkR', m.eyes[1]]].forEach(([shut, key, eye]) => {
+      if (shut < .001) return;
+      const mid = eye.up[4], want = delta[key][mid*2+1];
+      const gap = pos[eye.low[4]*2+1] - pos[mid*2+1] - .4, k = shut*Math.max(0, gap/want);
+      const ring = new Set(eye.up);
+      for (let i = 0; i < n; i++) if (!ring.has(i)) pos[i*2+1] += delta[key][i*2+1]*k;
+      // The lid's edge lands exactly on the lower lid, all the way along.
+      for (const u of eye.up.slice(1, -1)) {
+        let j = 1;
+        while (j < eye.low.length - 1 && pos[eye.low[j]*2] < pos[u*2]) j++;
+        const a = eye.low[j-1], b = eye.low[j], f = clamp((pos[u*2] - pos[a*2])/(pos[b*2] - pos[a*2]), 0, 1);
+        pos[u*2+1] += (pos[a*2+1] + (pos[b*2+1] - pos[a*2+1])*f - pos[u*2+1])*shut;
+      }
+    });
+
+    // Wide and round lips scale the mouth sideways, fading into the cheeks.
+    const [mx, my] = m.mouth, stretch = s.wide*.09 - s.round*.24;
+    for (let i = 0; i < n; i++) {
+      const dx = pos[i*2] - mx, dy = pos[i*2+1] - my - s.talk*5;
+      const g = Math.exp(-((dx/46)**2 + (dy/30)**2));
+      if (g > .01) { pos[i*2] += dx*g*stretch; pos[i*2+1] += dy*g*s.round*.12; }
+    }
+    this.opening = pos[14*2+1] - pos[13*2+1];
+
+    // Turn the head: near points move further than far ones. Shoulders stay put.
+    const [px, py] = m.pivot, a = tilt*Math.PI/180, cos = Math.cos(a), sin = Math.sin(a), grow = 1 + s.lean*.03;
+    const place = (x, y, h, z, o, at) => {
+      const near = 14 - Math.min(z, 12)*.35, qx = x - px + turn*near*.22, qy = y - py + nod*(.6 + near*.012);
+      const rx = (qx*cos - qy*sin)*grow + px, ry = (qx*sin + qy*cos)*grow + py;
+      o[at] = x + (rx - x)*h; o[at+1] = y + (ry - y)*h - breath*.9*(.4 + .6*h);
+    };
+    for (let i = 0; i < n; i++) place(pos[i*2], pos[i*2+1], m.head[i], m.z[i], posed, i*2);
+    // Keep the photo's outer edge still, so it meets the backdrop.
+    for (let i = 468; i < n; i++) if (base[i*2] < 1 || base[i*2] > m.size-1 || base[i*2+1] < 1) { posed[i*2] = base[i*2]; posed[i*2+1] = base[i*2+1]; }
+
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    // The backdrop carries on past the photo's sides.
+    const far = 4000, S = m.size, e = 2/S;
+    const patch = (x0, y0, x1, y1, u0, v0, u1, v1, soft = 4.5) => this.fill([[x0,y0,u0,v0], [x1,y0,u1,v0], [x0,y1,u0,v1], [x1,y1,u1,v1]].map(q => [...q, q[2], q[3], 1]), 0, 0, 0, undefined, 0, soft);
+    for (const [x0, x1, u] of [[-far, 1, e], [S-1, S+far, 1-e]]) { patch(x0, 0, x1, S*.8, u, e, u, .8); patch(x0, S*.8, x1, S, u, .8, u, .8); }
+    patch(-far, -far, 0, 1, e, e, e, e); patch(0, -far, S, 1, e, e, 1-e, e, 2.5); patch(S, -far, S+far, 1, 1-e, e, 1-e, e);
+
+    // Behind the lips: his open mouth, uncovered from the top teeth down as they part.
+    const smile = Math.max(0, s.low[1]), parted = s.talk;
+    const gapOf = (d, k) => d[m.lipLow[k]*2+1] - d[m.lipUp[k]*2+1] + base[m.lipLow[k]*2+1] - base[m.lipUp[k]*2+1];
+    const rows = [], grin = smile/(smile + parted + .001);
+    m.lipUp.forEach((u, k) => {
+      const l = m.lipLow[k], gap = Math.max(0, pos[l*2+1] - pos[u*2+1]);
+      const uvs = panel => {
+        const T = m.uv[PANELS.indexOf(panel)], share = clamp(gap/Math.max(1, gapOf(delta[panel], k)), 0, 1);
+        return [T[u], [T[u][0] + (T[l][0]-T[u][0])*share, T[u][1] + (T[l][1]-T[u][1])*share]];
+      };
+      const A = uvs('talk'), B = uvs('smile');
+      rows.push([posed[u*2], posed[u*2+1], ...A[0], ...B[0], .72 + grin*.3], [posed[l*2], posed[l*2+1], ...A[1], ...B[1], .95 + grin*.08]);
+    });
+    this.fill(rows, 2, 1, grin);
+
+    // Eyes: a steady eyeball that the lids slide over.
+    const [r0, r1] = m.eyeUv, toUv = (x, y) => [(r0[0]*x + r0[1]*y + r0[2])/S, (r1[0]*x + r1[1]*y + r1[2])/S];
+    m.eyes.forEach(eye => {
+      const rows = [];
+      eye.up.forEach((u, k) => {
+        const l = eye.low[k], top = m.eyeShape[u][1] + .6, bottom = m.eyeShape[l][1] - .3;
+        const edge = k === 0 || k === eye.up.length - 1;
+        const at = i => { const x = pos[i*2] + (m.eyeShape[i][0] - pos[i*2])*(edge ? 1 : .5), y = pos[i*2+1]; return toUv(x, edge ? m.eyeShape[i][1] : clamp(y, Math.min(top, bottom), bottom)); };
+        const U = at(u), L = at(l);
+        rows.push([posed[u*2], posed[u*2+1], ...U, ...U, .84], [posed[l*2], posed[l*2+1], ...L, ...L, 1]);
+      });
+      const c = toUv(...eye.iris);
+      this.fill(rows, 3, 3, 0, [...c, s.gx*5/S, s.gy*2.4/S], eye.irisR/S);
+    });
+
+    const p = this.skin;
+    gl.useProgram(p.p);
+    const feed = (buf, name) => { const at = p.a(name); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0); };
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.posBuf); gl.bufferData(gl.ARRAY_BUFFER, posed, gl.DYNAMIC_DRAW);
+    feed(this.posBuf, 'pos'); feed(this.zoneBuf, 'zone');
+    this.uv.forEach((b, i) => { feed(b, 't' + i); gl.uniform1i(p.u('s' + i), i); });
+    gl.uniform4fv(p.u('view'), this.view);
+    gl.uniform1fv(p.u('up'), s.up.map(v => clamp(v, 0, 1)));
+    gl.uniform1fv(p.u('low'), s.low.map((v, i) => clamp(v + (i === 2 ? s.talk : 0), 0, 1)));
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.tris);
+    gl.drawElements(gl.TRIANGLES, this.triCount, gl.UNSIGNED_SHORT, 0);
+  }
+
+  // Draws a strip whose rows are x, y, uvA, uvB, shade.
+  fill(rows, A, B, blend, iris = [0, 0, 0, 0], irisR = 0, soft = 0) {
+    const gl = this.gl, p = this.hole;
+    gl.useProgram(p.p);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.holeBuf); gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from(rows.flat()), gl.DYNAMIC_DRAW);
+    [['pos', 2, 0], ['ta', 2, 8], ['tb', 2, 16], ['shade', 1, 24]].forEach(([name, size, at]) => { const loc = p.a(name); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 28, at); });
+    gl.uniform4fv(p.u('view'), this.view);
+    gl.uniform1i(p.u('A'), A); gl.uniform1i(p.u('B'), B); gl.uniform1f(p.u('blend'), blend); gl.uniform1f(p.u('soft'), soft);
+    gl.uniform4fv(p.u('iris'), iris); gl.uniform1f(p.u('irisR'), irisR);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, rows.length);
   }
 }
