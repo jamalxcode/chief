@@ -14,13 +14,15 @@ export const EXPRESSIONS = {
   amused:    {up:{amused:.75, joy:.35}, low:{amused:1}, tilt:-1.5},
   laugh:     {up:{joy:1}, low:{joy:1}, tilt:-2.5, nod:-4},
   curious:   {up:{listen:.8}, low:{listen:.4, soft:.4}, tilt:3},
-  surprised: {up:{shock:.95}, low:{shock:.6, surprised:.4}, nod:-3},
+  surprised: {up:{shock:1}, low:{shock:.8, surprised:.2}, nod:-5},
   concern:   {up:{worried:1}, low:{worried:1}, tilt:-2.5, nod:2},
   thinking:  {up:{ponder:.7, shock:.35}, low:{ponder:1}, tilt:2.5, turn:1.2, gx:1.45, gy:-1.45},
   skeptical: {up:{question:1}, low:{question:1}, tilt:3, turn:.3},
   serious:   {up:{serious:1}, low:{serious:1}},
 };
 // How much of a mood's photo shows. What is left behind when a mood passes, fading over some seconds.
+// Blending softens a photo, so his surprise is pushed a little past the one it comes from.
+const PUSH = {shock: 1.45};
 const LEVEL = {slight: .52, strong: 1}, USUAL = .8;
 const TRACE = {laugh: 'smile', amused: 'smile', smile: 'smile', concern: 'worried'};
 const WARM = ['laugh', 'amused', 'smile'], GRAVE = ['concern', 'serious'];
@@ -64,10 +66,10 @@ export const ROOMS = {
 const LIT = 'uniform vec3 lightL,lightR; varying float across;', AT = 'across=clamp(pos.x/512.,0.,1.);';
 
 // zone: how much is lower face, inside the face, and left and right eyelid.
-const SKIN_VS = `attribute vec2 pos,t0,t1,t2,t3,t4,t5,t6,t7; attribute vec2 tv; attribute vec4 zone; uniform vec4 view; varying vec2 vt;
+const SKIN_VS = `attribute vec2 pos,t0,t1,t2,t3,t4,t5,t6,t7; attribute vec4 tv; attribute vec4 zone; uniform vec4 view; varying vec4 vt;
 varying vec4 v01,v23,v45,v67; varying vec4 vz; varying float across;
 void main(){${AT}v01=vec4(t0,t1);v23=vec4(t2,t3);v45=vec4(t4,t5);v67=vec4(t6,t7);vz=zone;vt=tv;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
-const SKIN_FS = `precision mediump float; uniform sampler2D s0,s1,s2,s3,s4,s5,s6,s7; uniform float up[6],low[6]; uniform vec2 shut; uniform sampler2D matte,turned; uniform float room,side; varying vec2 vt; ${LIT}
+const SKIN_FS = `precision mediump float; uniform sampler2D s0,s1,s2,s3,s4,s5,s6,s7; uniform float up[6],low[6]; uniform vec2 shut; uniform sampler2D matte,turned; uniform float room,side; varying vec4 vt; ${LIT}
 varying highp vec4 v01,v23,v45,v67; varying vec4 vz;
 void main(){float w[6]; float sum=0.;
   for(int i=0;i<6;i++){w[i]=mix(up[i],low[i],vz.x)*vz.y;sum+=w[i];}
@@ -82,10 +84,14 @@ void main(){float w[6]; float sum=0.;
     float own=max(pow(clamp((m.g-(c.r+c.g+c.b)/3.-.02)/(m.g-.27),0.,1.),.85),clamp((hi-lo-.05)/.15,0.,1.));
     float a=max(own*m.b,m.r);
     vec4 him=vec4(max(c-(1.-a)*m.g,0.),a);
-    // Turned well to one side, his hair, ears, neck and shirt come from a photo of him turned.
-    // It comes in over the other before that one goes, so the room never shows through him.
-    vec4 t=texture2D(turned,vt); float rim=1.-vz.y, over=t.a*smoothstep(0.,.55,side)*rim;
-    him=vec4(t.rgb,1.)*over+him*(1.-smoothstep(.45,1.,side)*rim)*(1.-over);
+    // Turned well to one side, his hair, ears, cheeks and jaw come from a photo of him turned.
+    // vt.z keeps his features, lower neck and shirt out of it, and vt.w keeps the outline of his neck.
+    vec4 t=texture2D(turned,vt.xy); float w=side*vt.z;
+    // On his neck only skin blends with skin, so neither collar shows through.
+    float bare=smoothstep(.16,.36,min(c.r,t.r));
+    him=mix(mix(him,vec4(t.rgb*t.a,t.a),w),mix(him,vec4(t.rgb*him.a,him.a),w*t.a*bare),vt.w);
+    // Half way, where the two edges differ a little, he stays solid instead of letting the room through.
+    float firm=mix(him.a,smoothstep(.3,.7,him.a),4.*w*(1.-w)); him=vec4(him.rgb*firm/max(him.a,.01),firm);
     if(room<.5)him=vec4(him.rgb+(1.-him.a)*m.g,1.);
     gl_FragColor=vec4(him.rgb*mix(lightL,lightR,across),him.a); return;
   }
@@ -227,8 +233,9 @@ export class Face {
     images.forEach((im, i) => add(FIRST[i], im));
     // Where each point falls in the photos of him turned: where a full turn puts it.
     const turned = side => fetch(`assets/turn${side}.webp`).then(r => { if (!r.ok) throw Error(`turn${side}: ${r.status}`); return r.blob(); }).then(b => createImageBitmap(b, {premultiplyAlpha: 'none'})).then(im => {
-      const uv = new Float32Array(n*2), d = this.delta['turn' + side], swell = flat(m.swell[side]);
-      for (let i = 0; i < n*2; i++) uv[i] = (this.base[i] + d[i]*(i >> 1 < 468 ? 1 : m.head[i >> 1]) + swell[i])/m.size;
+      const uv = new Float32Array(n*4), d = this.delta['turn' + side], swell = flat(m.swell[side]);
+      for (let i = 0; i < n; i++) { uv[i*4+2] = m.rim[i]; uv[i*4+3] = m.neck[i]; }
+      for (let i = 0; i < n*2; i++) uv[(i >> 1)*4 + i%2] = (this.base[i] + d[i]*(i >> 1 < 468 ? 1 : m.head[i >> 1]) + swell[i])/m.size;
       return {swell, texture: this.texture(im, gl.RGBA), uv: buffer(uv)};
     });
     // Mouths next, since he may be asked to talk at once. One that fails to load is just not used.
@@ -275,7 +282,7 @@ export class Face {
     if (!w || !h) return;
     this.canvas.width = Math.round(w*d); this.canvas.height = Math.round(h*d);
     // Stand him on the bottom edge, as large as fits with his hair below the header.
-    const s = Math.min((h - 40)/(CROP - 14)*BACK, w/325), side = clamp(w/h - 1.1, 0, .5)*.2;    // a little to one side where there is room
+    const s = Math.min((h - 40)/(CROP - 14)*BACK, w/390), side = clamp(w/h - 1.1, 0, .5)*.2;    // a little to one side where there is room
     this.view = [2*s/w, -2*s/h, -2*s*this.mesh.pivot[0]/w - side, 2*s*CROP/h - 1];
   }
 
@@ -429,8 +436,9 @@ export class Face {
     const total = side => Math.max(1, mix.reduce((a, k) => a + k[side], 0)), allUp = total('up'), allLow = total('low');
     for (const k of mix) {
       k.up /= allUp; k.low /= allLow;
+      const push = 1 + ((PUSH[k.p] ?? 1) - 1)*clamp(1.4 - Math.abs(turn)*.8, 0, 1);    // turned, his far cheek has no room for it
       for (let i = 0; i < n; i++) {
-        const w = k.up + (k.low - k.up)*m.lower[i];
+        const w = (k.up + (k.low - k.up)*m.lower[i])*push;
         pos[i*2] += k.d[i*2]*w; pos[i*2+1] += k.d[i*2+1]*w;
       }
     }
@@ -467,7 +475,9 @@ export class Face {
     }
     // Past half way the turned photo takes over his outline, in a third of a second.
     const which = turn > 0 ? 'R' : 'L', full = turns?.[which];
-    this.aside = clamp((this.aside ?? 0) + (this.step ?? 0)*(full && (this.showing === which || !this.aside) && far > (this.aside > 0 ? .3 : .5) ? 2.8 : -2.8), 0, 1);
+    this.aside = clamp((this.aside ?? 0) + (this.step ?? 0)*(full && (this.showing === which || !this.aside) && far > (this.aside > 0 ? .26 : .4) ? 2.8 : -2.8), 0, 1);
+    // Swinging back fast, it has to be gone by the time he faces you.
+    if (this.showing) this.aside = Math.min(this.aside, this.showing === which ? clamp((far - .04)/.2, 0, 1) : 0);
     if (this.aside > 0 && (!this.showing || this.aside < .15)) this.showing = which;
     if (!this.aside) this.showing = null;
     // As it does, his outline grows into the one in that photo, so the two never show side by side.
@@ -542,7 +552,7 @@ export class Face {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.posBuf); gl.bufferData(gl.ARRAY_BUFFER, posed, gl.DYNAMIC_DRAW);
     feed(this.posBuf, 'pos'); feed(this.zoneBuf, 'zone', 4);
     used.forEach((name, i) => feed(this.photos[name].uv, 't' + i));
-    if (over) { feed(over.uv, 'tv'); gl.uniform1f(p.u('side'), this.aside); }
+    if (over) { feed(over.uv, 'tv', 4); gl.uniform1f(p.u('side'), this.aside*this.aside*(3 - 2*this.aside)); }
     else gl.disableVertexAttribArray(p.a('tv'));
     gl.uniform1fv(p.u('up'), six(k => k.up)); gl.uniform1fv(p.u('low'), six(k => k.low)); gl.uniform2f(p.u('shut'), shutL, shutR);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.tris);

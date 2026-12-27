@@ -21,7 +21,7 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 
 | Path | What it does |
 |---|---|
-| `public/js/face.js` | The face. Bends and blends 37 photos of Chief in WebGL: eleven moods, 21 mouth shapes, blinking, eye movement and nods. When he turns well to one side, two wider photos of him turned take over his hair, ears, neck and shirt. It also draws the room, with its steam and moving light. |
+| `public/js/face.js` | The face. Bends and blends 37 photos of Chief in WebGL: eleven moods, 21 mouth shapes, blinking, eye movement and nods. When he turns well to one side, two wider photos of him turned take over his hair, ears, cheeks and jaw, and blend with the straight photos on plain skin. It also draws the room, with its steam and moving light. |
 | `public/js/visemes.js` | Turns text in his five languages into mouth shapes, and fits them to real sound when there is some. Shapes are held about 120 ms, so his lips don't flutter. |
 | `public/js/voice.js` | Speaks a reply sentence by sentence, keeps the lips in step, and times the nods on stressed words. |
 | `public/js/persona.js` | Who Chief is: his manner, his Kuwaiti with example chats, his story, and how he uses memory and search. |
@@ -120,5 +120,5 @@ node tools/webkit_check.mjs        # by hand, on Linux: records his voice coming
 - His messages need a browser with push notifications. On iPhone, that means adding him to the Home Screen first.
 - With Azure and the Claude voices, lip shapes are estimated from spelling, fitted to the length of the sound. ElevenLabs reports when each letter is said, so its lips are closer.
 - His face is one straight photo bent to turn, so he never turns to a full side view. He has no hands.
-- The six-pose sheet has less detail than the single photos, so his turned hair and shirt are slightly softer close up.
+- The six-pose sheet has less detail than the single photos, so his turned hair is slightly softer close up. There are only calm turned photos, so expressions on a turned head are bent from straight ones.
 - His voice must stay on ElevenLabs' v4 models. Flash, Multilingual v2 and v3 turn the same voice into a different man who doesn't sound Kuwaiti.
