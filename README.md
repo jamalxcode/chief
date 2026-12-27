@@ -4,38 +4,62 @@ Chief (he also answers to Sherif) is an AI character with a face and a voice. Yo
 
 ## How it works
 
-| File | What it does |
+| Path | What it does |
 |---|---|
-| `js/face.js` | The face. Bends and blends the six photos of Chief's expression sheet in WebGL: nine moods, blinking, eye movement, head turns, nods and lip shapes. The mouth talks separately from the mood. |
-| `tools/build_face.py` | Turns the expression sheet into `assets/` (six photos and a face mesh). |
-| `js/visemes.js` | Turns text (English or Arabic) into timed mouth shapes. |
-| `js/voice.js` | Speaks each sentence and keeps the lips in step with it. A new voice service plugs in here. |
-| `js/brain.js` | Chief's personality, and the reader that splits a streaming reply into sentences with moods. |
-| `js/app.js` | The conversation: listening, thinking, speaking, interrupting. |
+| `public/js/face.js` | The face. Bends and blends the six photos of Chief's expression sheet in WebGL: nine moods, blinking, eye movement, head turns, nods and lip shapes. |
+| `public/js/visemes.js` | Turns text (English or Arabic) into mouth shapes, and fits them to real sound when there is some. |
+| `public/js/voice.js` | Speaks a reply sentence by sentence and keeps the lips in step. |
+| `public/js/persona.js` | Who Chief is and how he talks. |
+| `public/js/brain.js` | Splits a streaming reply into sentences with moods. |
+| `public/js/services.js` | Finds what he thinks, speaks and hears with: claude.ai's services, or our own server. |
+| `public/js/app.js` | The conversation: listening, thinking, speaking, interrupting. |
+| `server/index.js` | The server for his own site, a Cloudflare Worker. Holds the keys, checks the access code, calls Claude, ElevenLabs and Azure. |
+| `tools/build_face.py` | Turns the expression sheet into `public/assets/` (six photos and a face mesh). |
 
-The page has no build step and no API keys. Published as a claude.ai artifact, it uses the viewer's own Claude for thinking (`sample`), speech (`tts`) and hearing (`dictation`). Served anywhere else, the face and the browser's voice work, but Chief says he can't think there, because that needs a small server holding an API key.
+The same page runs in two places:
+
+- **As a claude.ai artifact**, using the viewer's own Claude, voice and microphone. No keys, no server.
+- **On his own site**, with the server below and a Kuwaiti or ElevenLabs voice.
+
+## Put him on his own site
+
+The host is Cloudflare Workers.
+
+1. The photos in `public/assets/` must be in the repo Cloudflare builds from. They are left out while this repo is public (see below).
+2. In the Cloudflare dashboard, open **Workers & Pages**, create an application, import this repo, and keep the name `chief` and the suggested deploy command (`npx wrangler deploy`).
+3. In the `chief` Worker, open **Settings**, then **Variables and Secrets**, and add these with the type **Secret**:
+
+| Name | What it is |
+|---|---|
+| `ACCESS_CODE` | A long code you make up. Visitors must enter it, so strangers can't spend your credit. Without it Chief stays closed. |
+| `ANTHROPIC_API_KEY` | Chief's thinking. From platform.claude.com. |
+| `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | Voice: Azure's Kuwaiti Fahed for Arabic, a matching male voice for English. |
+| `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | Voice: ElevenLabs. |
+
+One voice is enough. With both, a switch appears in the page's panel, and if one fails the other steps in. Optional settings (`CHIEF_MODEL`, `ELEVENLABS_MODEL`, `AZURE_VOICE_AR`, `AZURE_VOICE_EN`) are listed in `.dev.vars.example`.
+
+Never put a key in this repo or in a chat.
 
 ## The face's photos are not in this repo
 
-This repo is public, so the expression sheet and the `assets/` folder made from it are left out. Build them before running the page:
+This repo is public, so the expression sheet and `public/assets/` are left out. To build them:
 
 ```
 pip install mediapipe==0.10.21 scipy pillow      # Python 3.12 or older
-python tools/build_face.py "Expression Sheet.png" assets
+python tools/build_face.py "Expression Sheet.png" public/assets
 ```
 
 ## Run and test
 
 ```
-python3 -m http.server      # then open http://localhost:8000
-npm install --no-save playwright && npx playwright install chromium
-node test/page.test.mjs     # drives the page with stand-ins for Claude, voice and microphone
+npm install && npx playwright install chromium
+cp .dev.vars.example .dev.vars     # fill in, then: npm run dev
+npm test                           # stand-ins for every outside service; needs public/assets
 ```
 
 ## Known limits
 
-- The voice service gives the page no audio, only its position in each sentence, so lip movement is estimated from spelling.
+- With Azure and the Claude voices, lip shapes are estimated from spelling, fitted to the length of the sound. ElevenLabs reports when each letter is said, so its lips are closer.
+- Talking needs a press for each turn.
+- On his own site, voice input uses the browser's speech recognition (Chrome, Edge, Safari), which must be told whether you speak Arabic or English. Typing works everywhere.
 - The face looks straight ahead. The photos are all front-on, so head turns stay small.
-- Talking needs a press for each turn. The microphone and the voice cannot run at the same time.
-- Voice input needs Chrome, Edge or the Claude desktop app. Typing works everywhere.
-- The Claude voices are not Kuwaiti. See the voice section of the [conversation design](docs/conversation-design.md).

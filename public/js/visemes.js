@@ -46,3 +46,10 @@ export function shapeAt({marks, total}, at) {
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (marks[m].at <= at) lo = m; else hi = m - 1; }
   return marks[lo].shape;
 }
+
+// Fits mouth shapes to real sound. `starts` holds the second each character begins, when
+// the voice service reports it; otherwise the shapes are spread between `from` and `to`.
+export function retime({marks, total}, {starts, from, to}) {
+  const ms = m => starts?.[m.char] !== undefined ? starts[m.char]*1000 : from + m.at/total*(to - from);
+  return {marks: marks.map(m => ({...m, at: ms(m)})), total: to, ms: true};
+}

@@ -1,23 +1,26 @@
 // Speaks a reply one beat at a time and reports where the mouth should be.
-// Uses the Claude voice when the page runs on claude.ai, the browser's own voice
-// elsewhere, and silent, timed captions when neither can speak.
-import {visemes, shapeAt} from './visemes.js';
+// Uses the Claude voice on claude.ai, ElevenLabs or Azure on Chief's own site (see
+// services.js), the browser's own voice elsewhere, and timed captions when none can speak.
+import {visemes, retime, shapeAt} from './visemes.js';
 
-export const VOICES = ['rounded', 'buttery', 'glassy', 'airy'];
 const SILENT_MS = 68;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export class Voice {
   constructor({onBeat, onRefused}) {
     this.onBeat = onBeat; this.onRefused = onRefused;
-    this.name = VOICES[0]; this.muted = false;
+    this.name = null; this.muted = false;
     this.tts = null; this.turn = null; this.msPerUnit = 66; this.count = 0;
     this.current = null; this.pos = {ms:0, at:0};
   }
 
-  useClaude(tts) {
+  use(tts) {
     this.tts = tts;
-    tts.onLine(({id}) => this.begin(this.turn?.beats.find(b => b.id === id)));
+    tts.onLine(({id, sound}) => {
+      const beat = this.turn?.beats.find(b => b.id === id);
+      if (beat && sound) beat.track = retime(beat.track, sound);
+      this.begin(beat);
+    });
     tts.onPosition(({ms, id}) => { if (this.current && id === this.current.id) this.pos = {ms, at: performance.now()}; });
   }
 
@@ -66,6 +69,7 @@ export class Voice {
       if (beat.sound) {
         try {
           const {playedMs} = await beat.sound;
+          if (beat.track.ms) continue;
           const measured = playedMs / beat.track.total;
           if (beat.track.total > 15 && measured > 30 && measured < 160) this.msPerUnit += (measured - this.msPerUnit) * .3;
           continue;
@@ -76,8 +80,8 @@ export class Voice {
           this.onRefused(e?.code);
         }
       }
-      if (!window.claude && !this.muted && 'speechSynthesis' in window && await this.browserSay(turn, beat)) continue;
-      if (turn.live) { beat.silent = true; this.begin(beat); await wait(beat.track.total * SILENT_MS + 350); }
+      if (!this.tts && !window.claude && !this.muted && 'speechSynthesis' in window && await this.browserSay(turn, beat)) continue;
+      if (turn.live) { beat.silent = true; beat.track = visemes(beat.text); this.begin(beat); await wait(beat.track.total * SILENT_MS + 350); }
     }
     return false;
   }
@@ -105,6 +109,6 @@ export class Voice {
     if (!b) return null;
     const ms = this.pos.ms + performance.now() - this.pos.at;
     // Lips lead the sound slightly, as they do in people.
-    return shapeAt(b.track, (ms + 45) / (b.silent ? SILENT_MS : this.msPerUnit));
+    return shapeAt(b.track, (ms + 45) / (b.track.ms ? 1 : b.silent ? SILENT_MS : this.msPerUnit));
   }
 }

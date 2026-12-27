@@ -30,6 +30,10 @@
       <input id="message" type="text" autocomplete="off" enterkeyhint="send" maxlength="1500" dir="auto" placeholder="Type to Chief" aria-label="Message to Chief">
       <button id="send" type="submit">Send</button>
     </form>
+    <form id="gate" hidden>
+      <input id="code" type="password" autocomplete="current-password" aria-label="Access code" placeholder="Access code">
+      <button id="enter" type="submit">Enter</button>
+    </form>
     <p id="status" role="status"></p>
   </section>
 </main>
@@ -39,7 +43,9 @@
   <ol id="log"></ol>
   <p id="log-empty">Nothing said yet.</p>
   <button id="clear" type="button">Clear conversation</button>
-  <h2>Voice</h2>
+  <h2 id="language-title" hidden>I speak to him in</h2>
+  <div id="languages" class="chips" role="group" aria-label="Language you speak"></div>
+  <h2 id="voice-title" hidden>Voice</h2>
   <div id="voices" class="chips" role="group" aria-label="Voice"></div>
   <h2>Expressions</h2>
   <div id="moods" class="chips" role="group" aria-label="Try an expression"></div>

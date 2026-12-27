@@ -1,0 +1,47 @@
+// Stand-ins for Claude, ElevenLabs and Azure, seen by the server as the real internet.
+export const env = {ACCESS_CODE: 'open sesame', ANTHROPIC_API_KEY: 'sk-test', AZURE_SPEECH_KEY: 'az', AZURE_SPEECH_REGION: 'uaenorth'};
+export const withEleven = {...env, ELEVENLABS_API_KEY: 'el', ELEVENLABS_VOICE_ID: 'voice1'};
+export const REPLY = '[surprised] Wait, really? [smile nod] هذا خبر وايد حلو. [curious] So what happens on Monday?';
+
+// A tone with silence either side, as a WAV file.
+export function wav(seconds, quiet = .1, rate = 16000) {
+  const n = Math.round(seconds*rate), b = Buffer.alloc(44 + n*2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n*2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate*2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n*2, 40);
+  for (let i = quiet*rate | 0; i < n - quiet*rate; i++) b.writeInt16LE(Math.sin(i/6)*9000 | 0, 44 + i*2);
+  return b;
+}
+
+export function install() {
+  const seen = {claude: [], eleven: [], azure: [], fail: {}};
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input.url ?? input), headers = new Headers(init.headers);
+    if (url.startsWith('https://api.anthropic.com/')) {
+      seen.claude.push({url, headers, body: JSON.parse(init.body)});
+      if (seen.fail.claude) return Response.json({type: 'error', error: {type: 'x', message: 'no'}}, {status: seen.fail.claude});
+      const parts = REPLY.match(/.{1,9}/gsu);
+      const events = [
+        {type: 'message_start', message: {id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [], stop_reason: null, stop_sequence: null, usage: {input_tokens: 9, output_tokens: 0}}},
+        {type: 'content_block_start', index: 0, content_block: {type: 'text', text: ''}},
+        ...parts.map(text => ({type: 'content_block_delta', index: 0, delta: {type: 'text_delta', text}})),
+        {type: 'content_block_stop', index: 0},
+        {type: 'message_delta', delta: {stop_reason: 'end_turn', stop_sequence: null}, usage: {output_tokens: 30}},
+        {type: 'message_stop'},
+      ];
+      return new Response(events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), {headers: {'content-type': 'text/event-stream'}});
+    }
+    if (url.startsWith('https://api.elevenlabs.io/')) {
+      const body = JSON.parse(init.body); seen.eleven.push({url, headers, body});
+      if (seen.fail.eleven) return Response.json({detail: 'quota'}, {status: seen.fail.eleven});
+      const chars = [...body.text], each = .03;
+      return Response.json({audio_base64: wav(chars.length*each).toString('base64'), alignment: {characters: chars, character_start_times_seconds: chars.map((_, i) => i*each), character_end_times_seconds: chars.map((_, i) => (i+1)*each)}});
+    }
+    if (url.includes('.tts.speech.microsoft.com/')) {
+      seen.azure.push({url, headers, body: init.body});
+      if (seen.fail.azure) return new Response('no', {status: seen.fail.azure});
+      return new Response(wav(.9), {headers: {'content-type': 'audio/wav'}});
+    }
+    throw Error('Unexpected request: ' + url);
+  };
+  return seen;
+}

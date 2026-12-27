@@ -3,10 +3,10 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import {createRequire} from 'node:module';
-const {chromium} = createRequire(import.meta.url)('playwright');
 
-const root = new URL('../', import.meta.url), shots = process.argv[2];
+import {chromium} from 'playwright';
+
+const root = new URL('../public/', import.meta.url), shots = process.argv[2];
 const types = {html:'text/html', css:'text/css', js:'text/javascript', json:'application/json', jpg:'image/jpeg'};
 const server = createServer(async (q, r) => {
   const path = q.url === '/' ? 'index.html' : q.url.slice(1);
@@ -125,7 +125,7 @@ try {
   // Outside claude.ai he says plainly that he can't think there.
   const plain = await open({}, false);
   await plain.fill('#message', 'hi'); await plain.press('#message', 'Enter');
-  await plain.waitForFunction(() => /claude\.ai/.test(document.querySelector('#status').textContent));
+  await plain.waitForFunction(() => /own site/.test(document.querySelector('#status').textContent));
 
   assert.deepEqual(errors, []);
   console.log('All page checks passed.');

@@ -1,6 +1,7 @@
 import {Face, EXPRESSIONS} from './face.js';
-import {Voice, VOICES} from './voice.js';
+import {Voice} from './voice.js';
 import {reply} from './brain.js';
+import {connect, EAR_LANGUAGES} from './services.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -38,26 +39,47 @@ const voice = new Voice({
 face.mouth = () => voice.mouth();
 face.ready.then(() => { $('stage').dataset.ready = ''; });
 
-// Capabilities arrive late, or never outside claude.ai.
-const use = name => window.claude?.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
-const brain = use('sample');
-use('tts').then(async tts => {
+// Services arrive late, and which ones depends on where the page is opened.
+let ears = null;
+const services = connect(askForCode);
+const brain = services.then(s => s.brain);
+services.then(async s => {
+  drawVoices(s.voices);
+  const tts = await s.tts;
   if (!tts) return;
-  voice.useClaude(tts);
-  // Safari and phones show their own sound button instead of ours.
+  voice.use(tts);
+  // Safari and phones show their own sound button on claude.ai instead of ours.
   const drawn = await tts.soundButton?.($('sound-slot')).catch(() => false);
   if (drawn) { $('sound-slot').classList.add('on'); $('sound').hidden = true; }
 });
-let ears = null;
-use('dictation').then(d => {
+services.then(async s => {
+  const d = await s.ears;
   if (!d) return;
   ears = d;
+  if (s.where === 'own') drawLanguages();
   d.onPartial(({text}) => hear(text, false));
   d.onFinal(({text}) => hear(text, true));
   d.onState(({state: s, reason}) => {
     if (s === 'idle' && state === 'listening' && reason !== 'stopped') finishListening();
   });
 });
+
+// On his own site, Chief talks only to people with the access code.
+function askForCode(tryCode) {
+  $('gate').hidden = false; $('form').hidden = true;
+  $('caption').textContent = 'Hi, I’m Chief. What’s the access code?';
+  return new Promise(done => {
+    $('gate').onsubmit = async e => {
+      e.preventDefault();
+      status('');
+      try { await tryCode($('code').value); }
+      catch (e) { status(e.code === 'wrong_code' ? 'That code isn’t right.' : e.code === 'rate_limited' ? 'Too many tries. Wait a minute.' : 'I couldn’t check that. Try again.'); return; }
+      $('code').value = ''; $('gate').hidden = true; $('form').hidden = false;
+      $('caption').textContent = 'Good to see you. Press Talk and say something, or type below.';
+      setMood('smile'); settle(); $('message').focus(); done();
+    };
+  });
+}
 
 // Conversation -----------------------------------------------------------
 
@@ -100,8 +122,10 @@ async function send(text) {
   if (me.signal.aborted) return;
   if (!sample) {
     job = null; takeBack();
-    status('Chief can only think when this page is opened on claude.ai, signed in.');
-    return speakLine({text: 'I can’t think from here. Open me on Claude and we can talk properly.', mood: 'concern'});
+    const {where, missing} = await services;
+    status(where === 'unfinished' ? `Setup isn’t finished. Still missing on the server: ${missing.join(', ')}.`
+      : where === 'own' ? 'Chief can’t reach his server.' : 'Chief can only think on his own site, or when this page is opened on claude.ai, signed in.');
+    return speakLine({text: 'I can’t think from here yet.', mood: 'concern'});
   }
 
   const turn = voice.open(), beats = [];
@@ -125,7 +149,8 @@ async function send(text) {
       $('caption').textContent = 'I need your OK before I can answer.'; setMood('concern'); return settle();
     }
     const busy = e?.code === 'rate_limited';
-    status(busy ? 'Your Claude limit has been reached for now. Try again later.' : 'That reply didn’t come through. Send it again.');
+    if (e?.code === 'locked') return location.reload();
+    status(busy ? 'The limit has been reached for now. Try again later.' : e?.code === 'bad_key' ? 'Claude refused the server’s key. Check ANTHROPIC_API_KEY.' : 'That reply didn’t come through. Send it again.');
     speakLine({text: busy ? 'I need a breather. Give me a little while.' : 'Sorry, I lost my train of thought. Say that again?', mood: 'concern'});
   }
 }
@@ -259,22 +284,36 @@ $('clear').onclick = () => {
 };
 drawLog();
 
-function chips(host, names, onPick, picked) {
+function chips(host, names, onPick, picked, labels = {}) {
   host.replaceChildren(...names.map(name => {
     const b = document.createElement('button');
-    b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1);
+    b.type = 'button'; b.textContent = labels[name] ?? name[0].toUpperCase() + name.slice(1);
     if (picked) b.setAttribute('aria-pressed', name === picked);
     b.onclick = () => onPick(name);
     return b;
   }));
 }
-function pickVoice(name, sample = true) {
-  voice.name = name; store.set('voice', name);
-  chips($('voices'), VOICES, pickVoice, name);
-  if (sample) { interrupt(); speakLine({text: 'This is how I sound now.', mood: 'soft'}); }
+const VOICE_NAMES = {elevenlabs: 'ElevenLabs', azure: 'Azure (Fahed)'};
+function drawVoices(names) {
+  $('voice-title').hidden = !names.length;
+  if (!names.length) return;
+  const pick = (name, say = true) => {
+    voice.name = name; store.set('voice', name);
+    chips($('voices'), names, pick, name, VOICE_NAMES);
+    if (say) { interrupt(); speakLine({text: ears?.language === 'ar-KW' ? 'هذا صوتي الحين، شرايك؟' : 'This is how I sound now.', mood: 'soft'}); }
+  };
+  const saved = store.get('voice', names[0]);
+  pick(names.includes(saved) ? saved : names[0], false);
 }
-const saved = store.get('voice', VOICES[0]);
-pickVoice(VOICES.includes(saved) ? saved : VOICES[0], false);
+function drawLanguages() {
+  const guess = navigator.language.startsWith('en') ? 'en-US' : 'ar-KW';
+  const pick = name => {
+    ears.language = name; store.set('ears', name);
+    chips($('languages'), Object.keys(EAR_LANGUAGES), pick, name, EAR_LANGUAGES);
+  };
+  $('language-title').hidden = false;
+  pick(EAR_LANGUAGES[store.get('ears')] ? store.get('ears') : guess);
+}
 chips($('moods'), Object.keys(EXPRESSIONS), name => { setMood(name); calmDown = setTimeout(() => { if (state === 'idle') face.express('soft'); }, 4000); });
 
 setState('idle'); face.express('soft');
