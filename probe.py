@@ -1,5 +1,7 @@
 import os,requests,librosa,base64,numpy as np,torch,subprocess,time,json
-K=os.environ['KEY'].strip();V=os.environ['VOICE'];H={'xi-api-key':K};out=[]
+class L(list):
+    def append(self,x): super().append(x); print('OUT '+x.replace('\n',' '),flush=True)
+K=os.environ['KEY'].strip();V=os.environ['VOICE'];H={'xi-api-key':K};out=L()
 B='https://api.elevenlabs.io/v1/'
 prev=None
 for u in (f'shared-voices?search={V}',f'shared-voices?search=Abu%20Saqr','shared-voices?language=ar&page_size=100',f'voices/{V}/settings'):
@@ -57,7 +59,7 @@ for m in ('eleven_v4_turbo','eleven_v3_conversational'):
         for line in r.iter_lines():
             if not line: continue
             first=first or time.time()-t;j=json.loads(line);d+=base64.b64decode(j.get('audio_base64') or '');q=j.get('alignment')
-            if q: a.append(f"{''.join(q['characters'])[:14]}@{q['character_start_times_seconds'][0]:.2f}-{q['character_end_times_seconds'][-1]:.2f}")
+            if q and q['characters']: a.append(f"{''.join(q['characters'])[:14]}@{q['character_start_times_seconds'][0]:.2f}-{q['character_end_times_seconds'][-1]:.2f}")
         open('x.mp3','wb').write(d);x=emb('x.mp3');print(f'FILE {m}_{n} '+base64.b64encode(d).decode())
         w=requests.post(B+'speech-to-text',headers=H,data={'model_id':'scribe_v2','language_code':'ar','tag_audio_events':'true'},files={'file':open('x.mp3','rb')}).json().get('text')
         out.append(f"{m} {n}: first {first:.2f} all {time.time()-t:.2f} {x[3]:.1f}s pitch {x[1]:.0f} align {a[:5]} heard {w}")
