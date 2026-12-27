@@ -1,14 +1,13 @@
 name: Compare Chief's voice
 on:
   workflow_dispatch:
-    inputs:
-      voice: {default: KylrHp6ZWnFm3rme6tlU}
 permissions: {contents: read}
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip -q install torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip -q install speechbrain librosa soundfile requests "huggingface_hub<1"
-      - run: python probe.py
-        env: {KEY: "${{ secrets.ELEVENLABS_API_KEY }}", VOICE: "${{ inputs.voice }}"}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node probe.mjs
+        env: {KEY: "${{ secrets.ELEVENLABS_API_KEY }}"}
