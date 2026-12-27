@@ -50,7 +50,7 @@ try {
 
   // Azure only: he hears, thinks, and speaks with moving lips.
   await p.click('#mic'); await state(p, 'listening');
-  assert.equal(await p.evaluate(() => mic.lang), 'en-US');
+  assert.equal(await p.evaluate(() => mic.lang), 'ar-KW');
   await p.evaluate(() => { mic.say('I got the', false); mic.say('I got the job', true); });
   await state(p, 'speaking');
   const shapes = await p.evaluate(async () => { const s = new Set(); for (let i = 0; i < 30; i++) { s.add(chiefFace.opening.toFixed(1)); await new Promise(r => setTimeout(r, 25)); } return s.size; });

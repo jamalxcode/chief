@@ -91,7 +91,9 @@ const xml = s => s.replace(/[<>&'"]/g, c => `&#${c.charCodeAt(0)};`);
 const SPEAK = {
   // Answers {audio_base64, alignment}: the sound, and when each character is said.
   elevenlabs(text, env) {
-    const model = env.ELEVENLABS_MODEL || 'eleven_flash_v2_5';
+    // Abu Salem is an Arabic voice. Flash is quickest and keeps him so, but gives him a British or
+    // Australian accent in English; Multilingual v2 is a little slower and doesn't.
+    const model = env.ELEVENLABS_MODEL || (isArabic(text) ? 'eleven_flash_v2_5' : 'eleven_multilingual_v2');
     return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(env.ELEVENLABS_VOICE_ID || ELEVENLABS_VOICE)}/with-timestamps?output_format=mp3_44100_64`, {
       method: 'POST',
       headers: {'xi-api-key': env.ELEVENLABS_API_KEY, 'content-type': 'application/json'},

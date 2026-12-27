@@ -190,7 +190,7 @@ function listen() {
   interrupt();
   finals = partial = ''; words = 0;
   const started = ears.start();   // must run directly inside the press
-  setState('listening'); setMood('soft'); status('Listening. Pause when you’re done, or press Done.');
+  setState('listening'); setMood('soft'); status(`Listening${{'ar-KW': ' for Arabic', 'en-US': ' for English'}[ears.language] ?? ''}. Pause when you’re done, or press Done.`);
   $('heard').textContent = ''; $('caption').textContent = 'I’m listening.';
   started.catch(e => {
     if (state !== 'listening') return;
@@ -306,13 +306,14 @@ function drawVoices(names) {
   pick(names.includes(saved) ? saved : names[0], false);
 }
 function drawLanguages() {
-  const guess = navigator.language.startsWith('en') ? 'en-US' : 'ar-KW';
   const pick = name => {
-    ears.language = name; store.set('ears', name);
-    chips($('languages'), Object.keys(EAR_LANGUAGES), pick, name, EAR_LANGUAGES);
+    ears.language = name;
+    chips($('languages'), Object.keys(EAR_LANGUAGES), choose, name, EAR_LANGUAGES);
   };
+  const choose = name => { store.set('hears', name); pick(name); };
   $('language-title').hidden = false;
-  pick(EAR_LANGUAGES[store.get('ears')] ? store.get('ears') : guess);
+  // Arabic unless they choose otherwise, whatever language their browser is in.
+  pick(EAR_LANGUAGES[store.get('hears')] ? store.get('hears') : 'ar-KW');
 }
 chips($('moods'), Object.keys(EXPRESSIONS), name => { setMood(name); calmDown = setTimeout(() => { if (state === 'idle') face.express('soft'); }, 4000); });
 
