@@ -450,6 +450,8 @@ export class Face {
     const gl = this.gl, m = this.mesh, s = this.now, n = m.base.length;
     const {base, pos, posed, delta} = this;
     pos.set(base);
+    // The fold above each eye tucks in as it opens, so it isn't pushed any further.
+    const crease = this.crease ??= Float32Array.from({length: n}, (_, i) => Math.max(...m.eyes.flatMap(e => e.up.map(u => clamp(2 - Math.hypot(base[i*2] - base[u*2], base[i*2+1] - base[u*2+1])/18, 0, 1)))));
     // The strongest few photos; what is left of any other is too faint to miss.
     const mix = Object.keys(this.photos).filter(p => delta[p] && p !== 'closed').map(p => ({p, d: delta[p], up: s.up[p] ?? 0, low: s.low[p] ?? 0}))
       .filter(k => Math.max(k.up, k.low) > .012).sort((a, b) => Math.max(b.up, b.low) - Math.max(a.up, a.low)).slice(0, SLOTS);
@@ -458,7 +460,7 @@ export class Face {
       k.up /= allUp; k.low /= allLow;
       const push = 1 + ((PUSH[k.p] ?? 1) - 1)*clamp(1.4 - Math.abs(turn)*.8, 0, 1);    // turned, his far cheek has no room for it
       for (let i = 0; i < n; i++) {
-        const w = (k.up + (k.low - k.up)*m.lower[i])*push;
+        const w = (k.up + (k.low - k.up)*m.lower[i])*(1 + (push - 1)*(1 - crease[i]));
         pos[i*2] += k.d[i*2]*w; pos[i*2+1] += k.d[i*2+1]*w;
       }
     }

@@ -18,7 +18,7 @@ He has a made-up story, as any character does: a Salmiya boy in spirit, raised b
 | You talk | Leans in, holds eye contact and nods. Your words appear as you say them, and his face answers their feeling. |
 | You pause | At 0.3 seconds he starts on an answer in private. If you go on, it is thrown away. |
 | You break off midway | He waits longer. In a long story he may say a quiet "إي" or "أها". |
-| You finish | He takes the turn after 0.6 seconds if you sounded finished, 0.9 if he isn't sure, and 1.5 if you stopped on a word such as "بس" or "and". |
+| You finish | He takes the turn after 0.6 seconds if you sounded finished, 0.9 if he isn't sure, and 2.6 if you stopped on a word such as "بس" or "and". |
 | He thinks | Looks up and away with one brow raised. If the answer takes more than half a second he sometimes says "إي", "زين" or "امم", never the same one twice running. |
 | He looks something up | Says so first: "لحظة، خل أشوف لك". Then he gives the one or two things you wanted, as talk. |
 | He talks | Starts on the first finished sentence while the rest is still being written. Each sentence carries its own mood, in his face and his voice. His head dips on the words he stresses, and now and then his brows lift. |

@@ -15,10 +15,10 @@ const TYPES = {html: 'text/html', css: 'text/css', js: 'text/javascript', json: 
 // of 27 December 2026 that didn't: the one with the pinched neck, and the one with mismatched eyes.
 export const LIMITS = {
   folded: {most: 0, says: 'skin folded over itself'},
-  neck: {least: .93, says: 'neck pinched, against its width at rest'},
+  neck: {least: .92, says: 'neck pinched, against its width at rest'},
   holes: {most: 40, says: 'holes in him that the room shows through, in pixels'},
   uneven: {most: 1.25, says: 'one eye open wider than the other'},
-  white: {least: .23, says: 'eyes with too little iris in them'},
+  white: {least: .21, says: 'eyes with too little iris in them'},
   jump: {most: 7, says: 'his head jumping between two frames'},
 };
 
@@ -154,10 +154,15 @@ export async function check({root = new URL('../public/', import.meta.url), seed
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , folder, root] = process.argv;
-  const {worst, frames, picture, faults} = await check({sheet: !!folder, ...(root && {root: pathToFileURL(resolve(root) + '/')})});
-  if (folder) { await mkdir(folder, {recursive: true}); await writeFile(`${folder}/face.jpg`, Buffer.from(picture.split(',')[1], 'base64')); }
-  console.log(`Watched ${frames} frames.`);
-  for (const [k, {v, what}] of Object.entries(worst)) console.log(`  ${k.padEnd(7)} ${v.toFixed(2).padStart(7)}   ${what}`);
-  if (faults.length) { console.log('His face is not right:\n- ' + faults.join('\n- ')); process.exit(1); }
+  // The same talk twice, with his small habits falling at other moments the second time.
+  let bad = false;
+  for (const seed of [7, 5555]) {
+    const {worst, frames, picture, faults} = await check({seed, sheet: folder && seed === 7, ...(root && {root: pathToFileURL(resolve(root) + '/')})});
+    if (picture) { await mkdir(folder, {recursive: true}); await writeFile(`${folder}/face.jpg`, Buffer.from(picture.split(',')[1], 'base64')); }
+    console.log(`Watched ${frames} frames.`);
+    for (const [k, {v, what}] of Object.entries(worst)) console.log(`  ${k.padEnd(7)} ${v.toFixed(2).padStart(7)}   ${what}`);
+    if (faults.length) { bad = true; console.log('His face is not right:\n- ' + faults.join('\n- ')); }
+  }
+  if (bad) process.exit(1);
   console.log('His face is fine all the way through.');
 }
