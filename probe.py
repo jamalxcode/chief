@@ -24,12 +24,7 @@ if prev:
     print('FILE preview '+base64.b64encode(open('preview.mp3','rb').read()).decode())
     r=requests.post(B+'speech-to-text',headers=H,data={'model_id':'scribe_v2','language_code':'ar','timestamps_granularity':'none'},files={'file':open('preview.mp3','rb')});ptext=r.json().get('text','');out.append('preview says: '+ptext)
 T='هلا والله، شلونك اليوم؟ وايد مشتاقين لك. قول لي شنو سويت، وشنو ناوي تسوي الليلة في السالمية؟'
-C={'now':dict(m='eleven_flash_v2_5',s={'stability':.42,'similarity_boost':.75,'speed':1.02}),
-'flash-default':dict(m='eleven_flash_v2_5',s=None),'flash-nolang':dict(m='eleven_flash_v2_5',s=None,l=None),
-'flash-sim1':dict(m='eleven_flash_v2_5',s={'stability':.5,'similarity_boost':1,'speed':1}),
-'turbo':dict(m='eleven_turbo_v2_5',s=None),
-'multi-default':dict(m='eleven_multilingual_v2',s=None,l=None),'multi-sim1':dict(m='eleven_multilingual_v2',s={'stability':.5,'similarity_boost':1,'use_speaker_boost':True},l=None),
-'v3-default':dict(m='eleven_v3',s=None,l='ar'),'v3-nolang':dict(m='eleven_v3',s=None,l=None),'v3-stable':dict(m='eleven_v3',s={'stability':1.0},l='ar'),'v3-creative':dict(m='eleven_v3',s={'stability':0.0},l='ar')}
+C={k+t:dict(m=m,s=st,l=l) for k,m in (('v4turbo','eleven_v4_turbo'),('v4','eleven_v4'),('v3conv','eleven_v3_conversational')) for t,st,l in (('',None,'ar'),('-nolang',None,None),('-loose',{'stability':.3,'similarity_boost':.75},'ar'))}
 for n,c in C.items():
     es=[]
     for k,text in enumerate([T]+([ptext[:220]] if prev and ptext else [])):
@@ -45,7 +40,7 @@ for n,c in C.items():
     if es: out.append(f"{n}: "+' | '.join((f"like preview {float(ref[0]@x[0]):.3f} " if ref else '')+f"pitch {x[1]:.0f}±{x[2]:.0f} {x[3]:.1f}s first {a:.2f}s all {z:.2f}s" for x,a,z in es))
 W={'ru':'Привет! Рад тебя видеть. Ну рассказывай, как прошёл день и что будем делать вечером?','fr':"Salut, ça fait plaisir de te voir ! Alors, raconte, comment s'est passée ta journée ?",'ka':'გამარჯობა, მიხარია შენი ნახვა! აბა მითხარი, როგორ ჩაიარა დღემ და რას ვაკეთებთ საღამოს?','en':"Hey, good to see you. So tell me, how was your day, and what are we going to do tonight?"}
 for l,text in W.items():
-    for m in ('eleven_flash_v2_5','eleven_multilingual_v2','eleven_v3'):
+    for m in ('eleven_v4_turbo','eleven_v3_conversational'):
         b={'text':text,'model_id':m}
         if m!='eleven_multilingual_v2': b['language_code']=l
         t=time.time();r=requests.post(f'{B}text-to-speech/{V}/stream?output_format=mp3_44100_128',headers=H,json=b,timeout=60)
@@ -53,4 +48,17 @@ for l,text in W.items():
         z=time.time()-t;open('x.mp3','wb').write(r.content);x=emb('x.mp3');print(f'FILE {l}_{m} '+base64.b64encode(r.content).decode())
         q=requests.post(B+'speech-to-text',headers=H,data={'model_id':'scribe_v2','language_code':l,'timestamps_granularity':'none'},files={'file':open('x.mp3','rb')}).json().get('text')
         out.append(f"{l} {m}: "+(f"like preview {float(ref[0]@x[0]):.3f} " if ref else '')+f"pitch {x[1]:.0f}±{x[2]:.0f} {x[3]:.1f}s all {z:.2f}s heard: {q}")
+
+for m in ('eleven_v4_turbo','eleven_v3_conversational'):
+    for n,b in {'prev':{'text':'والله زين.','previous_text':'هلا.'},'speed':{'text':T,'voice_settings':{'stability':.4,'similarity_boost':.75,'speed':.9}},'laugh':{'text':'[laughs] لا والله! عاد هذي ما تنبلع.'},'sigh':{'text':'[sighs] الله يعينك يا خوي.'},'mix':{'text':'خلصت الـ meeting وبروح الديوانية.'}}.items():
+        t=time.time();r=requests.post(f'{B}text-to-speech/{V}/stream/with-timestamps?output_format=mp3_44100_64',headers=H,json={'model_id':m,'language_code':'ar',**b},stream=True,timeout=60)
+        if not r.ok: out.append(f'{m} {n} {r.status_code} {r.text[:200]}');continue
+        d=b'';a=[];first=None
+        for line in r.iter_lines():
+            if not line: continue
+            first=first or time.time()-t;j=json.loads(line);d+=base64.b64decode(j.get('audio_base64') or '');q=j.get('alignment')
+            if q: a.append(f"{''.join(q['characters'])[:14]}@{q['character_start_times_seconds'][0]:.2f}-{q['character_end_times_seconds'][-1]:.2f}")
+        open('x.mp3','wb').write(d);x=emb('x.mp3');print(f'FILE {m}_{n} '+base64.b64encode(d).decode())
+        w=requests.post(B+'speech-to-text',headers=H,data={'model_id':'scribe_v2','language_code':'ar','tag_audio_events':'true'},files={'file':open('x.mp3','rb')}).json().get('text')
+        out.append(f"{m} {n}: first {first:.2f} all {time.time()-t:.2f} {x[3]:.1f}s pitch {x[1]:.0f} align {a[:5]} heard {w}")
 for s in range(0,len(out),9): print('::notice::'+'%0A'.join(o.replace('\n',' ') for o in out[s:s+9]))
