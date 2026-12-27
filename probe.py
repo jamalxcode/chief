@@ -43,4 +43,14 @@ for n,c in C.items():
         open('x.mp3','wb').write(d);x=emb('x.mp3');es.append((x,first,time.time()-t))
         print(f'FILE {n}{k} '+base64.b64encode(d).decode())
     if es: out.append(f"{n}: "+' | '.join((f"like preview {float(ref[0]@x[0]):.3f} " if ref else '')+f"pitch {x[1]:.0f}±{x[2]:.0f} {x[3]:.1f}s first {a:.2f}s all {z:.2f}s" for x,a,z in es))
+W={'ru':'Привет! Рад тебя видеть. Ну рассказывай, как прошёл день и что будем делать вечером?','fr':"Salut, ça fait plaisir de te voir ! Alors, raconte, comment s'est passée ta journée ?",'ka':'გამარჯობა, მიხარია შენი ნახვა! აბა მითხარი, როგორ ჩაიარა დღემ და რას ვაკეთებთ საღამოს?','en':"Hey, good to see you. So tell me, how was your day, and what are we going to do tonight?"}
+for l,text in W.items():
+    for m in ('eleven_flash_v2_5','eleven_multilingual_v2','eleven_v3'):
+        b={'text':text,'model_id':m}
+        if m!='eleven_multilingual_v2': b['language_code']=l
+        t=time.time();r=requests.post(f'{B}text-to-speech/{V}/stream?output_format=mp3_44100_128',headers=H,json=b,timeout=60)
+        if not r.ok: out.append(f'{l} {m} {r.status_code} {r.text[:140]}');continue
+        z=time.time()-t;open('x.mp3','wb').write(r.content);x=emb('x.mp3');print(f'FILE {l}_{m} '+base64.b64encode(r.content).decode())
+        q=requests.post(B+'speech-to-text',headers=H,data={'model_id':'scribe_v2','language_code':l,'timestamps_granularity':'none'},files={'file':open('x.mp3','rb')}).json().get('text')
+        out.append(f"{l} {m}: "+(f"like preview {float(ref[0]@x[0]):.3f} " if ref else '')+f"pitch {x[1]:.0f}±{x[2]:.0f} {x[3]:.1f}s all {z:.2f}s heard: {q}")
 for s in range(0,len(out),9): print('::notice::'+'%0A'.join(o.replace('\n',' ') for o in out[s:s+9]))
