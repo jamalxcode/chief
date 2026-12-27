@@ -39,7 +39,7 @@ export function install() {
     }
     if (url.startsWith('https://api.elevenlabs.io/')) {
       const body = JSON.parse(init.body); seen.eleven.push({url, headers, body});
-      if (seen.fail.eleven) return Response.json({detail: 'quota'}, {status: seen.fail.eleven});
+      if (seen.fail.eleven) return Response.json({detail: seen.why ?? 'down'}, {status: seen.fail.eleven});
       const chars = [...body.text], each = .03;
       return Response.json({audio_base64: wav(chars.length*each).toString('base64'), alignment: {characters: chars, character_start_times_seconds: chars.map((_, i) => i*each), character_end_times_seconds: chars.map((_, i) => (i+1)*each)}});
     }

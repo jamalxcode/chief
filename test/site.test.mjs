@@ -39,6 +39,12 @@ try {
   const p = await (await browser.newContext({locale: 'en-US'})).newPage();
   p.on('pageerror', e => errors.push(e.message));
   await p.addInitScript(fakeMic);
+  // Counts lines that really reach the speakers.
+  await p.addInitScript(() => {
+    window.aloud = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { if (this.context.state === 'running') aloud++; return start.apply(this, a); };
+  });
   await p.addInitScript(() => { window.captions = []; addEventListener('DOMContentLoaded', () => new MutationObserver(() => captions.push(document.querySelector('#caption').textContent)).observe(document.querySelector('#caption'), {childList: true})); });
   await p.goto(url, {waitUntil: 'domcontentloaded'});
   await p.waitForSelector('#gate:not([hidden])');
@@ -60,6 +66,7 @@ try {
   assert.equal(seen.claude.at(-1).body.messages.at(-1).content, 'I got the job');
   assert.deepEqual((await said(p)).slice(-3), ['Wait, really?', 'هذا خبر وايد حلو.', 'So what happens on Monday?']);
   assert.equal(seen.azure.length, 3);
+  assert.equal(await p.evaluate(() => aloud), 3, 'every line is heard, with no press after the code');
   // The browser hanging up on a silence is not the end of the conversation.
   await p.evaluate(() => { window.old = mic; mic.onend(); });
   await p.waitForFunction(() => window.mic !== window.old); await state(p, 'listening');
@@ -82,7 +89,7 @@ try {
   // Both voices down: captions still carry the reply.
   seen.fail = {eleven: 500, azure: 500};
   await p.fill('#message', 'hello'); await p.press('#message', 'Enter');
-  await p.waitForFunction(() => /captions/.test(document.querySelector('#status').textContent));
+  await p.waitForFunction(() => /can’t hear Chief/.test(document.querySelector('#no-sound').textContent));
   await state(p, 'idle');
 
   // With a key that may listen: one press, then a conversation without another.
@@ -122,6 +129,18 @@ try {
   await p.click('#mic'); await state(p, 'idle');
   assert.equal(await p.evaluate(() => micOn()), false);
   assert.equal(replies(), start + 2);
+
+  // Credits run out: it says so, and stays in sight while he listens again.
+  await p.reload(); await p.waitForSelector('#languages button >> nth=1', {state: 'attached'});
+  seen.fail = {eleven: 401, azure: 500}; seen.why = 'quota_exceeded';
+  await p.click('#mic'); await state(p, 'listening');
+  await p.evaluate(() => talk(700)); await state(p, 'speaking'); await state(p, 'listening');
+  assert.match(await p.textContent('#no-sound:visible'), /credits have run out/);
+  if (process.argv[2]) await p.screenshot({path: process.argv[2] + '/nosound.png'});
+  // It goes away once he is heard.
+  seen.fail = {}; const loud = await p.evaluate(() => aloud);
+  await p.evaluate(() => talk(700)); await state(p, 'speaking'); await state(p, 'listening');
+  assert.equal(await p.isVisible('#no-sound'), false); assert.ok(await p.evaluate(() => aloud) > loud);
 
   settings = {ACCESS_CODE: 'x'};
   await p.reload(); await p.fill('#message', 'hi'); await p.press('#message', 'Enter');

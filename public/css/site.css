@@ -24,6 +24,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #heard{font-size:15px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #heard:empty{display:none}
 #caption{font-size:clamp(20px,2.6vw,27px);line-height:1.25;font-weight:600;min-height:2.5em;max-height:5em;overflow:auto;text-wrap:pretty}
+#no-sound{justify-self:start;white-space:normal;text-align:start;padding:8px 18px;background:#ffd166;color:#17161b}
+#no-sound:hover{background:#ffdd8a}
 form{display:flex;gap:8px}
 #mic{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;min-width:112px;border-radius:26px;background:var(--solid);color:var(--on-solid)}
 #mic svg{width:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}

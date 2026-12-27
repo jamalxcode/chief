@@ -102,7 +102,7 @@ export class Voice {
         }
       }
       if (!this.tts && !window.claude && !this.muted && 'speechSynthesis' in window && await this.browserSay(turn, beat)) continue;
-      if (turn.live) { beat.silent = true; beat.track = visemes(beat.text); this.begin(beat); await wait(beat.track.total * SILENT_MS + 350); }
+      if (turn.live) { beat.silent = true; beat.failed = turn.silent; beat.track = visemes(beat.text); this.begin(beat); await wait(beat.track.total * SILENT_MS + 350); }
     }
     return false;
   }
@@ -131,7 +131,8 @@ export class Voice {
 
   mouth() {
     const b = this.current;
-    if (!b) return null;
+    // When his voice has failed he shows the words but doesn't mouth them.
+    if (!b || b.failed) return null;
     const ms = this.pos.ms + performance.now() - this.pos.at;
     // Lips lead the sound slightly, as they do in people.
     const shape = shapeAt(b.track, (ms + 45) / (b.track.ms ? 1 : b.silent ? SILENT_MS : this.msPerUnit));

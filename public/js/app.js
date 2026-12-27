@@ -39,9 +39,19 @@ const voice = new Voice({
   },
   onRefused(code) {
     if (code === 'not_granted') setMuted(true);
-    status({rate_limited:'Chief’s voice needs a short rest, so here are captions.', not_granted:'Reading aloud is off for this page. You can turn it back on in its permissions.'}[code] ?? 'Chief’s voice isn’t available right now, so here are captions.');
+    else noSound(NO_SOUND[code] ?? 'You can’t hear Chief: his voice isn’t working right now. His words are shown here instead.');
   },
 });
+// Whenever he can't be heard, this stays in plain sight until he can.
+const NO_SOUND = {
+  no_gesture: 'Your browser is holding back the sound. Press here to hear Chief.',
+  rate_limited: 'You can’t hear Chief: his voice needs a short rest. His words are shown here instead.',
+  voice_spent: 'You can’t hear Chief: the ElevenLabs credits have run out. His words are shown here instead.',
+  voice_key: 'You can’t hear Chief: ElevenLabs refused the key. His words are shown here instead.',
+  muted: 'Sound is off. Press here to hear Chief.',
+};
+function noSound(text) { $('no-sound').hidden = !text; $('no-sound').textContent = text ?? ''; }
+$('no-sound').onclick = () => { if (voice.muted) setMuted(false); noSound(); };
 face.mouth = () => voice.mouth();
 face.ready.then(() => { $('stage').dataset.ready = ''; });
 
@@ -54,6 +64,7 @@ services.then(async s => {
   const tts = await s.tts;
   if (!tts) return;
   voice.use(tts);
+  tts.blocked = held => noSound(held ? NO_SOUND.no_gesture : null);
   // Safari and phones show their own sound button on claude.ai instead of ours.
   const drawn = await tts.soundButton?.($('sound-slot')).catch(() => false);
   if (drawn) { $('sound-slot').classList.add('on'); $('sound').hidden = true; }
@@ -364,6 +375,7 @@ function setMuted(m) {
   voice.muted = m; store.set('muted', m);
   $('sound').textContent = m ? 'Sound off' : 'Sound on';
   $('sound').setAttribute('aria-pressed', !m);
+  noSound(m ? NO_SOUND.muted : null);
 }
 setMuted(store.get('muted', false));
 $('sound').onclick = () => {

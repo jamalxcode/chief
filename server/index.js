@@ -123,16 +123,18 @@ async function speak(request, env) {
   if (!ready.length) return fail('not_set_up', 503);
   // The chosen voice first; the other one steps in if it fails, say when credits run out.
   const order = [...ready].sort((a, b) => (b === voice) - (a === voice));
-  let status = 0;
+  let status = 0, spent = false;
   for (const name of order) {
     try {
       const r = await SPEAK[name](text, env);
       if (r.ok) return new Response(r.body, {headers: {'content-type': r.headers.get('content-type') ?? 'audio/mpeg', 'cache-control': 'no-store', 'x-chief-voice': name}});
       status = r.status;
-      console.error(`${name}:`, status, (await r.text()).slice(0, 300));
+      const why = (await r.text()).slice(0, 300);
+      spent ||= /quota_exceeded|insufficient_credits/.test(why);
+      console.error(`${name}:`, status, why);
     } catch (e) { console.error(`${name}:`, e.message); }
   }
-  return status === 429 ? fail('rate_limited', 429) : fail('unavailable', 502);
+  return spent ? fail('voice_spent', 502) : status === 429 ? fail('rate_limited', 429) : status === 401 || status === 403 ? fail('voice_key', 502) : fail('unavailable', 502);
 }
 
 const listen = (env, form) => fetch('https://api.elevenlabs.io/v1/speech-to-text', {method: 'POST', headers: {'xi-api-key': env.ELEVENLABS_API_KEY}, body: form});

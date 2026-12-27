@@ -99,7 +99,7 @@ try {
   // When the voice is refused he carries on with captions.
   await p.evaluate(() => { T.ttsError = 'rate_limited'; });
   await p.fill('#message', 'hello'); await p.press('#message', 'Enter');
-  await state(p, 'speaking'); assert.match(await p.textContent('#status'), /captions/);
+  await state(p, 'speaking'); assert.match(await p.textContent('#no-sound'), /can’t hear Chief/);
   await state(p, 'idle');
   await p.evaluate(() => { T.ttsError = null; T.sampleError = 'rate_limited'; });
   await p.fill('#message', 'hello'); await p.press('#message', 'Enter');

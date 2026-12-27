@@ -2,6 +2,15 @@
 // services. On his own site it is our server and the browser's microphone. Both come back
 // in the same shape, so the rest of the page doesn't care which it has.
 
+// Browsers only allow sound after a press, and only some kinds of press count in each. So this
+// listens from the moment the page opens: entering the access code may be the only one.
+let speakers = null;
+const wake = () => {
+  speakers ??= new AudioContext();
+  if (speakers.state !== 'running') speakers.resume().catch(() => {});
+};
+for (const kind of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(kind, wake, true);
+
 export async function connect(askForCode) {
   if (window.claude?.use) {
     const use = name => window.claude.use(name).catch(() => null);
@@ -50,10 +59,7 @@ class Speaker {
   constructor() {
     this.lines = () => {}; this.places = () => {};
     this.queue = Promise.resolve(); this.loads = []; this.gen = 0; this.now = null;
-    // Browsers only allow sound after a press.
-    this.context = null;
-    const wake = () => { this.context ??= new AudioContext(); if (this.context.state === 'suspended') this.context.resume(); };
-    for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, wake, true);
+    this.blocked = () => {};       // called with true when the browser holds the sound back, false when it plays
   }
   onLine(f) { this.lines = f; }
   onPosition(f) { this.places = f; }
@@ -82,21 +88,36 @@ class Speaker {
       // The service counts characters; the page counts UTF-16 units. They differ only for rare signs.
       if (starts && starts.length !== text.length) starts = undefined;
     } else bytes = await r.arrayBuffer();
-    if (!this.context) throw {code: 'no_gesture'};
-    const buffer = await this.context.decodeAudioData(bytes);
+    speakers ??= new AudioContext();
+    const buffer = await speakers.decodeAudioData(bytes);
     return {buffer, starts, ...edges(buffer)};
   }
 
-  play({buffer, starts, from, to, force}, id) {
+  // Waits for the speakers rather than mouthing the words in silence.
+  async ready() {
+    const gen = this.gen, until = performance.now() + 10000;
+    wake();
+    for (let i = 0; speakers.state !== 'running'; i++) {
+      if (gen !== this.gen) throw {code: 'stopped'};
+      if (performance.now() > until) throw {code: 'no_gesture'};
+      if (i === 6) this.blocked(true);
+      await new Promise(r => setTimeout(r, 50));
+    }
+    if (gen !== this.gen) throw {code: 'stopped'};
+    this.blocked(false);
+  }
+
+  async play({buffer, starts, from, to, force}, id) {
+    await this.ready();
     return new Promise((done, failed) => {
-      const source = this.context.createBufferSource();
-      source.buffer = buffer; source.connect(this.context.destination);
+      const source = speakers.createBufferSource();
+      source.buffer = buffer; source.connect(speakers.destination);
       this.now = {source, failed};
       source.onended = () => { this.now = null; done({playedMs: buffer.duration*1000}); };
       source.start();
       this.lines({id, sound: {starts, from, to, force}});
       // Bluetooth and some phones play late; hold the lips back to match.
-      this.places({id, ms: -(this.context.outputLatency || 0)*1000});
+      this.places({id, ms: -(speakers.outputLatency || 0)*1000});
     });
   }
 
