@@ -36,6 +36,11 @@ POSES = {'joy': (0, 0), 'shock': (1, 0), 'ponder': (2, 0)}
 NECK = {'wideL': -18, 'wideR': 7}
 WIDE = {'wideL': (0, 1), 'wide': (1, 1), 'wideR': (2, 1)}
 FACES |= {n: None for n in POSES}
+# Him turned a little: the same five faces to each side. The bottom row of the sheet only says where to put them.
+ASIDE = {
+    'R': {'calm': 'Calm bearded man in gray sweater-1', 'aa': 'Open-mouthed studio portrait of a man-3', 'closed': 'Calm Blink Studio Portrait-4', 'mm': 'Man with pressed lips in studio-8', 'smile': 'Warm smile studio portrait-10'},
+    'L': {'calm': 'Closed-lip studio portrait in gray sweater-2', 'aa': 'Open-mouthed studio portrait-5', 'closed': 'Calm Blink Studio Portrait-6', 'mm': 'Studio portrait with pressed lips-7', 'smile': 'Warm smile studio portrait-9'},
+}
 NAMES = [*FACES, *MOUTHS]
 LIP_UP = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308]
 LIP_LOW = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308]
@@ -83,13 +88,23 @@ def main(src, out):
             back = np.linalg.inv(np.vstack([to, [0, 0, 1]]))[:2]
             back[:, 2] *= 1254/SIZE
             photos[name] = p.transform((1254, 1254), Image.AFFINE, back.ravel().tolist(), Image.BICUBIC)
+        for side, files in ASIDE.items():
+            raws = {k: Image.open(src / 'turned' / f'{f}.png').convert('RGB') for k, f in files.items()}
+            calm = find(raws['calm']); place = similarity(calm[STEADY], find(photos['wide' + side])[STEADY])
+            for k, p in raws.items():
+                own = similarity(find(p)[STEADY], calm[STEADY])
+                print(f'{side} {k:6} scale {np.hypot(*own[:, 0]):.3f} tilt {np.degrees(np.arctan2(own[1, 0], own[0, 0])):.1f} shift {np.linalg.norm(move(own, calm[4:5]) - calm[4:5]):.1f}')
+                to = np.vstack([place, [0, 0, 1]]) @ np.vstack([own, [0, 0, 1]])
+                back = np.linalg.inv(to)[:2]; back[:, 2] *= 1254/SIZE
+                photos[side + '-' + k] = p.transform((1254, 1254), Image.AFFINE, back.ravel().tolist(), Image.BICUBIC)
+            print(f'{side} scaled by {np.hypot(*place[:, 0]):.2f}')
         for name, p in photos.items():
             faces = mesh.process(np.asarray(p.resize((1024, 1024), Image.LANCZOS))).multi_face_landmarks
             if not faces:
                 sys.exit(f'No face found in {name}')
             pts = np.array([[q.x, q.y, q.z] for q in faces[0].landmark]) * SIZE
             for up, low, _, _ in EYES:
-                if name == 'closed':
+                if name.endswith('closed'):
                     # Both lids meet just under the lashes, so the lashes belong to the upper one.
                     pts[up[1:-1], :2] = pts[low[1:-1], :2] = (pts[up[1:-1], :2] + pts[low[1:-1], :2]) / 2 + [0, 2]
                 else:
@@ -154,15 +169,17 @@ def main(src, out):
         deltas['blink' + side] = full(shut)
         lids[:468, k][under] *= -1
 
-    # How features travel when he turns his head: measured on the two turned photos, then
+    # How features travel when he turns his head: measured on his calm turned photos, then
     # smoothed, since only depth and place should decide it.
-    for name in ['wideL', 'wideR']:
-        raw = found[name][:468, :2] - found['wide'][:468, :2]
+    for name in ['L-calm', 'R-calm']:
+        raw = found[name][:468, :2] - face
         even = basis @ np.linalg.lstsq(basis, raw, rcond=None)[0]
         print(f'{name:9} nose {even[1].round(1)} ears {even[234].round(1)} {even[454].round(1)} left over {np.abs(raw - even).mean():.2f}px')
-        photos[name].save(out / f'{name}.png')      # tools/turns.py cuts these out
         spread = np.exp(-(np.maximum(0, outside(grid)) / 120)**2)[:, None]
         deltas['turnR' if even[1, 0] > 0 else 'turnL'] = np.vstack([even, near @ even[OVAL] * spread])
+
+    for side, files in ASIDE.items():
+        for k in files: photos[f'{side}-{k}'].save(out / f'turned{side}-{k}.png')      # tools/turns.py finishes these
 
     # Only the neutral photo is kept whole. The rest are cut to the square that gets blended.
     mid, chin_y = oval[:, 0].mean(), max(s[152, 1] for s in shapes)
@@ -193,6 +210,7 @@ def main(src, out):
     (out / 'face.json').write_text(json.dumps({
         'size': SIZE, 'panels': NAMES, 'mouths': [*MOUTHS], 'base': r(base), 'uv': [r(u, 4) for u in uv], 'deltas': {k: r(v, 1) for k, v in deltas.items()},
         'tri': tri, 'lower': r(lower, 3), 'inner': r(inner, 0), 'lids': r(lids, 2), 'head': r(head, 3), 'z': r(z),
+        'aside': {s: {k: r(found[f'{s}-{k}'][:468, :2], 1) for k in f} for s, f in ASIDE.items()},
         'lipUp': LIP_UP, 'lipLow': LIP_LOW,
         'eyes': [{'up': u, 'low': l, 'iris': r(shapes[wide][i]), 'irisR': round(float(np.linalg.norm(shapes[wide][i+1] - shapes[wide][i+3]) / 2), 2)} for u, l, _, i in EYES],
         'eyeShape': r(shapes[wide][:468]), 'eyeUv': r(back, 7), 'eyeBox': float(boxes[wide][2]),
