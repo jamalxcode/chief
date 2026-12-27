@@ -1,0 +1,25 @@
+# Started by hand: makes a few short lines in Chief's voice, to compare accents between ElevenLabs models.
+name: Compare Chief's voice
+on: workflow_dispatch
+permissions: {}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          VOICE: G1QUjBCuRBbLbAmYlTgl
+        run: |
+          mkdir out; KEY=$(tr -d '[:space:]' <<< "$KEY")
+          curl -sS -H "xi-api-key: $KEY" "https://api.elevenlabs.io/v1/voices/$VOICE" | jq '{name, category, labels, description, high_quality_base_model_ids, verified_languages: [.verified_languages[]? | {language, model_id, accent, locale}], detail}' | tee out/voice.json || true
+          say() { # name model language text
+            jq -n --arg t "$4" --arg m "$2" --arg l "$3" '{text: $t, model_id: $m} + (if $m == "eleven_multilingual_v2" then {} else {language_code: $l} end)' |
+              curl -sS -m 90 -o "out/$1-$2.mp3" -w "$1 $2 %{http_code} %{time_total}s\n" -H "xi-api-key: $KEY" -H 'content-type: application/json' "https://api.elevenlabs.io/v1/text-to-speech/$VOICE?output_format=mp3_44100_64" -d @-
+          }
+          for m in eleven_flash_v2_5 eleven_multilingual_v2 eleven_v3; do
+            say en $m en "Hey, good to see you. I was wondering when you'd turn up. So tell me, how was your day, and what are we going to do tonight?"
+            say ar $m ar "هلا والله، شلونك اليوم؟ وايد مشتاقين لك. قول لي شنو سويت، وشنو ناوي تسوي الليلة؟"
+          done | tee out/times.txt
+          file out/* || true
+      - uses: actions/upload-artifact@v4
+        with: {name: voice, path: out, retention-days: 1}
