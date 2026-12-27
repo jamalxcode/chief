@@ -57,6 +57,10 @@ He is told what he said just before, so his tone carries on from one sentence to
 - **Eyes.** He looks aside at the start of a long thought, and back at you for the point.
 - **Blink.** The upper lid slides down over the eye; it never fades. It shuts in 80 ms and opens more slowly, about 0.3 seconds in all, every 3 to 7 seconds.
 
+## His place
+
+He sits in a diwaniya with red sadu cushions and brass coffee pots, out of focus as in a portrait. The light follows the hour where you are, and falls on him too: brighter on the window's side, warm at sunset, low at night with the lamp lit. The room is ours, made in 3D, so no one's photo is used.
+
 ## Language
 
 - He listens for Kuwaiti unless you choose another language in the menu or ask him to switch, and answers in the language of your latest message.

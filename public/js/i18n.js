@@ -4,6 +4,7 @@ const AR = {
   'Type to Chief': 'اكتب حق چيف', 'Message to Chief': 'رسالة إلى چيف', 'Test sound': 'جرّب الصوت', 'Nothing said yet.': 'ما سولفنا للحين.', 'Clear conversation': 'امسح السوالف',
   'I speak to him in': 'أكلمه بـ', 'Voice': 'الصوت', 'Expressions': 'تعابير الوجه', 'Page language': 'لغة الصفحة', 'Settings': 'الإعدادات', 'Talk to Chief': 'سولف مع چيف',
   'What he remembers about you': 'شنو يتذكر عنك', 'Kept in this browser only, and sent to Claude when you talk.': 'محفوظ بهالمتصفح بس، وينرسل حق Claude لما تسولف.', 'Nothing yet. He picks things up as you talk.': 'ولا شي للحين. يتذكر وإنتوا تسولفون.',
+  'Where he sits': 'وين قاعد', 'Diwaniya': 'الديوانية', 'Studio': 'الاستوديو',
   'Forget': 'انسَ', 'Forget everything': 'انسَ كل شي', 'Forget: {0}': 'انسَ: {0}',
   'Names and words you use': 'أسماء وكلمات تستعملها', 'One per line, so he hears them right: family, friends, places.': 'كل كلمة بسطر، عشان يسمعها صح: الأهل، الربع، الأماكن.',
   'Words he says wrong': 'كلمات ينطقها غلط', 'One per line: the word = how to say it.': 'كل كلمة بسطر: الكلمة = شلون تنقال.', 'Saved in this browser only.': 'محفوظ بهالمتصفح بس.',

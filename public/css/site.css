@@ -13,6 +13,8 @@ button{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:non
 button:hover{background:#8884}
 :focus-visible{outline:3px solid currentColor;outline-offset:2px}
 header{display:flex;align-items:center;gap:4px;padding:8px 16px;height:60px;flex:none;position:relative;z-index:1}
+/* Over his room, the header is light on a soft shade. */
+[data-room] header{color:#fff;background:linear-gradient(#0009,#0000);text-shadow:0 1px 3px #0009}
 #sound-slot{width:40px;height:40px;flex:none}
 #sound-slot:not(.on){display:none}
 

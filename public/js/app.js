@@ -603,6 +603,18 @@ function drawLanguages() {
 }
 chips($('moods'), Object.keys(EXPRESSIONS), name => { setMood(name); calmDown = setTimeout(() => { if (state === 'idle') face.express('soft'); }, 4000); });
 
+// His diwaniya, in the light of the hour where you are. The sun sets earlier in winter.
+function hour() {
+  const now = new Date(), h = now.getHours() + now.getMinutes()/60, day = (now - new Date(now.getFullYear(), 0, 1))/864e5;
+  const season = -Math.cos((day + 10)/365*2*Math.PI), rise = 5.7 - .8*season, set = 17.7 + .9*season;
+  return h < rise || h > set + .4 ? 'night' : h > set - 1.5 ? 'sunset' : h < rise + 4 ? 'morning' : 'day';
+}
+const seat = () => face.sit(store.get('place') === 'studio' ? null : hour());
+const PLACES = {diwaniya: t('Diwaniya'), studio: t('Studio')};
+const choosePlace = name => { store.set('place', name); chips($('places'), Object.keys(PLACES), choosePlace, name, PLACES); seat(); };
+choosePlace(store.get('place') === 'studio' ? 'studio' : 'diwaniya');
+setInterval(seat, 60000);
+
 chips($('page-languages'), Object.keys(LANGUAGES), name => { store.set('page', name); location.reload(); }, language, LANGUAGES);
 // Browsers that can install the page say so; others need their own menu.
 let installer = null;

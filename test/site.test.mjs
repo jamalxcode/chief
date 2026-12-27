@@ -87,6 +87,10 @@ try {
   assert.deepEqual((await said(p)).slice(-3), ['Wait, really?', 'هذا خبر وايد حلو.', 'So what happens on Monday?']);
   assert.equal(seen.azure.length, 3);
   assert.equal(await p.evaluate(() => aloud), 3, 'every line is heard, with no press after the code');
+  // He sits in his diwaniya, or the plain studio if you prefer.
+  assert.equal(await p.evaluate(() => document.body.hasAttribute('data-room')), true);
+  await p.click('#open-panel'); await p.click('#places button:has-text("Studio")'); await p.waitForFunction(() => !document.body.hasAttribute('data-room'));
+  await p.click('#places button:has-text("Diwaniya")'); await p.waitForFunction(() => document.body.hasAttribute('data-room')); await p.click('#close-panel');
   // The browser hanging up on a silence is not the end of the conversation.
   await p.evaluate(() => { window.old = mic; mic.onend(); });
   await p.waitForFunction(() => window.mic !== window.old); await state(p, 'listening');

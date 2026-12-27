@@ -45,11 +45,20 @@ const HABITS = {
   speaking:  {shift:[1, 1.8, 2], every:[900, 1500], eyes:.16, brow:.3, nod:.12},
 };
 
+// The light each room throws on him, from the window's side to the far one.
+export const ROOMS = {
+  morning: [[1.05, 1, .94], [.87, .84, .82]],
+  day:     [[1.04, 1.02, .99], [.92, .9, .88]],
+  sunset:  [[1.1, .93, .76], [.79, .67, .59]],
+  night:   [[.99, .84, .68], [.74, .62, .53]],
+};
+const LIT = 'uniform vec3 lightL,lightR; varying float across;', AT = 'across=clamp(pos.x/512.,0.,1.);';
+
 // zone: how much is lower face, inside the face, and left and right eyelid.
 const SKIN_VS = `attribute vec2 pos,t0,t1,t2,t3,t4,t5,t6,t7; attribute vec4 zone; uniform vec4 view;
-varying vec4 v01,v23,v45,v67; varying vec4 vz;
-void main(){v01=vec4(t0,t1);v23=vec4(t2,t3);v45=vec4(t4,t5);v67=vec4(t6,t7);vz=zone;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
-const SKIN_FS = `precision mediump float; uniform sampler2D s0,s1,s2,s3,s4,s5,s6,s7; uniform float up[6],low[6]; uniform vec2 shut;
+varying vec4 v01,v23,v45,v67; varying vec4 vz; varying float across;
+void main(){${AT}v01=vec4(t0,t1);v23=vec4(t2,t3);v45=vec4(t4,t5);v67=vec4(t6,t7);vz=zone;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
+const SKIN_FS = `precision mediump float; uniform sampler2D s0,s1,s2,s3,s4,s5,s6,s7; uniform float up[6],low[6]; uniform vec2 shut; uniform sampler2D matte; uniform float room; ${LIT}
 varying highp vec4 v01,v23,v45,v67; varying vec4 vz;
 void main(){float w[6]; float sum=0.;
   for(int i=0;i<6;i++){w[i]=mix(up[i],low[i],vz.x)*vz.y;sum+=w[i];}
@@ -57,18 +66,29 @@ void main(){float w[6]; float sum=0.;
   vec3 c=texture2D(s0,v01.xy).rgb*max(0.,1.-sum)+(texture2D(s2,v23.xy).rgb*w[0]+texture2D(s3,v23.zw).rgb*w[1]+texture2D(s4,v45.xy).rgb*w[2]+texture2D(s5,v45.zw).rgb*w[3]+texture2D(s6,v67.xy).rgb*w[4]+texture2D(s7,v67.zw).rgb*w[5])*k;
   // The upper lid slides down as its photo fades in; the lashes below appear only once it lands.
   c=mix(c,texture2D(s1,v01.zw).rgb,clamp(dot(max(vz.zw,0.),smoothstep(0.,.6,shut))+dot(max(-vz.zw,0.),smoothstep(.86,1.,shut)),0.,1.));
+  if(room>.5){
+    // In a room, take away the grey behind him. His hair and shirt are dark and his skin has colour,
+    // so each pixel tells how much of it is him; the matte says where to look.
+    vec3 m=texture2D(matte,v01.xy).rgb; float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b));
+    float own=max(pow(clamp((m.g-(c.r+c.g+c.b)/3.-.02)/(m.g-.27),0.,1.),.85),clamp((hi-lo-.05)/.15,0.,1.));
+    float a=max(own*m.b,m.r);
+    gl_FragColor=vec4(max(c-(1.-a)*m.g,0.)*mix(lightL,lightR,across),a); return;
+  }
   // Melt the photo's edges into the backdrop around it.
   vec2 v0=v01.xy, e=clamp(v0,vec2(.004),vec2(.996,.8));
   c=mix(texture2D(s0,vec2(v0.x<.5?.004:.996,e.y),4.5).rgb,c,smoothstep(0.,.05,min(v0.x,1.-v0.x)));
   c=mix(texture2D(s0,vec2(e.x,.004),2.5).rgb,c,smoothstep(0.,.05,v0.y));
   gl_FragColor=vec4(c,1.);}`;
 // Eyeballs and the backdrop. The gaze slides the iris without moving the lids.
-const HOLE_VS = `attribute vec2 pos,ta; attribute float shade; uniform vec4 view; varying vec2 a; varying float s;
-void main(){a=ta;s=shade;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
-const HOLE_FS = `precision highp float; uniform sampler2D A; uniform float soft; uniform vec4 iris; uniform float irisR;
+const HOLE_VS = `attribute vec2 pos,ta; attribute float shade; uniform vec4 view; varying vec2 a; varying float s; varying float across;
+void main(){${AT}a=ta;s=shade;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
+const HOLE_FS = `precision highp float; uniform sampler2D A; uniform float soft; uniform vec4 iris; uniform float irisR; ${LIT}
 varying vec2 a; varying float s;
 void main(){float g=irisR>0.?1.-smoothstep(irisR*.9,irisR*2.3,distance(a,iris.xy+iris.zw)):0.;
-  gl_FragColor=vec4(texture2D(A,a-iris.zw*g,soft).rgb*s,1.);}`;
+  gl_FragColor=vec4(texture2D(A,a-iris.zw*g,soft).rgb*s*mix(lightL,lightR,across),1.);}`;
+// The room, filling the stage like a photo behind him, and fading from one hour to the next.
+const ROOM_VS = `attribute vec2 pos; uniform vec2 fit; varying vec2 a; void main(){a=pos*fit*vec2(.5,-.5)+.5;gl_Position=vec4(pos,0.,1.);}`;
+const ROOM_FS = `precision mediump float; uniform sampler2D A,B; uniform float turn; varying vec2 a; void main(){gl_FragColor=mix(texture2D(A,a),texture2D(B,a),turn);}`;
 
 export class Face {
   constructor(host) {
@@ -90,6 +110,7 @@ export class Face {
     this.moves = [];
     this.blinkAt = 1200; this.blink0 = -1e4; this.last = 0;
     this.calm = matchMedia('(prefers-reduced-motion: reduce)');
+    this.rooms = {}; this.room = null; // which room he sits in; none is the grey studio
     this.ready = this.load().catch(e => { console.error(e); this.still(); });
   }
 
@@ -124,6 +145,19 @@ export class Face {
   hearing(level) { this.heard = Math.max(this.heard, clamp(level, 0, 1)); }
   look(x, y) { this.point = {x: clamp(x, -1, 1), y: clamp(y, -1, 1), until: performance.now() + 2500}; }
 
+  // Seats him in a room, or back in the studio with null. Call it again as the light changes.
+  async sit(name) {
+    await this.ready;
+    if (!this.gl || name === this.seat) return;
+    this.seat = name;
+    if (name) {
+      const load = n => this.rooms[n] ??= fetch(`assets/rooms/${n}.webp`).then(r => { if (!r.ok) throw Error(`${n}: ${r.status}`); return r.blob(); }).then(b => createImageBitmap(b)).then(im => ({ratio: im.width/im.height, texture: this.texture(im)}));
+      try { const [view, matte] = await Promise.all([load(name), load('matte')]); if (this.seat !== name) return; this.matte = matte.texture; name = {name, view, light: ROOMS[name], at: performance.now(), from: this.room}; name.from && (name.from.from = null); }
+      catch (e) { console.error(e); this.seat = this.room?.name ?? null; delete this.rooms[name]; delete this.rooms.matte; return; }
+    }
+    this.room = name; document.body.toggleAttribute('data-room', !!name);
+  }
+
   // Without WebGL he is a still photo with a voice.
   still() {
     const img = new Image();
@@ -151,21 +185,15 @@ export class Face {
     const buffer = (data, kind = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
     const add = (name, image) => {
       if (!this.gl) return;
-      const texture = gl.createTexture(), uv = new Float32Array(n*2);
+      const uv = new Float32Array(n*2);
       uv.set(flat(m.uv[m.panels.indexOf(name)]));
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
-      if (two) gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, two ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      image.close();
-      this.photos[name] = {texture, uv: buffer(uv)};
+      this.photos[name] = {texture: this.texture(image), uv: buffer(uv)};
     };
     images.forEach((im, i) => add(FIRST[i], im));
     // Mouths next, since he may be asked to talk at once. One that fails to load is just not used.
     const rest = [...m.mouths, ...m.panels.filter(p => !m.mouths.includes(p) && !FIRST.includes(p))];
     this.all = Promise.all([0, 1, 2, 3].map(async () => { while (rest.length) { const p = rest.shift(); await photo(p).then(im => add(p, im)).catch(e => console.error(e)); } }));
+    this.wall = this.program(ROOM_VS, ROOM_FS); this.wallBuf = buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
     this.skin = this.program(SKIN_VS, SKIN_FS); this.hole = this.program(HOLE_VS, HOLE_FS);
     this.zoneBuf = buffer(this.zone);
     this.tris = buffer(Uint16Array.from(m.tri.flat()), gl.ELEMENT_ARRAY_BUFFER); this.triCount = m.tri.length*3;
@@ -174,6 +202,18 @@ export class Face {
     this.resize();
     const tick = t => { if (!this.gl) return; this.frame(t); requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
+  }
+
+  texture(image) {
+    const gl = this.gl, texture = gl.createTexture(), two = 'WebGL2RenderingContext' in window && gl instanceof WebGL2RenderingContext;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+    if (two) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, two ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    image.close();
+    return texture;
   }
 
   program(vs, fs) {
@@ -356,11 +396,14 @@ export class Face {
     for (let i = 468; i < n; i++) if (base[i*2] < 1 || base[i*2] > m.size-1 || base[i*2+1] < 1) { posed[i*2] = base[i*2]; posed[i*2+1] = base[i*2+1]; }
 
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    this.lit();
+    if (this.room) this.behind(); else {
     // The backdrop carries on past the photo's sides.
     const off = 4000, S = m.size, e = 2/S;
     const patch = (x0, y0, x1, y1, u0, v0, u1, v1, soft = 4.5) => this.fill([[x0,y0,u0,v0], [x1,y0,u1,v0], [x0,y1,u0,v1], [x1,y1,u1,v1]].map(q => [...q, 1]), 'neutral', undefined, 0, soft);
     for (const [x0, x1, u] of [[-off, 1, e], [S-1, S+off, 1-e]]) { patch(x0, 0, x1, S*.8, u, e, u, .8); patch(x0, S*.8, x1, S, u, .8, u, .8); }
     patch(-off, -off, 0, 1, e, e, e, e); patch(0, -off, S, 1, e, e, 1-e, e, 2.5); patch(S, -off, S+off, 1, 1-e, e, 1-e, e);
+    }
 
     // Eyes: a steady eyeball that the lids slide over.
     const [r0, r1] = m.eyeUv, toUv = (x, y) => [r0[0]*x + r0[1]*y + r0[2], r1[0]*x + r1[1]*y + r1[2]], E = m.eyeBox;
@@ -384,6 +427,9 @@ export class Face {
     const used = ['neutral', 'closed', ...mix.map(k => k.p)];
     while (used.length < SLOTS + 2) used.push('neutral');
     used.forEach((name, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.photos[name].texture); gl.uniform1i(p.u('s' + i), i); });
+    gl.uniform1f(p.u('room'), this.room ? 1 : 0); gl.uniform1i(p.u('matte'), SLOTS + 2);
+    if (this.room) { gl.activeTexture(gl.TEXTURE0 + SLOTS + 2); gl.bindTexture(gl.TEXTURE_2D, this.matte); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
+    this.shine(p);
     const six = f => Array.from({length: SLOTS}, (_, i) => mix[i] ? f(mix[i], i) : 0);
     gl.uniform4fv(p.u('view'), this.view);
 
@@ -415,6 +461,23 @@ export class Face {
     gl.uniform1fv(p.u('up'), six(k => k.up)); gl.uniform1fv(p.u('low'), six(k => k.low)); gl.uniform2f(p.u('shut'), shutL, shutR);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.tris);
     gl.drawElements(gl.TRIANGLES, this.triCount, gl.UNSIGNED_SHORT, 0);
+    gl.disable(gl.BLEND);
+  }
+
+  // The light on him now, easing over when the room changes.
+  lit() {
+    const r = this.room; this.turn = r?.from ? Math.min(1, (performance.now() - r.at)/2500) : 1;
+    const plain = [[1, 1, 1], [1, 1, 1]], to = r?.light ?? plain, from = r?.from?.light ?? to;
+    this.light = to.map((side, i) => side.map((v, k) => from[i][k] + (v - from[i][k])*this.turn));
+  }
+  shine(p) { this.gl.uniform3fv(p.u('lightL'), this.light[0]); this.gl.uniform3fv(p.u('lightR'), this.light[1]); }
+  behind() {
+    const gl = this.gl, p = this.wall, {view, from} = this.room, wide = this.canvas.width/this.canvas.height/view.ratio;
+    gl.useProgram(p.p);
+    [from?.view ?? view, view].forEach((v, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, v.texture); gl.uniform1i(p.u('AB'[i]), i); });
+    gl.uniform1f(p.u('turn'), this.turn); gl.uniform2f(p.u('fit'), Math.min(1, wide), Math.min(1, 1/wide));
+    const loc = p.a('pos'); gl.bindBuffer(gl.ARRAY_BUFFER, this.wallBuf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
   // Draws a strip whose rows are x, y, uv, shade, from one photo.
@@ -424,7 +487,7 @@ export class Face {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.photos[name].texture);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.holeBuf); gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from(rows.flat()), gl.DYNAMIC_DRAW);
     [['pos', 2, 0], ['ta', 2, 8], ['shade', 1, 16]].forEach(([name, size, at]) => { const loc = p.a(name); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 20, at); });
-    gl.uniform4fv(p.u('view'), this.view); gl.uniform1i(p.u('A'), 0); gl.uniform1f(p.u('soft'), soft);
+    gl.uniform4fv(p.u('view'), this.view); gl.uniform1i(p.u('A'), 0); gl.uniform1f(p.u('soft'), soft); this.shine(p);
     gl.uniform4fv(p.u('iris'), iris); gl.uniform1f(p.u('irisR'), irisR);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, rows.length);
   }

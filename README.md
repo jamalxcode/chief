@@ -6,6 +6,7 @@ What he can do:
 
 - **Talk hands-free.** One press opens a conversation that keeps going. He hears your words while you say them, starts on his answer when you pause, and stops when you cut in.
 - **Speak first.** He greets you the first time, and again after half an hour or more away. If you go quiet he brings something up, twice at most.
+- **Sit in his diwaniya,** in morning, afternoon, sunset or night light to match the hour where you are. The menu can put him back in a plain studio.
 - **Change language.** Ask him to, or pick one in the menu, and he listens for it from then on.
 - **Remember you** between visits, in your own browser, where you can see and erase it all.
 - **Look things up**, such as news, weather and scores.
@@ -24,6 +25,7 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | `public/js/persona.js` | Who Chief is: his manner, his Kuwaiti with example chats, his story, and how he uses memory and search. |
 | `public/js/brain.js` | Splits a streaming reply into sentences with moods, and picks out the silent notes on what to remember or forget. |
 | `public/js/services.js` | Finds what he thinks, speaks and hears with: claude.ai's services, or our own server. Holds the audio player, the microphone, the sense of when you have finished, and the live listening line. |
+| `public/assets/rooms/` | His diwaniya at four hours, rendered in 3D by `tools/room.py`, and the matte that cuts him out of his grey photos, from `tools/matte.py`. |
 | `public/js/mic-worklet.js` | Cuts the microphone's sound into short pieces. |
 | `public/js/languages.js` | The languages he speaks and hears, and how to tell which one a line is in. |
 | `public/js/i18n.js` | The page's words in Arabic. |
