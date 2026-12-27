@@ -6,6 +6,27 @@ import {visemes, retime, shapeAt} from './visemes.js';
 const SILENT_MS = 68;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
+// Browsers don't say which of their voices are men's, so these go by name, best first.
+const MEN = {
+  ar: 'Fahed Hamed Majed Maged Naayf Hamdan Shakir Ali Taim Laith Rami Abdullah Bassel Moaz Saleh Omar Hedi Ismael Jamal Tarik'.split(' '),
+  en: 'Andrew Brian Christopher Guy Ryan Eric Daniel David Mark Alex Aaron Arthur Oliver Tom Fred Male'.split(' '),
+};
+export function mansVoice(voices, lang) {
+  const spoken = voices.filter(v => v.lang.toLowerCase().split(/[-_]/)[0] === lang);
+  for (const name of MEN[lang] ?? []) {
+    const found = spoken.find(v => new RegExp(`\\b${name}(?![a-z])`, 'i').test(v.name));
+    if (found) return found;
+  }
+  return null;
+}
+// Chrome fills its list of voices late, so ask early and give it a moment.
+const browserVoices = async () => {
+  if (!speechSynthesis.getVoices().length) {
+    await Promise.race([new Promise(r => speechSynthesis.addEventListener('voiceschanged', r, {once: true})), wait(1000)]);
+  }
+  return speechSynthesis.getVoices();
+};
+
 export class Voice {
   constructor({onBeat, onRefused}) {
     this.onBeat = onBeat; this.onRefused = onRefused;
@@ -86,10 +107,14 @@ export class Voice {
     return false;
   }
 
-  browserSay(turn, beat) {
+  async browserSay(turn, beat) {
+    const lang = /\p{Script=Arabic}/u.test(beat.text) ? 'ar' : 'en';
+    const man = mansVoice(await browserVoices(), lang);
+    if (!turn.live) return true;
     return new Promise(done => {
       const u = new SpeechSynthesisUtterance(beat.text);
-      if (/\p{Script=Arabic}/u.test(beat.text)) u.lang = 'ar';
+      if (man) { u.voice = man; u.lang = man.lang; }
+      else { u.lang = lang; u.pitch = .7; } // No man's voice here, so at least make it deeper.
       let started = false;
       const guard = setTimeout(() => { if (!started) { speechSynthesis.cancel(); done(false); } }, 1500);
       const finish = ok => { clearTimeout(guard); done(ok); };
