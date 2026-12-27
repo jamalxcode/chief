@@ -208,7 +208,7 @@ export class Face {
     // Lips move much faster than moods.
     for (const p in this.photos) {
       s.up[p] = ease(s.up[p] ?? 0, up[p] ?? 0, 7);
-      s.low[p] = ease(s.low[p] ?? 0, low[p] ?? 0, this.mesh.mouths.includes(p) ? 21 : talk ? 14 : 8);
+      s.low[p] = ease(s.low[p] ?? 0, low[p] ?? 0, this.mesh.mouths.includes(p) ? 17 : talk ? 14 : 8);
     }
     const rates = {gx:24, gy:24, shut:14, energy:4, turn:3.5, tilt:3, nod:3.5};
     for (const k in to) s[k] = ease(s[k], to[k], rates[k] ?? 5);

@@ -62,9 +62,30 @@ export function shapeAt({marks, total}, at) {
   return marks[lo].shape;
 }
 
+// Lips can't take a new shape for every letter, and people don't try to: they hit the ones that
+// show and slide past the rest. Each shape is held about this long, in ms.
+const HOLD = 120, CLOSURE = 70;
+const SHOWS = {mbp:3, fv:3, oo:2, w:2, oh:2, ah:2, aa:2, ee:1.5, sh:1.5, gut:1.5, eh:1};
+const NAME = new Map(Object.entries(SHAPE).map(([name, shape]) => [shape, name]));
+const weight = m => SHOWS[NAME.get(m.shape)] ?? .5;
+
+function calm(marks) {
+  const kept = [];
+  for (const m of marks) {
+    const last = kept.at(-1);
+    if (!last || m.shape === SHAPE.rest) { kept.push(m); continue; }
+    if (m.shape === last.shape) continue;
+    // Lips must be seen to close for م and ب, so that shape may come and go sooner.
+    const hold = weight(m) === 3 || weight(last) === 3 ? CLOSURE : HOLD;
+    if (m.at - last.at >= hold || last.shape === SHAPE.rest) kept.push(m);
+    else if (weight(m) > weight(last)) { kept.pop(); if (kept.at(-1)?.shape !== m.shape) kept.push({...m, at: last.at}); }
+  }
+  return kept;
+}
+
 // Fits mouth shapes to real sound. `starts` holds the second each character begins, when
 // the voice service reports it; otherwise the shapes are spread between `from` and `to`.
 export function retime({marks, total}, {starts, from, to}) {
   const ms = m => starts?.[m.char] !== undefined ? starts[m.char]*1000 : from + m.at/total*(to - from);
-  return {marks: marks.map(m => ({...m, at: ms(m)})), total: to, ms: true};
+  return {marks: calm(marks.map(m => ({...m, at: ms(m)}))), total: to, ms: true};
 }
