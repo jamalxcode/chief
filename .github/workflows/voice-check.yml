@@ -9,6 +9,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip -q install torch --index-url https://download.pytorch.org/whl/cpu && pip -q install transformers librosa soundfile requests
+      - run: pip -q install torch --index-url https://download.pytorch.org/whl/cpu && pip -q install torchaudio speechbrain librosa soundfile requests "huggingface_hub<1"
       - run: python probe.py
         env: {KEY: "${{ secrets.ELEVENLABS_API_KEY }}", VOICE: "${{ inputs.voice }}"}
