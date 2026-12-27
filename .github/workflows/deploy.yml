@@ -65,7 +65,9 @@ jobs:
         if: steps.ready.outputs.go
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CHIEF_CLOUDFLARE_TOKEN }}
-        run: npx wrangler deploy
+        run: |
+          echo "export const VERSION = '$(TZ=Asia/Kuwait date '+%d %b %H:%M'), ${GITHUB_SHA::7}';" > public/js/version.js
+          npx wrangler deploy
 
       # Free: it only lists models. The logs are public, so say what is wrong without showing any of the key.
       - name: Check the Claude key

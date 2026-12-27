@@ -32,7 +32,7 @@ const drift = (t, seed) => (Math.sin(t/1310 + seed) + Math.sin(t/2090 + seed*2.3
 // What he does unprompted: how far his head shifts (turn, tilt, nod), how often in ms, how far
 // his eyes roam, and how likely each shift brings raised brows or a small nod.
 const HABITS = {
-  idle:      {shift:[1, 1.6, 2], every:[2600, 3600], eyes:.3, brow:.25, nod:0},
+  idle:      {shift:[1, 1.6, 2], every:[2600, 3600], eyes:.2, brow:.25, nod:0},
   listening: {shift:[.7, 2.4, 2.5], every:[1300, 1700], eyes:.08, brow:.4, nod:.45},
   thinking:  {shift:[1.1, 2, 2.5], every:[900, 1300], eyes:.4, brow:.5, nod:0},
   speaking:  {shift:[1, 1.8, 2], every:[900, 1500], eyes:.16, brow:.3, nod:.12},
@@ -48,7 +48,8 @@ void main(){float w[6]; float sum=0.;
   for(int i=0;i<6;i++){w[i]=mix(up[i],low[i],vz.x)*vz.y;sum+=w[i];}
   float k=1./max(1.,sum);
   vec3 c=texture2D(s0,v01.xy).rgb*max(0.,1.-sum)+(texture2D(s2,v23.xy).rgb*w[0]+texture2D(s3,v23.zw).rgb*w[1]+texture2D(s4,v45.xy).rgb*w[2]+texture2D(s5,v45.zw).rgb*w[3]+texture2D(s6,v67.xy).rgb*w[4]+texture2D(s7,v67.zw).rgb*w[5])*k;
-  c=mix(c,texture2D(s1,v01.zw).rgb,clamp(dot(vz.zw,shut),0.,1.));
+  // The upper lid slides down as its photo fades in; the lashes below appear only once it lands.
+  c=mix(c,texture2D(s1,v01.zw).rgb,clamp(dot(max(vz.zw,0.),smoothstep(0.,.6,shut))+dot(max(-vz.zw,0.),smoothstep(.86,1.,shut)),0.,1.));
   // Melt the photo's edges into the backdrop around it.
   vec2 v0=v01.xy, e=clamp(v0,vec2(.004),vec2(.996,.8));
   c=mix(texture2D(s0,vec2(v0.x<.5?.004:.996,e.y),4.5).rgb,c,smoothstep(0.,.05,min(v0.x,1.-v0.x)));
@@ -188,7 +189,7 @@ export class Face {
 
     // Small eye movements, so he never stares. He looks at you while listening.
     if (t > this.gaze.next) {
-      this.gaze = {x: around(habit.eyes), y: around(habit.eyes*.5), next: t + 600 + Math.random()*1700};
+      this.gaze = {x: around(habit.eyes), y: around(habit.eyes*.5), next: t + 1100 + Math.random()*2600};
     }
     // Every so often he settles into a new pose; sooner when what he is doing changes.
     const pose = this.pose;
@@ -201,7 +202,7 @@ export class Face {
     up[pose.face] = (up[pose.face] ?? 0) + pose.brow;
     up.listen = (up.listen ?? 0) + (this.mode === 'listening' ? this.heard*.25 : 0);
     to.gx += this.gaze.x; to.gy += this.gaze.y;
-    if (t < this.point.until && this.mode !== 'thinking') { to.gx += this.point.x*.55; to.gy += this.point.y*.45; }
+    if (t < this.point.until && this.mode !== 'thinking') { to.gx += this.point.x*.35; to.gy += this.point.y*.3; }
     to.turn += to.gx*.6;
 
     const ease = (from, goal, rate) => from + (goal - from)*(1 - Math.exp(-dt*rate));
@@ -214,8 +215,10 @@ export class Face {
     for (const k in to) s[k] = ease(s[k], to[k], rates[k] ?? 5);
 
     // Blinks, sway and gestures sit on top of the eased pose.
-    if (t > this.blinkAt) { this.blink0 = t; this.blinkAt = t + (Math.random() < .15 ? 280 : 2000 + Math.random()*3400); }
-    const b = (t - this.blink0)/230, blink = b < 1 ? Math.sin(b**.75*Math.PI)**.7 : 0;   // shuts faster than it opens
+    // One quick blink every few seconds, never evenly, and now and then two together.
+    if (t > this.blinkAt) { this.blink0 = t; this.blinkAt = t + (Math.random() < .05 ? 420 : 2600 + Math.random()*4400); }
+    // Shut in 80 ms, a moment closed, then open more slowly.
+    const b = t - this.blink0, blink = b < 80 ? Math.sin(b/80*Math.PI/2) : b < 115 ? 1 : b < 290 ? (1 + Math.cos((b - 115)/175*Math.PI))/2 : 0;
     let nod = 0, turn = 0, wink = 0;
     this.moves = this.moves.filter(m => {
       const p = (t - m.at)/(m.kind === 'wink' ? 420 : 950); if (p > 1) return false;
@@ -289,14 +292,15 @@ export class Face {
 
     // Eyes: a steady eyeball that the lids slide over.
     const [r0, r1] = m.eyeUv, toUv = (x, y) => [r0[0]*x + r0[1]*y + r0[2], r1[0]*x + r1[1]*y + r1[2]], E = m.eyeBox;
-    m.eyes.forEach(eye => {
+    m.eyes.forEach((eye, side) => {
+      const dim = 1 - .45*(side ? shutR : shutL);   // the lid's shadow
       const rows = [];
       eye.up.forEach((u, k) => {
         const l = eye.low[k], top = m.eyeShape[u][1] + .6, bottom = m.eyeShape[l][1] - .3;
         const edge = k === 0 || k === eye.up.length - 1;
         const at = i => { const x = pos[i*2] + (m.eyeShape[i][0] - pos[i*2])*(edge ? 1 : .5), y = pos[i*2+1]; return toUv(x, edge ? m.eyeShape[i][1] : clamp(y, Math.min(top, bottom), bottom)); };
         const U = at(u), L = at(l);
-        rows.push([posed[u*2], posed[u*2+1], ...U, .84], [posed[l*2], posed[l*2+1], ...L, 1]);
+        rows.push([posed[u*2], posed[u*2+1], ...U, .84*dim], [posed[l*2], posed[l*2+1], ...L, dim]);
       });
       const c = toUv(...eye.iris);
       this.fill(rows, 'listen', [...c, s.gx*5/E, s.gy*2.4/E], eye.irisR/E);

@@ -118,6 +118,10 @@ def main(src, out):
         d = (face - mid) / [half[0] + 11, half[1] + 13]
         lids[:468, k] = 1 - smooth(.72, 1.15, np.hypot(*d.T))
         lids[up + low, k] = 1
+        # Below the eye the closed photo shows only lashes, which must not appear before the lid gets
+        # there. A minus sign tells the page so.
+        under = face[:, 1] > np.interp(face[:, 0], face[low, 0], face[low, 1]) - .5
+        under[up[1:-1]] = False
         shut = closed * lids[:468, k:k+1]
         lx, ly = face[low].T
         # The lids meet a little above the lower lid.
@@ -125,6 +129,7 @@ def main(src, out):
             shut[i] = [0, np.interp(face[i, 0], lx, ly) - face[i, 1] - .4]
         shut[low] = 0
         deltas['blink' + side] = full(shut)
+        lids[:468, k][under] *= -1
 
     # How features travel when he turns his head: measured on the two turned photos, then
     # smoothed, since only depth and place should decide it.

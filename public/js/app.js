@@ -2,6 +2,7 @@ import {Face, EXPRESSIONS} from './face.js';
 import {Voice} from './voice.js';
 import {reply} from './brain.js';
 import {connect, EAR_LANGUAGES} from './services.js';
+import {VERSION} from './version.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -44,6 +45,7 @@ const voice = new Voice({
 });
 // Whenever he can't be heard, this stays in plain sight until he can.
 const NO_SOUND = {
+  player: 'You can’t hear Chief: this browser couldn’t play his voice. Press Test sound below.',
   no_gesture: 'Your browser is holding back the sound. Press here to hear Chief.',
   rate_limited: 'You can’t hear Chief: his voice needs a short rest. His words are shown here instead.',
   voice_spent: 'You can’t hear Chief: the ElevenLabs credits have run out. His words are shown here instead.',
@@ -51,6 +53,17 @@ const NO_SOUND = {
   muted: 'Sound is off. Press here to hear Chief.',
 };
 function noSound(text) { $('no-sound').hidden = !text; $('no-sound').textContent = text ?? ''; }
+$('test-sound').onclick = async () => {
+  const say = text => { $('sound-report').hidden = false; $('sound-report').textContent = text; };
+  interrupt(); setState('idle'); if (live) mute(); setMuted(false);
+  say('You should hear a ding, then Chief…');
+  $('test-sound').disabled = true;
+  const report = await services.then(s => s.tts).then(t => t.test(voice.name));
+  $('test-sound').disabled = false;
+  const browser = navigator.userAgent.match(/(Edg|OPR|Firefox|Chrome|CriOS|FxiOS|Version)\/(\d+)/);
+  say([...report, `Browser: ${{Version: 'Safari', Edg: 'Edge', OPR: 'Opera', CriOS: 'Chrome on iPhone', FxiOS: 'Firefox on iPhone'}[browser?.[1]] ?? browser?.[1] ?? 'unknown'} ${browser?.[2] ?? ''}. Page: ${VERSION}.`,
+    report.some(r => r.includes('failed')) ? '' : 'If you heard nothing, the sound is getting lost after it leaves the page: check that the tab isn’t muted, the volume, and which speakers are chosen.'].join('\n').trim());
+};
 $('no-sound').onclick = () => { if (voice.muted) setMuted(false); noSound(); };
 face.mouth = () => voice.mouth();
 face.ready.then(() => { $('stage').dataset.ready = ''; });
@@ -64,6 +77,7 @@ services.then(async s => {
   const tts = await s.tts;
   if (!tts) return;
   voice.use(tts);
+  $('test-sound').hidden = !tts.test;
   tts.blocked = held => noSound(held ? NO_SOUND.no_gesture : null);
   // Safari and phones show their own sound button on claude.ai instead of ours.
   const drawn = await tts.soundButton?.($('sound-slot')).catch(() => false);
@@ -216,7 +230,13 @@ function hear(text, final) {
 }
 
 const LANGUAGE = {'ar-KW': 'Arabic', 'en-US': 'English'};
-const micOff = 'The microphone is off for this page. You can still type.';
+// On a Mac the browser needs a yes from the page and another from the system.
+function micOff(bySystem) {
+  const mac = /Mac/.test(navigator.platform) && navigator.maxTouchPoints < 2;
+  const system = 'open Apple menu > System Settings > Privacy & Security > Microphone, switch on this browser, then quit and reopen it';
+  if (mac && bySystem) return `Your Mac is blocking the microphone. To allow it, ${system}. You can still type.`;
+  return `The microphone is blocked. Allow it for this page from the address bar, then press Talk.${mac ? ` If that isn’t enough, ${system}.` : ''} You can still type.`;
+}
 let round = 0, carried = '', lastWords = 0, misses = 0, opened = 0;
 
 function listen() {
@@ -227,7 +247,7 @@ function listen() {
   $('heard').textContent = ''; $('caption').textContent = 'I’m listening.';
   started.catch(e => {
     if (state !== 'listening') return;
-    if (e?.code === 'not_granted') { ears = null; status(micOff); }
+    if (e?.code === 'not_granted') { ears = null; status(micOff()); }
     else status(e?.code === 'dismissed' ? 'Press Talk again when you’re ready to use the microphone.' : 'I couldn’t reach the microphone. Try again, or type.');
     $('caption').textContent = 'You can type to me too.';
     settle();
@@ -242,7 +262,7 @@ async function converse() {
   setState('idle'); setMood('soft'); status('Waiting for the microphone…');
   try { await ears.open?.(); }
   catch (e) {
-    mute(e?.code === 'not_granted' ? 'The microphone is blocked for this page. Allow it in the browser’s address bar and press Talk, or type.' : 'I couldn’t reach the microphone. Press Talk to try again, or type.');
+    mute(e?.code === 'not_granted' ? micOff(e.bySystem) : 'I couldn’t reach the microphone. Press Talk to try again, or type.');
     $('caption').textContent = 'You can type to me too.';
     return;
   }
@@ -258,7 +278,7 @@ function startListening() {
   const me = ++round;
   ears.start().catch(e => {
     if (me !== round || state !== 'listening') return;
-    if (e?.code === 'not_granted') return mute(micOff);
+    if (e?.code === 'not_granted') return mute(micOff());
     // Browsers hang up now and then; try again, but not forever.
     if (++misses > 4) return mute('I couldn’t reach the microphone. Press Talk to try again, or type.');
     setTimeout(() => { if (me === round && live && state === 'listening') startListening(); }, 400*misses);

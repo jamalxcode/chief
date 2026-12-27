@@ -2,14 +2,24 @@
 // services. On his own site it is our server and the browser's microphone. Both come back
 // in the same shape, so the rest of the page doesn't care which it has.
 
-// Browsers only allow sound after a press, and only some kinds of press count in each. So this
-// listens from the moment the page opens: entering the access code may be the only one.
-let speakers = null;
-const wake = () => {
-  speakers ??= new AudioContext();
-  if (speakers.state !== 'running') speakers.resume().catch(() => {});
+// His voice comes out of one plain audio player, apart from the microphone and the lips, since that
+// is what every browser plays most reliably. Browsers only allow sound after a press, so the player
+// is started with silence on the first one, wherever it lands.
+const player = new Audio();
+let unlocked = false, busy = false, talking = false;
+const wake = async () => {
+  if (unlocked || busy || talking) return;
+  busy = true;
+  try { player.src = URL.createObjectURL(tone(0, .05)); await player.play(); unlocked = true; } catch {}
+  busy = false;
 };
 for (const kind of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(kind, wake, true);
+
+// A short note, or silence when hz is 0.
+function tone(hz, seconds, rate = 16000) {
+  const n = seconds*rate | 0;
+  return wav([Int16Array.from({length: n}, (_, i) => hz ? Math.sin(i/rate*2*Math.PI*hz)*9000*Math.min(1, i/400)*(1 - i/n) : 0)], rate);
+}
 
 export async function connect(askForCode) {
   if (window.claude?.use) {
@@ -58,8 +68,8 @@ function brain() {
 class Speaker {
   constructor() {
     this.lines = () => {}; this.places = () => {};
-    this.queue = Promise.resolve(); this.loads = []; this.gen = 0; this.now = null;
     this.blocked = () => {};       // called with true when the browser holds the sound back, false when it plays
+    this.queue = Promise.resolve(); this.loads = []; this.gen = 0; this.now = null;
   }
   onLine(f) { this.lines = f; }
   onPosition(f) { this.places = f; }
@@ -83,48 +93,69 @@ class Speaker {
     let bytes, starts;
     if (r.headers.get('content-type').includes('json')) {
       const {audio_base64, alignment} = await r.json();
-      bytes = Uint8Array.from(atob(audio_base64), c => c.charCodeAt(0)).buffer;
+      bytes = Uint8Array.from(atob(audio_base64), c => c.charCodeAt(0));
       if (alignment?.characters.join('') === text) starts = alignment.character_start_times_seconds;
       // The service counts characters; the page counts UTF-16 units. They differ only for rare signs.
       if (starts && starts.length !== text.length) starts = undefined;
-    } else bytes = await r.arrayBuffer();
-    speakers ??= new AudioContext();
-    const buffer = await speakers.decodeAudioData(bytes);
-    return {buffer, starts, ...edges(buffer)};
+    } else bytes = new Uint8Array(await r.arrayBuffer());
+    const file = new Blob([bytes], {type: String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' ? 'audio/wav' : 'audio/mpeg'});
+    // Reading the sound for the lips needs no speakers and no press.
+    const buffer = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes.buffer);
+    return {file, starts, seconds: buffer.duration, ...edges(buffer)};
   }
 
-  // Waits for the speakers rather than mouthing the words in silence.
-  async ready() {
-    const gen = this.gen, until = performance.now() + 10000;
-    wake();
-    for (let i = 0; speakers.state !== 'running'; i++) {
-      if (gen !== this.gen) throw {code: 'stopped'};
-      if (performance.now() > until) throw {code: 'no_gesture'};
-      if (i === 6) this.blocked(true);
-      await new Promise(r => setTimeout(r, 50));
-    }
-    if (gen !== this.gen) throw {code: 'stopped'};
-    this.blocked(false);
-  }
-
-  async play({buffer, starts, from, to, force}, id) {
-    await this.ready();
+  play({file, starts, from, to, force, seconds}, id = null) {
     return new Promise((done, failed) => {
-      const source = speakers.createBufferSource();
-      source.buffer = buffer; source.connect(speakers.destination);
-      this.now = {source, failed};
-      source.onended = () => { this.now = null; done({playedMs: buffer.duration*1000}); };
-      source.start();
-      this.lines({id, sound: {starts, from, to, force}});
-      // Bluetooth and some phones play late; hold the lips back to match.
-      this.places({id, ms: -(speakers.outputLatency || 0)*1000});
+      const src = URL.createObjectURL(file), off = new AbortController(), {signal} = off;
+      const finish = (settle, value) => {
+        if (signal.aborted) return;
+        off.abort(); clearInterval(watch); talking = false; player.pause(); URL.revokeObjectURL(src); this.now = null; settle(value);
+      };
+      this.now = {stop: () => finish(failed, {code: 'stopped'})};
+      const on = (kind, f) => player.addEventListener(kind, f, {signal});
+      let began = false, still = 0, held = false, last = 0;
+      on('playing', () => {
+        this.blocked(false); held = false;
+        if (!began) { began = true; this.lines({id, sound: {starts, from, to, force}}); }
+        this.places({id, ms: player.currentTime*1000});
+      });
+      on('timeupdate', () => { if (began) this.places({id, ms: player.currentTime*1000}); });
+      on('ended', () => finish(done, {playedMs: seconds*1000}));
+      on('error', () => finish(failed, {code: 'player', detail: player.error?.message}));
+      const go = () => player.play().then(() => { unlocked = true; }, e => {
+        if (signal.aborted) return;
+        if (e.name !== 'NotAllowedError') return finish(failed, {code: 'player', detail: e.name});
+        // Hold the line until a press, rather than mouthing it in silence.
+        if (!held) { held = true; this.blocked(true); }
+      });
+      for (const kind of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(kind, () => { if (held) go(); }, {signal, capture: true});
+      const watch = setInterval(() => {
+        still = player.currentTime > last ? 0 : still + 250; last = player.currentTime;
+        if (still > (held ? 10000 : 4000)) finish(failed, {code: held ? 'no_gesture' : 'player', detail: 'stuck'});
+      }, 250);
+      talking = true; player.muted = false; player.volume = 1; player.src = src;
+      go();
     });
   }
 
   async stop() {
     this.gen++; this.stopper?.abort(); this.stopper = null; this.loads = [];
-    if (this.now) { const {source, failed} = this.now; this.now = null; source.onended = null; source.stop(); failed({code: 'stopped'}); }
+    this.now?.stop();
     this.queue = Promise.resolve();
+  }
+
+  // Plays a ding made by the page, then one line of his voice, and says how each went.
+  async test(voice) {
+    await this.stop();
+    const report = [], how = async (what, make) => {
+      try { const sound = await make(); await this.play(sound); report.push(`${what}: played to the end${sound.top !== undefined ? `, ${sound.seconds.toFixed(1)} seconds, ${sound.top > .02 ? 'loud enough' : 'but the sound is silent'}` : ''}.`); return true; }
+      catch (e) { report.push(`${what}: failed (${[e?.code ?? e?.name ?? 'unknown', e?.detail].filter(Boolean).join(', ')}).`); return false; }
+    };
+    await how('Ding', async () => ({file: tone(660, .7), seconds: .7}));
+    await how('Chief', () => this.load('هلا والله، تسمعني زين؟', voice));
+    const out = (await navigator.mediaDevices?.enumerateDevices().catch(() => []) ?? []).find(d => d.kind === 'audiooutput' && d.label);
+    report.push(`Speakers: ${out?.label || 'the browser doesn’t say which'}.`);
+    return report;
   }
 }
 
@@ -138,7 +169,7 @@ function edges(buffer) {
   const step = Math.round(buffer.sampleRate*.04), force = [];
   for (let i = 0; i < s.length; i += step) { let sum = 0; for (let j = i; j < i + step && j < s.length; j += 4) sum += s[j]*s[j]; force.push(Math.sqrt(sum*4/step)); }
   const top = [...force].sort((x, y) => y - x)[Math.floor(force.length*.05)] || 1;
-  const sound = {force: force.map(f => Math.min(1, f/top))};
+  const sound = {top, force: force.map(f => Math.min(1, f/top))};
   return a === b ? {...sound, from: 0, to: buffer.duration*1000} : {...sound, from: a/buffer.sampleRate*1000, to: b/buffer.sampleRate*1000};
 }
 
@@ -146,8 +177,12 @@ function edges(buffer) {
 // start and stop talking, and only what you said goes to the server, so silence is never sent.
 // While Chief thinks or talks it is on guard, and only a clear voice counts as cutting in.
 const PIECE_MS = 50, LEAD = 12, PAUSE_MS = 1200, LONGEST_MS = 45000;
+// In Safari, cancelling echo hands the Mac's sound to its phone-call mode, which can turn everything
+// else down to nothing, Chief included. So there the microphone is used plainly, and since it would
+// then hear him, cutting in takes a press.
+const SAFARI = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
 class Listener {
-  handsFree = true; canCutIn = true;
+  handsFree = true; canCutIn = !SAFARI;
   constructor() { this.language = 'ar-KW'; this.on = {level() {}, started() {}, ended() {}, cutIn() {}, lost() {}}; this.reset(); this.guard = true; this.deafUntil = 0; }
   onPartial() {}                 // the words come all at once, at the end
   onFinal() {}
@@ -159,7 +194,7 @@ class Listener {
     if (this.line) return;
     const line = this.line = {context: new AudioContext()};
     try {
-      line.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+      line.stream = await navigator.mediaDevices.getUserMedia({audio: SAFARI ? {echoCancellation: false} : {echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
       await line.context.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url));
       if (this.line !== line) return this.shut(line);
       const node = new AudioWorkletNode(line.context, 'mic', {numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit'});
@@ -170,7 +205,7 @@ class Listener {
       this.reset();
     } catch (e) {
       this.close(line);
-      throw {code: e.name === 'NotAllowedError' ? 'not_granted' : 'unavailable'};
+      throw {code: e.name === 'NotAllowedError' ? 'not_granted' : 'unavailable', bySystem: /system/i.test(e.message)};
     }
   }
   shut(line) { line.stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); if (line.context.state !== 'closed') line.context.close(); }

@@ -42,8 +42,8 @@ try {
   // Counts lines that really reach the speakers.
   await p.addInitScript(() => {
     window.aloud = 0;
-    const start = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (...a) { if (this.context.state === 'running') aloud++; return start.apply(this, a); };
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () { const p = play.call(this); p.then(() => { const long = this.duration > .2; this.addEventListener('ended', () => { if (long) aloud++; }, {once: true}); }, () => {}); return p; };
   });
   await p.addInitScript(() => { window.captions = []; addEventListener('DOMContentLoaded', () => new MutationObserver(() => captions.push(document.querySelector('#caption').textContent)).observe(document.querySelector('#caption'), {childList: true})); });
   await p.goto(url, {waitUntil: 'domcontentloaded'});
@@ -141,6 +141,12 @@ try {
   seen.fail = {}; const loud = await p.evaluate(() => aloud);
   await p.evaluate(() => talk(700)); await state(p, 'speaking'); await state(p, 'listening');
   assert.equal(await p.isVisible('#no-sound'), false); assert.ok(await p.evaluate(() => aloud) > loud);
+
+  // The sound test reports each step, with the microphone off.
+  await p.click('#test-sound'); await p.waitForFunction(() => /Page:/.test(document.querySelector('#sound-report').textContent));
+  const report = await p.textContent('#sound-report');
+  assert.match(report, /Ding: played to the end\.\nChief: played to the end, [\d.]+ seconds, loud enough/); assert.equal(await p.evaluate(() => micOn()), false);
+  if (process.argv[2]) await p.screenshot({path: process.argv[2] + '/report.png'});
 
   settings = {ACCESS_CODE: 'x'};
   await p.reload(); await p.fill('#message', 'hi'); await p.press('#message', 'Enter');

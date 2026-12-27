@@ -57,6 +57,7 @@ python tools/build_face.py originals public/assets
 npm install && npx playwright install chromium
 cp .dev.vars.example .dev.vars     # fill in, then: npm run dev
 npm test                           # stand-ins for every outside service
+node tools/webkit_check.mjs           # by hand, on Linux: records his voice coming out of Safari's engine
 ```
 
 ## Known limits
