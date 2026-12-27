@@ -2,7 +2,8 @@
 // passes requests on to Claude for his words and to ElevenLabs or Azure for his voice.
 // ElevenLabs can also listen for him, which it does better in Kuwaiti than browsers do.
 import Anthropic from '@anthropic-ai/sdk';
-import {persona} from '../public/js/persona.js';
+import {persona, situation} from '../public/js/persona.js';
+import {EXPECTED} from './words.js';
 
 const json = (body, status = 200, headers = {}) => Response.json(body, {status, headers: {'cache-control': 'no-store', ...headers}});
 const fail = (code, status) => json({code}, status);
@@ -46,24 +47,50 @@ async function login(request, env) {
 
 async function chat(request, env) {
   if (!env.ANTHROPIC_API_KEY) return fail('not_set_up', 503);
-  const {messages, timeZone} = await request.json();
-  const fine = Array.isArray(messages) && messages.length > 0 && messages.length <= 40 && messages.at(-1).role === 'user'
-    && messages.every(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content && m.content.length <= 4000);
+  const {messages, timeZone, notes = [], minutesAway, greet = false} = await request.json();
+  const text = (s, most) => typeof s === 'string' && s.length > 0 && s.length <= most;
+  const fine = Array.isArray(messages) && messages.length <= 40 && (greet || messages.at(-1)?.role === 'user')
+    && messages.every(m => (m.role === 'user' || m.role === 'assistant') && text(m.content, 4000))
+    && Array.isArray(notes) && notes.length <= 80 && notes.every(n => text(n, 300));
   if (!fine) return fail('invalid', 400);
+  const turns = messages.map(({role, content}) => ({role, content}));
+  // He may have spoken first, and Claude expects the person to.
+  if (turns[0]?.role !== 'user') turns.unshift({role: 'user', content: '(They opened the page.)'});
+  if (greet && turns.length > 1) turns.push({role: 'user', content: '(They opened the page again.)'});
 
   const client = new Anthropic({apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 45_000});
-  const stream = client.beta.messages.stream({
+  let stream;
+  const ask = () => client.beta.messages.stream({
     model: env.CHIEF_MODEL || 'claude-opus-5-6',
     max_tokens: 4000,                      // short spoken replies; also caps what one turn can cost
     output_config: {effort: 'low'},        // quick back-and-forth matters more than long thought
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
-    system: persona(typeof timeZone === 'string' ? timeZone : undefined),
-    messages: messages.map(({role, content}) => ({role, content})),
+    // Searching straight away, without having Claude write code to sift results, is quicker.
+    tools: [{type: 'web_search_20260318', name: 'web_search', max_uses: 2, allowed_callers: ['direct']}],
+    system: [
+      {type: 'text', text: PERSONA, cache_control: {type: 'ephemeral'}},
+      {type: 'text', text: situation({timeZone: text(timeZone, 60) ? timeZone : undefined, notes, minutesAway: Number(minutesAway) || 0, greet})},
+    ],
+    messages: turns,
   }, {signal: request.signal});
 
   const words = (async function* () {
-    for await (const e of stream) if (e.type === 'content_block_delta' && e.delta.type === 'text_delta') yield e.delta.text;
+    let spoken = false;
+    for (let round = 0; round < 3; round++) {
+      stream = ask();
+      for await (const e of stream) {
+        if (e.type === 'content_block_delta' && e.delta.type === 'text_delta') { spoken = true; yield e.delta.text; }
+        // A search takes a few seconds, so he says he is looking.
+        if (e.type === 'content_block_start' && e.content_block.type === 'server_tool_use' && !spoken) {
+          spoken = true;
+          yield isArabic(turns.at(-1).content) ? '[thinking] لحظة، خل أشوف لك. ' : '[thinking] One second, let me look. ';
+        }
+      }
+      const {stop_reason, content} = await stream.finalMessage();
+      if (stop_reason !== 'pause_turn') return;
+      turns.push({role: 'assistant', content});
+    }
   })();
   // Wait for the first words, so a failure can still be reported as one.
   let next;
@@ -86,19 +113,30 @@ async function chat(request, env) {
   }), {headers: {'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store'}});
 }
 
-const isArabic = text => /\p{Script=Arabic}/u.test(text);
+const PERSONA = persona({site: true});
+// Mixed sentences go by whichever there is more of.
+const isArabic = text => (text.match(/\p{Script=Arabic}/gu)?.length ?? 0) > (text.match(/\p{Script=Latin}/gu)?.length ?? 0)*.5;
+
+// How each mood sounds: lower stability lets the voice move more, and speed is relative to normal.
+const TONE = {
+  laugh: {stability: .3, speed: 1.06}, surprised: {stability: .3, speed: 1.06}, amused: {stability: .38, speed: 1.02}, smile: {stability: .42, speed: 1.02},
+  curious: {stability: .42, speed: 1}, skeptical: {stability: .45, speed: .97}, thinking: {stability: .55, speed: .93},
+  soft: {stability: .55, speed: .95}, concern: {stability: .58, speed: .91}, serious: {stability: .65, speed: .94},
+};
 const xml = s => s.replace(/[<>&'"]/g, c => `&#${c.charCodeAt(0)};`);
 
 const SPEAK = {
   // Answers {audio_base64, alignment}: the sound, and when each character is said.
-  elevenlabs(text, env) {
+  elevenlabs(text, env, {mood, before}) {
     // Abu Salem is an Arabic voice. Flash is quickest and keeps him so, but gives him a British or
     // Australian accent in English; Multilingual v2 is a little slower and doesn't.
     const model = env.ELEVENLABS_MODEL || (isArabic(text) ? 'eleven_flash_v2_5' : 'eleven_multilingual_v2');
     return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(env.ELEVENLABS_VOICE_ID || ELEVENLABS_VOICE)}/with-timestamps?output_format=mp3_44100_64`, {
       method: 'POST',
       headers: {'xi-api-key': env.ELEVENLABS_API_KEY, 'content-type': 'application/json'},
-      body: JSON.stringify({text, model_id: model, ...(/_v2_5$/.test(model) && {language_code: isArabic(text) ? 'ar' : 'en'})}),
+      // Knowing what he said just before keeps his tone from starting afresh each sentence.
+      body: JSON.stringify({text, model_id: model, ...(before && !/_v3/.test(model) && {previous_text: before}),
+        voice_settings: {similarity_boost: .75, stability: .5, speed: 1, ...TONE[mood]}, ...(/_v2_5$/.test(model) && {language_code: isArabic(text) ? 'ar' : 'en'})}),
     });
   },
   // Answers plain sound.
@@ -117,8 +155,8 @@ const SPEAK = {
 };
 
 async function speak(request, env) {
-  const {text, voice} = await request.json();
-  if (typeof text !== 'string' || !text.trim() || text.length > 1000) return fail('invalid', 400);
+  const {text, voice, mood, before} = await request.json();
+  if (typeof text !== 'string' || !text.trim() || text.length > 1000 || (before !== undefined && (typeof before !== 'string' || before.length > 600))) return fail('invalid', 400);
   const ready = voices(env);
   if (!ready.length) return fail('not_set_up', 503);
   // The chosen voice first; the other one steps in if it fails, say when credits run out.
@@ -126,7 +164,7 @@ async function speak(request, env) {
   let status = 0, spent = false;
   for (const name of order) {
     try {
-      const r = await SPEAK[name](text, env);
+      const r = await SPEAK[name](text, env, {mood, before});
       if (r.ok) return new Response(r.body, {headers: {'content-type': r.headers.get('content-type') ?? 'audio/mpeg', 'cache-control': 'no-store', 'x-chief-voice': name}});
       status = r.status;
       const why = (await r.text()).slice(0, 300);
@@ -149,17 +187,28 @@ async function canHear(env) {
   return json({ready: r.status === 400 || r.status === 422});
 }
 
-// Takes a recording and answers {text}.
+// A one-time pass, so the page can send what you say straight to ElevenLabs while you are still
+// saying it, without ever seeing the key.
+async function pass(_, env) {
+  if (!env.ELEVENLABS_API_KEY) return fail('no_ears', 503);
+  const r = await fetch('https://api.elevenlabs.io/v1/single-use-token/realtime_scribe', {method: 'POST', headers: {'xi-api-key': env.ELEVENLABS_API_KEY}});
+  if (r.ok) return json({token: (await r.json()).token, expected: EXPECTED});
+  console.error('pass:', r.status, (await r.text()).slice(0, 300));
+  return fail('no_ears', 503);
+}
+
+// Takes a recording, with any private words to expect, and answers {text}.
 async function hear(request, env) {
   if (!env.ELEVENLABS_API_KEY) return fail('no_ears', 503);
-  const sound = await request.arrayBuffer();
-  if (!sound.byteLength || sound.byteLength > 4e6) return fail('invalid', 400);
+  const sent = await request.formData(), sound = sent.get('sound'), own = sent.getAll('word');
+  if (!(sound instanceof Blob) || !sound.size || sound.size > 4e6 || own.length > 60 || own.some(w => typeof w !== 'string' || !w || w.length > 50)) return fail('invalid', 400);
   const form = new FormData();
   form.set('model_id', 'scribe_v2');
-  form.set('language_code', new URL(request.url).searchParams.get('language') === 'en' ? 'en' : 'ar');
+  form.set('language_code', sent.get('language') === 'en' ? 'en' : 'ar');
+  for (const word of [...own, ...EXPECTED]) form.append('keyterms', word);
   form.set('tag_audio_events', 'false');
   form.set('timestamps_granularity', 'none');
-  form.set('file', new Blob([sound], {type: request.headers.get('content-type') ?? 'audio/wav'}), 'speech.wav');
+  form.set('file', sound, 'speech.wav');
   const r = await listen(env, form);
   if (r.ok) return json({text: String((await r.json()).text ?? '').trim()});
   console.error('listening:', r.status, (await r.text()).slice(0, 300));
@@ -177,7 +226,7 @@ export default {
         missing: ['ACCESS_CODE', 'ANTHROPIC_API_KEY'].filter(k => !env[k]),
       });
       if (route === 'POST /api/login') return await login(request, env);
-      const paid = {'POST /api/chat': chat, 'POST /api/speak': speak, 'GET /api/hear': (_, env) => canHear(env), 'POST /api/hear': hear}[route];
+      const paid = {'POST /api/chat': chat, 'POST /api/speak': speak, 'GET /api/hear': (_, env) => canHear(env), 'POST /api/hear': hear, 'POST /api/pass': pass}[route];
       if (paid) {
         if (!await allowed(request, env)) return fail('locked', 401);
         if (await limited(env.TALK_LIMIT, request)) return fail('rate_limited', 429);

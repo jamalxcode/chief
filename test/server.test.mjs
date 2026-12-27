@@ -11,7 +11,7 @@ const hi = {messages: [{role: 'user', content: 'hi'}], timeZone: 'Asia/Kuwait'};
 
 test('nothing paid for works without the code', async () => {
   for (const cookie of [undefined, 'chief=', 'chief=abc', await enter('wrong')])
-    for (const path of ['/api/chat', '/api/speak']) assert.equal((await call(path, {...hi, text: 'hi'}, {cookie})).status, 401);
+    for (const path of ['/api/chat', '/api/speak', '/api/pass']) assert.equal((await call(path, {...hi, text: 'hi'}, {cookie})).status, 401);
   assert.equal((await call('/api/speak', {text: 'hi'}, {e: {...env, ACCESS_CODE: ''}, cookie: await enter()})).status, 401, 'no code set means closed, not open');
   assert.equal(seen.claude.length + seen.azure.length, 0);
 });
@@ -25,16 +25,41 @@ test('chat streams words, with the persona added by the server', async () => {
   const r = await call('/api/chat', hi, {cookie: await enter()});
   assert.equal(await r.text(), REPLY);
   const {body} = seen.claude.at(-1);
-  assert.match(body.system, /You are Chief/); assert.deepEqual(body.messages, hi.messages); assert.equal(body.model, 'claude-opus-5-6');
+  assert.match(body.system[0].text, /You are Chief/); assert.ok(body.system[0].cache_control); assert.match(body.system[1].text, /^It is .* where they are/); assert.deepEqual(body.messages, hi.messages); assert.equal(body.model, 'claude-opus-5-6');
 });
 
 test('chat refuses bad input and reports trouble plainly', async () => {
   const cookie = await enter();
   for (const messages of [[], [{role: 'system', content: 'x'}], [{role: 'user', content: 'x'.repeat(5000)}], 'x', [null]]) assert.equal((await call('/api/chat', {messages}, {cookie})).status, 400);
+  for (const notes of ['x', [1], ['x'.repeat(400)], Array(99).fill('x')]) assert.equal((await call('/api/chat', {...hi, notes}, {cookie})).status, 400);
   assert.equal((await call('/api/chat', {...hi, timeZone: 'Nowhere/Bad'}, {cookie})).status, 200);
   seen.fail.claude = 401;
   assert.deepEqual(await (await call('/api/chat', hi, {cookie})).json(), {code: 'bad_key'});
   delete seen.fail.claude;
+});
+
+test('he is told what he remembers, how long it has been, and when to speak first', async () => {
+  const cookie = await enter();
+  await call('/api/chat', {...hi, notes: ['Has a cat'], minutesAway: 300}, {cookie});
+  assert.match(seen.claude.at(-1).body.system[1].text, /1\. Has a cat[^]*5 hours ago/);
+  assert.equal((await call('/api/chat', {messages: [], greet: true}, {cookie})).status, 200);
+  assert.match(seen.claude.at(-1).body.system[1].text, /Speak first/); assert.equal(seen.claude.at(-1).body.messages.length, 1);
+  await call('/api/chat', {messages: [{role: 'assistant', content: '[smile] Hey'}, ...hi.messages]}, {cookie});
+  assert.deepEqual(seen.claude.at(-1).body.messages.map(m => m.role), ['user', 'assistant', 'user']);
+});
+
+test('he says he is looking while he searches', async () => {
+  seen.search = true;
+  assert.equal(await (await call('/api/chat', {messages: [{role: 'user', content: 'شلون الجو؟'}]}, {cookie: await enter()})).text(), '[thinking] لحظة، خل أشوف لك. ' + REPLY);
+  delete seen.search;
+});
+
+test('his voice follows the mood and what he said before', async () => {
+  await call('/api/speak', {text: 'والله أدري', mood: 'concern', before: 'أوف.'}, {cookie: await enter(), e: withEleven});
+  const {body} = seen.eleven.at(-1);
+  assert.equal(body.previous_text, 'أوف.'); assert.ok(body.voice_settings.speed < 1);
+  await call('/api/speak', {text: 'عندي meeting باچر'}, {cookie: await enter(), e: withEleven});
+  assert.equal(seen.eleven.at(-1).body.language_code, 'ar');
 });
 
 test('Azure alone is enough, with a Kuwaiti voice for Arabic', async () => {
@@ -68,7 +93,13 @@ test('limits stop guessing', async () => {
 
 test('ElevenLabs listens only when its key allows', async () => {
   const cookie = await enter(), e = withEleven;
-  const record = (bytes, q = '') => server.fetch(new Request('https://chief.test/api/hear' + q, {method: 'POST', headers: {cookie, 'content-type': 'audio/webm'}, body: new Uint8Array(bytes)}), e);
+  const record = (bytes, language = 'ar', words = []) => {
+    const body = new FormData();
+    body.set('language', language); body.set('sound', new Blob([new Uint8Array(bytes)], {type: 'audio/webm'}), 'a.webm');
+    for (const w of words) body.append('word', w);
+    return server.fetch(new Request('https://chief.test/api/hear', {method: 'POST', headers: {cookie}, body}), e);
+  };
+  assert.deepEqual(await (await call('/api/pass', {}, {e, cookie})).json(), {code: 'no_ears'});
   assert.equal((await call('/api/hear', null, {e})).status, 401);
   assert.deepEqual(await (await call('/api/hear', null, {cookie})).json(), {ready: false});
   assert.deepEqual(await (await call('/api/hear', null, {e, cookie})).json(), {ready: false});
@@ -77,7 +108,11 @@ test('ElevenLabs listens only when its key allows', async () => {
   assert.deepEqual(await (await call('/api/hear', null, {e, cookie})).json(), {ready: true});
   assert.deepEqual(await (await record(9)).json(), {text: 'شلونك يا چيف؟'});
   assert.equal((await record(0)).status, 400);
-  await record(9, '?language=en');
-  assert.deepEqual(seen.heard, [{language: 'ar', type: 'audio/webm', bytes: 9}, {language: 'en', type: 'audio/webm', bytes: 9}]);
+  await record(9, 'en', ['بوناصر']);
+  assert.equal((await record(9, 'ar', ['x'.repeat(60)])).status, 400);
+  assert.deepEqual(seen.heard.map(h => [h.language, h.type, h.bytes]), [['ar', 'audio/webm', 9], ['en', 'audio/webm', 9]]);
+  assert.equal(seen.heard[1].words[0], 'بوناصر'); assert.ok(seen.heard[1].words.includes('ديوانية'));
+  const {token, expected} = await (await call('/api/pass', {}, {e, cookie})).json();
+  assert.equal(token, 'once'); assert.ok(expected.length <= 60);
   seen.ears = false; seen.heard.length = 0;
 });

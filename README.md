@@ -12,6 +12,8 @@ Chief (he also answers to Sherif) is an AI character with a face and a voice. Yo
 | `public/js/persona.js` | Who Chief is and how he talks. |
 | `public/js/brain.js` | Splits a streaming reply into sentences with moods. |
 | `public/js/services.js` | Finds what he thinks, speaks and hears with: claude.ai's services, or our own server. |
+| `public/js/i18n.js` | The page's words in Arabic. |
+| `server/words.js` | Kuwaiti words his hearing should expect. The file is public, so private names go in the page's menu instead. |
 | `public/js/app.js` | The conversation: listening, thinking, speaking, interrupting. |
 | `server/index.js` | The server for his own site, a Cloudflare Worker. Holds the keys, checks the access code, calls Claude, ElevenLabs and Azure. |
 | `tools/build_face.py` | Turns the photos in `originals/` into `public/assets/` (smaller photos and a face mesh). |
@@ -42,6 +44,12 @@ One voice is enough. With both, a switch appears in the page's panel, and if one
 
 After changing a secret, run **Put Chief live** again from the **Actions** tab. Never put a key in the repo's files or in a chat.
 
+## What he remembers, and what he costs
+
+What he remembers about someone, their own word lists and the conversation stay in that person's browser. They are sent to Claude with each message and are never saved on the server. The page's menu shows the notes and can erase them. A different browser or device starts fresh.
+
+When someone talks, their voice goes straight from the page to ElevenLabs with a pass that works once, so words arrive while they speak. If that fails, the recording goes through the server instead. A web search adds about 7 cents to the answer that needs it.
+
 ## Change his face
 
 `public/assets/` is made from the AI-generated photos in `originals/`, which are kept untouched. To change a photo, replace its file there and rebuild:
@@ -63,6 +71,5 @@ node tools/webkit_check.mjs           # by hand, on Linux: records his voice com
 ## Known limits
 
 - With Azure and the Claude voices, lip shapes are estimated from spelling, fitted to the length of the sound. ElevenLabs reports when each letter is said, so its lips are closer.
-- Talking needs a press for each turn.
 - On his own site, voice input uses the browser's speech recognition (Chrome, Edge, Safari), which must be told whether you speak Arabic or English. Typing works everywhere.
 - The face looks straight ahead. He turns about half as far as his turned photos do; further than that, an ear would have to hide.

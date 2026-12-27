@@ -28,8 +28,10 @@ const browserVoices = async () => {
 };
 
 export class Voice {
-  constructor({onBeat, onRefused}) {
-    this.onBeat = onBeat; this.onRefused = onRefused;
+  constructor({onBeat, onRefused, onAccent = () => {}}) {
+    this.onBeat = onBeat; this.onRefused = onRefused; this.onAccent = onAccent;
+    this.respell = text => text;   // your fixes for words he says wrong
+    this.aside = null;
     this.name = null; this.muted = false;
     this.tts = null; this.turn = null; this.msPerUnit = 66; this.count = 0;
     this.current = null; this.pos = {ms:0, at:0};
@@ -39,7 +41,7 @@ export class Voice {
     this.tts = tts;
     tts.onLine(({id, sound}) => {
       const beat = this.turn?.beats.find(b => b.id === id);
-      if (beat && sound) { beat.track = retime(beat.track, sound); beat.force = sound.force; }
+      if (beat && sound) { beat.track = retime(beat.track, sound); beat.force = sound.force; beat.accents = [...sound.accents ?? []]; }
       this.begin(beat);
     });
     tts.onPosition(({ms, id}) => { if (this.current && id === this.current.id) this.pos = {ms, at: performance.now()}; });
@@ -61,17 +63,27 @@ export class Voice {
   }
   say(turn, beat) {
     if (!turn.live) return;
-    Object.assign(beat, {id: 'b' + (++this.count), track: visemes(beat.text)});
+    Object.assign(beat, {id: 'b' + (++this.count), spoken: this.respell(beat.text)}); beat.track = visemes(beat.spoken);
+    const before = turn.beats.map(b => b.spoken).join(' ').slice(-300);
     turn.beats.push(beat);
     if (this.tts && !this.muted && !turn.silent) {
-      beat.sound = this.tts.add([{text: beat.text, voice: this.name, id: beat.id}]);
+      beat.sound = this.tts.add([{text: beat.spoken, voice: this.name, id: beat.id, ...(this.tts.tones && {mood: beat.mood, before: before || undefined})}]);
       beat.sound.catch(() => {});
     }
     turn.wake();
   }
+  // A small sound such as "إي", while you talk or he thinks. True if he made one.
+  quip({text}, volume) {
+    if (this.muted || !this.tts?.quip || this.current) return 0;
+    const sound = this.tts.quip(text, this.name, volume);
+    if (!sound) return 0;
+    this.aside = {track: retime(visemes(text), sound), force: sound.force.map(f => f*volume), at: performance.now()};
+    return sound.to;
+  }
   end(turn) { turn.closed = true; turn.wake(); }
 
   stop() {
+    this.aside = null; this.tts?.hush?.();
     const turn = this.turn;
     if (!turn) return;
     turn.live = false; turn.wake(); this.turn = this.current = null;
@@ -131,9 +143,16 @@ export class Voice {
 
   mouth() {
     const b = this.current;
+    if (!b && this.aside) {
+      const {track, force, at} = this.aside, ms = performance.now() - at + 45;
+      if (ms < track.total) return {...shapeAt(track, ms), force: force[Math.floor(ms/40)] ?? 0};
+      this.aside = null;
+    }
     // When his voice has failed he shows the words but doesn't mouth them.
     if (!b || b.failed) return null;
     const ms = this.pos.ms + performance.now() - this.pos.at;
+    // The nod starts a little before the word it lands on.
+    if (b.accents?.[0] < ms + 120) { b.accents.shift(); this.onAccent(); }
     // Lips lead the sound slightly, as they do in people.
     const shape = shapeAt(b.track, (ms + 45) / (b.track.ms ? 1 : b.silent ? SILENT_MS : this.msPerUnit));
     // The real sound says how much force each moment has, 0 to 1. Without it, he speaks evenly.

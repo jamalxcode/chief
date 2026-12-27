@@ -19,9 +19,10 @@ export function install() {
     if (url.startsWith('https://api.anthropic.com/')) {
       seen.claude.push({url, headers, body: JSON.parse(init.body)});
       if (seen.fail.claude) return Response.json({type: 'error', error: {type: 'x', message: 'no'}}, {status: seen.fail.claude});
-      const parts = REPLY.match(/.{1,9}/gsu);
+      const parts = (seen.reply ?? REPLY).match(/.{1,9}/gsu);
       const events = [
         {type: 'message_start', message: {id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [], stop_reason: null, stop_sequence: null, usage: {input_tokens: 9, output_tokens: 0}}},
+        ...(seen.search ? [{type: 'content_block_start', index: 0, content_block: {type: 'server_tool_use', id: 's', name: 'web_search', input: {}}}, {type: 'content_block_stop', index: 0}] : []),
         {type: 'content_block_start', index: 0, content_block: {type: 'text', text: ''}},
         ...parts.map(text => ({type: 'content_block_delta', index: 0, delta: {type: 'text_delta', text}})),
         {type: 'content_block_stop', index: 0},
@@ -34,9 +35,10 @@ export function install() {
       const form = init.body, file = form.get('file');
       if (!seen.ears) return Response.json({detail: 'missing_permissions'}, {status: 401});
       if (!file) return Response.json({detail: 'no file'}, {status: 422});
-      seen.heard.push({language: form.get('language_code'), type: file.type, bytes: file.size});
+      seen.heard.push({language: form.get('language_code'), type: file.type, bytes: file.size, words: form.getAll('keyterms')});
       return Response.json({text: seen.words ?? ' شلونك يا چيف؟ '});
     }
+    if (url.endsWith('/single-use-token/realtime_scribe')) return seen.ears ? Response.json({token: 'once'}) : Response.json({detail: 'no'}, {status: 401});
     if (url.startsWith('https://api.elevenlabs.io/')) {
       const body = JSON.parse(init.body); seen.eleven.push({url, headers, body});
       if (seen.fail.eleven) return Response.json({detail: seen.why ?? 'down'}, {status: seen.fail.eleven});

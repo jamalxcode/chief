@@ -1,0 +1,44 @@
+// The page in Arabic. English text is its own key, so anything missing here still shows in English.
+const AR = {
+  'Sound on': 'الصوت شغال', 'Sound off': 'الصوت مطفي', 'Conversation': 'السوالف', 'Menu': 'القائمة', 'Close': 'سكّر', 'Send': 'أرسل', 'Enter': 'دخول', 'Access code': 'رمز الدخول',
+  'Type to Chief': 'اكتب حق چيف', 'Message to Chief': 'رسالة إلى چيف', 'Test sound': 'جرّب الصوت', 'Nothing said yet.': 'ما سولفنا للحين.', 'Clear conversation': 'امسح السوالف',
+  'I speak to him in': 'أكلمه بـ', 'Voice': 'الصوت', 'Expressions': 'تعابير الوجه', 'Page language': 'لغة الصفحة', 'Settings': 'الإعدادات', 'Talk to Chief': 'سولف مع چيف',
+  'What he remembers about you': 'شنو يتذكر عنك', 'Kept in this browser only, and sent to Claude when you talk.': 'محفوظ بهالمتصفح بس، وينرسل حق Claude لما تسولف.', 'Nothing yet. He picks things up as you talk.': 'ولا شي للحين. يتذكر وإنتوا تسولفون.',
+  'Forget': 'انسَ', 'Forget everything': 'انسَ كل شي', 'Forget: {0}': 'انسَ: {0}',
+  'Names and words you use': 'أسماء وكلمات تستعملها', 'One per line, so he hears them right: family, friends, places.': 'كل كلمة بسطر، عشان يسمعها صح: الأهل، الربع، الأماكن.',
+  'Words he says wrong': 'كلمات ينطقها غلط', 'One per line: the word = how to say it.': 'كل كلمة بسطر: الكلمة = شلون تنقال.', 'Saved in this browser only.': 'محفوظ بهالمتصفح بس.',
+  'Put Chief on your phone or computer': 'حط چيف بتلفونك أو كمبيوترك', 'Install': 'ثبّت',
+  'On iPhone, press Share, then Add to Home Screen. On other phones, use the browser’s menu.': 'بالآيفون: اضغط مشاركة، وبعدين «إضافة إلى الشاشة الرئيسية». بباقي التلفونات: من قائمة المتصفح.',
+  'Talk': 'سولف', 'Done': 'خلصت', 'Mute': 'اكتم', 'Cut in': 'قاطعه', 'You: ': 'إنت: ', 'You': 'إنت', 'Chief': 'چيف',
+  'Hi, I’m Chief. Press Talk and say something, or type below.': 'هلا، أنا چيف. اضغط «سولف» وقول شي، أو اكتب تحت.',
+  'Hi, I’m Chief. What’s the access code?': 'هلا، أنا چيف. شنو رمز الدخول؟', 'That code isn’t right.': 'الرمز مو صح.', 'Too many tries. Wait a minute.': 'محاولات وايد. انطر دقيقة.', 'I couldn’t check that. Try again.': 'ما قدرت أتأكد. جرّب مرة ثانية.',
+  'Good to see you. Allow the microphone and just talk, or type below.': 'حياك الله. اسمح بالمايك وسولف، أو اكتب تحت.',
+  'I’m listening.': 'أسمعك.', 'Go on…': 'كمّل…', 'You can type to me too.': 'تقدر تكتب لي بعد.', 'I’m here when you want me.': 'أنا هني متى ما تبي.', 'Clean slate. What’s on your mind?': 'صفحة يديدة. شنو ببالك؟',
+  'Sorry, I missed that. Say it again?': 'السموحة، ما سمعت. قولها مرة ثانية؟', 'I didn’t catch anything. Try again?': 'ما سمعت شي. جرّب مرة ثانية؟',
+  'Listening. Pause when you’re done, or press Done.': 'أسمعك. اسكت لما تخلص، أو اضغط «خلصت».', 'Microphone on. Speak Arabic, no need to press anything.': 'المايك شغال. سولف عربي، ما يحتاج تضغط شي.', 'Microphone on. Speak English, no need to press anything.': 'المايك شغال. سولف إنجليزي، ما يحتاج تضغط شي.',
+  'Waiting for the microphone…': 'ننطر المايك…', 'Microphone off. Press Talk to start again.': 'المايك مطفي. اضغط «سولف» عشان نكمل.', 'Microphone off while you’re away.': 'المايك مطفي لين ترد.', 'The microphone was disconnected. Press Talk to start again.': 'المايك انفصل. اضغط «سولف» عشان نكمل.',
+  'It’s been quiet, so I turned the microphone off. Press Talk to start again.': 'صار هدوء، فطفيت المايك. اضغط «سولف» عشان نكمل.',
+  'I’m having trouble hearing. Press Talk to try again, or type.': 'ما قاعد أسمع زين. اضغط «سولف» أو اكتب.', 'I couldn’t reach the microphone. Press Talk to try again, or type.': 'ما قدرت أوصل للمايك. اضغط «سولف» أو اكتب.', 'I couldn’t reach the microphone. Try again, or type.': 'ما قدرت أوصل للمايك. جرّب مرة ثانية أو اكتب.', 'Press Talk again when you’re ready to use the microphone.': 'اضغط «سولف» لما تكون جاهز.',
+  'Voice input isn’t available in this browser. Type here, or use your keyboard’s microphone.': 'هالمتصفح ما يدعم الكلام. اكتب هني، أو استعمل مايك الكيبورد.',
+  'Your Mac is blocking the microphone. To allow it, {0}. You can still type.': 'الماك مانع المايك. عشان تسمح له، {0}. وتقدر تكتب.',
+  'open Apple menu > System Settings > Privacy & Security > Microphone, switch on this browser, then quit and reopen it': 'افتح قائمة أبل > إعدادات النظام > الخصوصية والأمن > الميكروفون، وشغّل هالمتصفح، وبعدين سكّره وافتحه',
+  'The microphone is blocked. Allow it for this page from the address bar, then press Talk.': 'المايك ممنوع. اسمح له من شريط العنوان، وبعدين اضغط «سولف».', ' If that isn’t enough, {0}.': ' إذا ما كفى، {0}.', ' You can still type.': ' وتقدر تكتب.',
+  'You can’t hear Chief: his voice isn’t working right now. His words are shown here instead.': 'ما تقدر تسمع چيف: صوته مو شغال الحين. كلامه مكتوب هني.', 'You can’t hear Chief: this browser couldn’t play his voice. Press Test sound below.': 'ما تقدر تسمع چيف: المتصفح ما قدر يشغل صوته. اضغط «جرّب الصوت» تحت.',
+  'Your browser is holding back the sound. Press here to hear Chief.': 'المتصفح موقف الصوت. اضغط هني عشان تسمع چيف.', 'You can’t hear Chief: his voice needs a short rest. His words are shown here instead.': 'ما تقدر تسمع چيف: صوته يبي راحة شوي. كلامه مكتوب هني.',
+  'You can’t hear Chief: the ElevenLabs credits have run out. His words are shown here instead.': 'ما تقدر تسمع چيف: رصيد ElevenLabs خلص. كلامه مكتوب هني.', 'You can’t hear Chief: ElevenLabs refused the key. His words are shown here instead.': 'ما تقدر تسمع چيف: ElevenLabs رفض المفتاح. كلامه مكتوب هني.', 'Sound is off. Press here to hear Chief.': 'الصوت مطفي. اضغط هني عشان تسمع چيف.',
+  'The limit has been reached for now. Try again later.': 'وصلنا الحد حالياً. جرّب بعدين.', 'That reply didn’t come through. Send it again.': 'الرد ما وصل. أرسلها مرة ثانية.',
+  'I need a breather. Give me a little while.': 'أبي أرتاح شوي. عطني دقايق.', 'Sorry, I lost my train of thought. Say that again?': 'السموحة، ضيعت السالفة. قولها مرة ثانية؟', 'I can’t think from here yet.': 'ما أقدر أفكر من هني للحين.', 'Chief can’t reach his server.': 'چيف مو قادر يوصل للسيرفر.',
+};
+export const LANGUAGES = {en: 'English', ar: 'العربية'};
+let page = null;
+try { page = JSON.parse(localStorage.getItem('chief.page')); } catch {}
+if (!LANGUAGES[page]) page = navigator.language.startsWith('ar') ? 'ar' : 'en';
+export const language = page;
+export const t = (text, ...parts) => (page === 'ar' && AR[text] || text).replace(/\{(\d)\}/g, (_, i) => parts[i]);
+
+// Everything written in index.html that has a data-t.
+document.documentElement.lang = page; document.documentElement.dir = page === 'ar' ? 'rtl' : 'ltr';
+for (const e of document.querySelectorAll('[data-t]')) {
+  if (e.dataset.t !== 'label') e.textContent = t(e.textContent);
+  for (const a of ['placeholder', 'aria-label']) if (e.hasAttribute(a)) e.setAttribute(a, t(e.getAttribute(a)));
+}

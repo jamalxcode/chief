@@ -46,6 +46,24 @@ try {
     HTMLMediaElement.prototype.play = function () { const p = play.call(this); p.then(() => { const long = this.duration > .2; this.addEventListener('ended', () => { if (long) aloud++; }, {once: true}); }, () => {}); return p; };
   });
   await p.addInitScript(() => { window.captions = []; addEventListener('DOMContentLoaded', () => new MutationObserver(() => captions.push(document.querySelector('#caption').textContent)).observe(document.querySelector('#caption'), {childList: true})); });
+  // The live listening line, which answers when a turn is settled.
+  await p.addInitScript(() => {
+    window.wire = {sent: 0, opened: 0, says: 'شلونك يا چيف؟', broken: false};
+    const Real = WebSocket;
+    window.WebSocket = class {
+      readyState = 0;
+      constructor(url) { if (!/^wss:\/\/api\.elevenlabs/.test(url)) return new Real(url); wire.opened++; wire.url = url; wire.now = this; setTimeout(() => { this.readyState = 1; this.tell({message_type: 'session_started'}); }, 80); }
+      tell(m) { this.onmessage?.({data: JSON.stringify(m)}); }
+      send(s) {
+        const m = JSON.parse(s);
+        if (m.message_type === 'update_keyterms') { wire.words = m.keyterms; return; }
+        if (wire.broken) return;
+        if (m.commit) setTimeout(() => this.tell({message_type: 'committed_transcript', text: wire.says}), 60);
+        else if (++wire.sent % 8 === 0) this.tell({message_type: 'partial_transcript', text: wire.says.slice(0, 6)});
+      }
+      close() { this.readyState = 3; this.onclose?.({}); }
+    };
+  });
   await p.goto(url, {waitUntil: 'domcontentloaded'});
   await p.waitForSelector('#gate:not([hidden])');
   await p.fill('#code', 'nope'); await p.press('#code', 'Enter');
@@ -56,7 +74,9 @@ try {
 
   // Azure only, with the browser listening. Entering the code opens the conversation, he hears,
   // thinks, speaks with moving lips, and listens again.
-  await state(p, 'listening');
+  // The first time, he speaks first.
+  await state(p, 'speaking'); assert.match(seen.claude[0].body.system[1].text, /Speak first/);
+  await state(p, 'listening'); seen.azure.length = 0; await p.evaluate(() => { aloud = 0; });
   assert.equal(await p.evaluate(() => mic.lang), 'ar-KW');
   await p.evaluate(() => { mic.say('I got the', false); mic.say('I got the job', true); });
   await state(p, 'speaking');
@@ -109,26 +129,50 @@ try {
   await p.click('#mic'); await state(p, 'listening');
   await p.waitForTimeout(2500);
   assert.equal(seen.heard.length, 0, 'silence is never sent');
-  await p.evaluate(() => talk(900)); await state(p, 'thinking'); await state(p, 'speaking');
+  assert.ok(await p.evaluate(() => wire.words.includes('ديوانية')));
+  await p.evaluate(() => { talk(900); }); await p.waitForFunction(() => document.querySelector('#caption').textContent.startsWith('شلونك'));
+  await state(p, 'speaking');
   assert.equal(seen.claude.at(-1).body.messages.at(-1).content, 'شلونك يا چيف؟');
-  assert.equal(seen.heard.length, 1); assert.equal(seen.heard[0].language, 'ar'); assert.equal(seen.heard[0].type, 'audio/wav');
-  assert.ok(seen.heard[0].bytes > 32000*1.5 && seen.heard[0].bytes < 32000*4, `sent ${seen.heard[0].bytes} bytes`);
+  // The words came while he listened, so no recording was sent, and one answer was asked for.
+  assert.equal(seen.heard.length, 0); assert.equal(replies(), start + 1); assert.equal(await p.evaluate(() => wire.opened), 1);
   // His own voice, faint in the microphone, doesn't stop him; yours does, and nothing needs pressing.
   await p.waitForTimeout(750); await p.evaluate(() => talk(400, .02));
   assert.equal(await p.evaluate(() => document.body.dataset.state), 'speaking');
   await p.evaluate(() => talk(700)); await state(p, 'listening');
-  await state(p, 'speaking'); assert.equal(seen.heard.length, 2);
+  await state(p, 'speaking'); assert.equal(replies(), start + 2);
   await state(p, 'listening');
+  // Breaking off in the middle makes him wait, and the two halves become one message.
+  await p.evaluate(async () => { wire.says = 'أبي أسافر بس'; await talk(700); await new Promise(r => setTimeout(r, 900)); window.waited = document.body.dataset.state; wire.says = 'محتار وين.'; await talk(700); });
+  assert.equal(await p.evaluate(() => waited), 'listening');
+  await state(p, 'speaking'); assert.equal(seen.claude.at(-1).body.messages.at(-1).content, 'أبي أسافر بس محتار وين.');
+  await state(p, 'listening');
+  // If the live line goes quiet, the recording is sent instead.
+  await p.evaluate(() => { wire.broken = true; talk(900); }); await state(p, 'speaking');
+  assert.equal(seen.heard.length, 1); assert.equal(seen.heard[0].language, 'ar'); assert.equal(seen.heard[0].type, 'audio/wav');
+  assert.ok(seen.heard[0].bytes > 32000*1.2 && seen.heard[0].bytes < 32000*4, `sent ${seen.heard[0].bytes} bytes`);
+  await p.evaluate(() => { wire.broken = false; }); await state(p, 'listening');
   // If the microphone hears his own words, he doesn't answer himself.
-  const before = replies(); seen.words = REPLY;
-  await p.evaluate(() => talk(700)); await state(p, 'thinking'); await state(p, 'listening');
-  assert.equal(replies(), before); delete seen.words;
+  const before = replies(); await p.evaluate(words => { wire.says = words; }, REPLY.replace(/\[[^\]]*\] /g, ''));
+  await p.evaluate(() => talk(700)); await p.waitForTimeout(1500); await state(p, 'listening');
+  assert.equal(replies(), before); await p.evaluate(() => { wire.says = 'شلونك يا چيف؟'; });
   // Mute lets go of the microphone.
   assert.equal(await p.textContent('#mic-label'), 'Mute'); assert.equal(await p.evaluate(() => micOn()), true);
   if (process.argv[2]) await p.screenshot({path: process.argv[2] + '/live.png'});
   await p.click('#mic'); await state(p, 'idle');
   assert.equal(await p.evaluate(() => micOn()), false);
-  assert.equal(replies(), start + 2);
+
+  // What he remembers shows up in the settings, goes along with the next message, and can be erased.
+  seen.reply = REPLY + ' [remember: عنده قطوة] [remember: اسمه ناصر]';
+  await p.fill('#message', 'hello'); await p.press('#message', 'Enter'); await state(p, 'speaking'); await state(p, 'idle');
+  delete seen.reply;
+  assert.deepEqual(await p.locator('#notes span').allTextContents(), ['عنده قطوة', 'اسمه ناصر']);
+  assert.ok(!(await said(p)).some(c => /remember|قطوة/.test(c)));
+  await p.click('#open-panel'); await p.fill('#my-fixes', 'حلو = حِلو'); await p.click('#notes button >> nth=0');
+  if (process.argv[2]) { await p.locator('#my-words').scrollIntoViewIfNeeded(); await p.screenshot({path: process.argv[2] + '/settings.png'}); }
+  await p.click('#close-panel');
+  await p.fill('#message', 'hello'); await p.press('#message', 'Enter'); await state(p, 'speaking'); await state(p, 'idle');
+  assert.match(seen.claude.at(-1).body.system[1].text, /1\. اسمه ناصر/); assert.doesNotMatch(seen.claude.at(-1).body.system[1].text, /قطوة/);
+  assert.ok(seen.eleven.some(e => e.body.text.includes('حِلو')));
 
   // Credits run out: it says so, and stays in sight while he listens again.
   await p.reload(); await p.waitForSelector('#languages button >> nth=1', {state: 'attached'});
@@ -147,6 +191,15 @@ try {
   const report = await p.textContent('#sound-report');
   assert.match(report, /Ding: played to the end\.\nChief: played to the end, [\d.]+ seconds, loud enough/); assert.equal(await p.evaluate(() => micOn()), false);
   if (process.argv[2]) await p.screenshot({path: process.argv[2] + '/report.png'});
+
+  // The same page in Arabic, on a phone.
+  await p.setViewportSize({width: 390, height: 844});
+  await p.click('#open-panel'); await p.click('#page-languages button:has-text("العربية")');
+  await p.waitForFunction(() => document.documentElement.dir === 'rtl' && document.querySelector('#mic-label').textContent === 'سولف');
+  await p.waitForSelector('#stage[data-ready]'); await p.waitForTimeout(1500);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  if (process.argv[2]) { await p.screenshot({path: process.argv[2] + '/arabic.png'}); await p.click('#open-panel'); await p.screenshot({path: process.argv[2] + '/arabic-panel.png'}); await p.click('#close-panel'); }
+  await p.evaluate(() => localStorage.removeItem('chief.page'));
 
   settings = {ACCESS_CODE: 'x'};
   await p.reload(); await p.fill('#message', 'hi'); await p.press('#message', 'Enter');

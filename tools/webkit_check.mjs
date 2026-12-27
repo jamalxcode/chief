@@ -61,7 +61,7 @@ try {
   let t = Date.now(); await click('#enter');
   await state('listening');
   console.log('microphone asked for:', JSON.stringify(await js('return window.want')));
-  assert.equal(soundSince(t), 0);
+  assert.ok(soundSince(t) > .8, 'he speaks first, aloud');
 
   // No press after the code: speak, and he must be heard.
   for (const turn of [1, 2]) {

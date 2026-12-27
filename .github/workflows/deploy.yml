@@ -109,7 +109,7 @@ jobs:
           curl -fsS -o /dev/null "$SITE/assets/face.json"
           echo "::notice::Chief is live at $SITE"
 
-      # One real reply and one spoken line, only when started by hand, since they cost a little.
+      # A few real replies, a search and one spoken line, about 10 cents, only when started by hand, since they cost a little.
       - name: Try him out
         if: steps.ready.outputs.go && github.event_name == 'workflow_dispatch'
         env:
@@ -123,6 +123,17 @@ jobs:
           answer=$(send chat '{"messages":[{"role":"user","content":"شلونك اليوم؟"}],"timeZone":"Asia/Kuwait"}')
           grep -q '^{"code"' <<< "$answer" && { echo "::error::No reply: $answer"; exit 1; }
           echo "::notice::Chief answered: $answer"
+          try() { # what, request
+            said=$(send chat "$2" -w ' (first word %{time_starttransfer}s, all %{time_total}s)')
+            grep -q '^{"code"' <<< "$said" && { echo "::error::$1 failed: $said"; exit 1; }
+            echo "::notice::$1: $said"
+          }
+          try "Speaks first" '{"messages":[],"greet":true,"timeZone":"Asia/Kuwait"}'
+          try "Remembers" '{"messages":[{"role":"user","content":"ترى أنا اسمي ناصر، وباچر عندي meeting مع البنك ومتوتر شوي"}],"timeZone":"Asia/Kuwait"}'
+          try "Uses his notes" '{"messages":[],"greet":true,"minutesAway":1500,"notes":["اسمه ناصر","عنده اجتماع مع البنك وكان متوتر"],"timeZone":"Asia/Kuwait"}'
+          try "Looks things up" '{"messages":[{"role":"user","content":"شلون الجو باچر؟"}],"timeZone":"Asia/Kuwait"}'
+          try "Character" '{"messages":[{"role":"user","content":"انت شنو تحب تاكل؟ وشرايك بالقادسية هالسنة؟"}],"timeZone":"Asia/Kuwait"}'
+          echo "::notice::Live listening: $(send pass '{}' | jq -c 'if .token then "ready" else . end')"
           echo "::notice::ElevenLabs may listen for him: $(curl -sS -m 30 -b "$jar" "$SITE/api/hear")"
           if [ "$(curl -fsS "$SITE/api/config" | jq '.voices | length')" != 0 ]; then
             send speak '{"text":"هلا والله، أنا چيف."}' -o "$RUNNER_TEMP/said" -D "$RUNNER_TEMP/head"

@@ -88,6 +88,11 @@ export class Face {
   express(name) { if (EXPRESSIONS[name]) this.name = name; }
   // nod, shake or wink
   gesture(kind, size = 1) { this.moves.push({kind, size, at: performance.now()}); }
+  // He leans on a word: a small dip of the head, and now and then the brows go up with it.
+  accent() {
+    this.moves.push({kind: 'beat', size: .6 + Math.random()*.6, side: Math.random() - .5, at: performance.now()});
+    if (Math.random() < .45) this.brows = 1;
+  }
   // Called while you speak, so he leans in and reacts to your voice.
   hearing(level) { this.heard = Math.max(this.heard, clamp(level, 0, 1)); }
   look(x, y) { this.point = {x: clamp(x, -1, 1), y: clamp(y, -1, 1), until: performance.now() + 2500}; }
@@ -167,7 +172,7 @@ export class Face {
   frame(t) {
     const dt = Math.min(.05, (t - this.last)/1000); this.last = t;
     const s = this.now, e = EXPRESSIONS[this.name], still = this.calm.matches ? .35 : 1, habit = HABITS[this.mode];
-    const talk = this.mode === 'speaking' ? this.mouth() : null;
+    const talk = this.mouth();
     const to = {shut: e.shut ?? 0, tilt: e.tilt ?? 0, nod: e.nod ?? 0, turn: e.turn ?? 0, gx: e.gx ?? 0, gy: e.gy ?? 0, lean: this.mode === 'listening' ? 1 + this.heard*.6 : 0, energy: 0};
     this.heard *= Math.exp(-dt*2.5);
     const up = {...e.up}, low = {...e.low};
@@ -186,6 +191,9 @@ export class Face {
       to.energy = talk.open*(.5 + force*.8);
       up.listen = (up.listen ?? 0) + s.energy*.22;
     }
+
+    this.brows = (this.brows ?? 0)*Math.exp(-dt*4.5);
+    if (this.brows > .02 && !['concern', 'serious'].includes(this.name)) up.surprised = (up.surprised ?? 0) + this.brows*.3;
 
     // Small eye movements, so he never stares. He looks at you while listening.
     if (t > this.gaze.next) {
@@ -221,9 +229,10 @@ export class Face {
     const b = t - this.blink0, blink = b < 80 ? Math.sin(b/80*Math.PI/2) : b < 115 ? 1 : b < 290 ? (1 + Math.cos((b - 115)/175*Math.PI))/2 : 0;
     let nod = 0, turn = 0, wink = 0;
     this.moves = this.moves.filter(m => {
-      const p = (t - m.at)/(m.kind === 'wink' ? 420 : 950); if (p > 1) return false;
+      const p = (t - m.at)/({wink: 420, beat: 460}[m.kind] ?? 950); if (p > 1) return false;
       const w = Math.sin(p*Math.PI);
       if (m.kind === 'nod') nod += w*Math.sin(p*Math.PI*3)*7*(m.size ?? 1);
+      if (m.kind === 'beat') { nod += w*w*4.5*m.size; turn += w*w*m.side*.5; }
       if (m.kind === 'shake') turn += w*Math.sin(p*Math.PI*5)*1.7;
       if (m.kind === 'wink') wink = w;
       return true;

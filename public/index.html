@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <title>Chief</title>
 <meta name="claude:search" content="Chief, also called Sherif, is a talking AI avatar. Speak or type to him and a lifelike man with dark curly hair and a short beard answers out loud with moving lips, facial expressions and captions. His portrait fills a soft grey stage above a charcoal bar with a talk button and message box. Also: AI companion, voice assistant with a face, digital human.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#24232a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chief">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Rethink+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="css/site.css">
 </head>
@@ -12,44 +18,59 @@
 <header>
   <h1>Chief</h1>
   <span id="sound-slot"></span>
-  <button id="sound" type="button" aria-pressed="true">Sound on</button>
-  <button id="open-panel" type="button" aria-expanded="false" aria-controls="panel">Conversation</button>
+  <button id="sound" data-t type="button" aria-pressed="true">Sound on</button>
+  <button id="open-panel" type="button" aria-expanded="false" aria-controls="panel" data-t>Menu</button>
   <claude-share></claude-share>
 </header>
 
 <main>
   <div id="stage"></div>
-  <section id="talk" aria-label="Talk to Chief">
+  <section id="talk" data-t="label" aria-label="Talk to Chief">
     <p id="heard" dir="auto"></p>
-    <p id="caption" dir="auto" aria-live="polite">Hi, I’m Chief. Press Talk and say something, or type below.</p>
+    <p id="caption" data-t dir="auto" aria-live="polite">Hi, I’m Chief. Press Talk and say something, or type below.</p>
     <button id="no-sound" type="button" hidden></button>
     <form id="form">
       <button id="mic" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg>
         <span id="mic-label">Talk</span>
       </button>
-      <input id="message" type="text" autocomplete="off" enterkeyhint="send" maxlength="1500" dir="auto" placeholder="Type to Chief" aria-label="Message to Chief">
-      <button id="send" type="submit">Send</button>
+      <input id="message" data-t="label" type="text" autocomplete="off" enterkeyhint="send" maxlength="1500" dir="auto" placeholder="Type to Chief" aria-label="Message to Chief">
+      <button id="send" data-t type="submit">Send</button>
     </form>
     <form id="gate" hidden>
-      <input id="code" type="password" autocomplete="current-password" aria-label="Access code" placeholder="Access code">
-      <button id="enter" type="submit">Enter</button>
+      <input id="code" data-t="label" type="password" autocomplete="current-password" aria-label="Access code" placeholder="Access code">
+      <button id="enter" data-t type="submit">Enter</button>
     </form>
-    <div class="row"><p id="status" role="status"></p><button id="test-sound" type="button" hidden>Test sound</button></div>
+    <div class="row"><p id="status" role="status"></p><button id="test-sound" data-t type="button" hidden>Test sound</button></div>
     <p id="sound-report" hidden></p>
   </section>
 </main>
 
 <aside id="panel" hidden aria-label="Conversation and settings">
-  <div class="row"><h2>Conversation</h2><button id="close-panel" type="button">Close</button></div>
+  <div class="row"><h2 data-t>Conversation</h2><button id="close-panel" data-t type="button">Close</button></div>
   <ol id="log"></ol>
-  <p id="log-empty">Nothing said yet.</p>
-  <button id="clear" type="button">Clear conversation</button>
-  <h2 id="language-title" hidden>I speak to him in</h2>
+  <p id="log-empty" data-t>Nothing said yet.</p>
+  <button id="clear" data-t type="button">Clear conversation</button>
+  <h2 data-t>What he remembers about you</h2>
+  <p class="hint" data-t>Kept in this browser only, and sent to Claude when you talk.</p>
+  <ul id="notes"></ul>
+  <p id="notes-empty" data-t>Nothing yet. He picks things up as you talk.</p>
+  <button id="forget-all" class="plain" data-t type="button">Forget everything</button>
+  <h2 id="language-title" data-t hidden>I speak to him in</h2>
   <div id="languages" class="chips" role="group" aria-label="Language you speak"></div>
-  <h2 id="voice-title" hidden>Voice</h2>
+  <h2 id="voice-title" data-t hidden>Voice</h2>
   <div id="voices" class="chips" role="group" aria-label="Voice"></div>
-  <h2>Expressions</h2>
+  <label for="my-words"><b data-t>Names and words you use</b><span class="hint" data-t>One per line, so he hears them right: family, friends, places.</span></label>
+  <textarea id="my-words" rows="4" dir="auto"></textarea>
+  <label for="my-fixes"><b data-t>Words he says wrong</b><span class="hint" data-t>One per line: the word = how to say it.</span></label>
+  <textarea id="my-fixes" rows="3" dir="auto"></textarea>
+  <p class="hint" data-t>Saved in this browser only.</p>
+  <h2 data-t>Page language</h2>
+  <div id="page-languages" class="chips" role="group" data-t="label" aria-label="Page language"></div>
+  <h2 id="install-title" data-t>Put Chief on your phone or computer</h2>
+  <p id="install-how" class="hint" data-t>On iPhone, press Share, then Add to Home Screen. On other phones, use the browser’s menu.</p>
+  <button id="install" class="plain" data-t type="button" hidden>Install</button>
+  <h2 data-t>Expressions</h2>
   <div id="moods" class="chips" role="group" aria-label="Try an expression"></div>
 </aside>
 <script type="module" src="js/app.js"></script>
