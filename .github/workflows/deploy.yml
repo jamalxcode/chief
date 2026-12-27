@@ -33,10 +33,11 @@ jobs:
           [ -n "$CODE" ] || echo "::notice::ACCESS_CODE is not saved yet, so Chief will stay closed."
           [ -n "$CLAUDE" ] || echo "::notice::ANTHROPIC_API_KEY is not saved yet, so Chief can't think."
           [ -n "$ELEVEN" ] || echo "::notice::ELEVENLABS_API_KEY is not saved yet."
+          [ -z "$TOKEN" ] || echo "token=yes" >> "$GITHUB_OUTPUT"
           if [ -n "$missing" ]; then echo "::notice::Not going live yet. Still needed:$missing"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
 
       - name: Find the web address, and make sure nothing else is using it
-        if: steps.ready.outputs.go
+        if: steps.ready.outputs.token
         env:
           TOKEN: ${{ secrets.CHIEF_CLOUDFLARE_TOKEN }}
           NAME: ${{ github.repository_owner }}
@@ -58,6 +59,7 @@ jobs:
             && ! curl -sS -m 10 "$site/api/config" | jq -e '.chief == true' > /dev/null; then
             echo "::error::This Cloudflare account already has a different Worker named chief. Nothing was changed."; exit 1
           fi
+          echo "::notice::Cloudflare is connected."
 
       - name: Put the site live
         if: steps.ready.outputs.go
