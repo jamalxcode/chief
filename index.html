@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chief</title>
+<meta name="claude:search" content="Chief, also called Sherif, is a talking AI avatar. Speak or type to him and an illustrated man answers out loud with moving lips, facial expressions and captions. A portrait fills a warm coral stage, with a talk button and message box underneath. Also: AI companion, voice assistant with a face, digital human.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Rethink+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body data-state="idle">
+<header>
+  <h1>Chief</h1>
+  <span id="sound-slot"></span>
+  <button id="sound" type="button" aria-pressed="true">Sound on</button>
+  <button id="open-panel" type="button" aria-expanded="false" aria-controls="panel">Conversation</button>
+  <claude-share></claude-share>
+</header>
+
+<main>
+  <div id="stage"></div>
+  <section id="talk" aria-label="Talk to Chief">
+    <p id="heard" dir="auto"></p>
+    <p id="caption" dir="auto" aria-live="polite">Hi, I’m Chief. Press Talk and say something, or type below.</p>
+    <form id="form">
+      <button id="mic" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg>
+        <span id="mic-label">Talk</span>
+      </button>
+      <input id="message" type="text" autocomplete="off" enterkeyhint="send" maxlength="1500" dir="auto" placeholder="Type to Chief" aria-label="Message to Chief">
+      <button id="send" type="submit">Send</button>
+    </form>
+    <p id="status" role="status"></p>
+  </section>
+</main>
+
+<aside id="panel" hidden aria-label="Conversation and settings">
+  <div class="row"><h2>Conversation</h2><button id="close-panel" type="button">Close</button></div>
+  <ol id="log"></ol>
+  <p id="log-empty">Nothing said yet.</p>
+  <button id="clear" type="button">Clear conversation</button>
+  <h2>Voice</h2>
+  <div id="voices" class="chips" role="group" aria-label="Voice"></div>
+  <h2>Expressions</h2>
+  <div id="moods" class="chips" role="group" aria-label="Try an expression"></div>
+</aside>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
