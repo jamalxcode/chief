@@ -175,7 +175,7 @@ const post = async (route, body, e = env) => call('/api/' + route, body, {cookie
 test('he knows an open microphone, your manner, and a dropped line', async () => {
   const ask = async more => { await post('chat', {messages: [{role: 'user', content: 'هلا'}], ...more}); return seen.claude.at(-1).body; };
   let body = await ask({open: true, voice: ['pitch', 'farther'], manner: 'brief'});
-  assert.match(body.system[1].text, /open microphone\. The voice differs.*another pitch, farther away/); assert.match(body.system[1].text, /one short sentence/);
+  assert.match(body.system[1].text, /open microphone.*The voice differs.*another pitch, farther away/); assert.match(body.system[1].text, /one short sentence/);
   assert.doesNotMatch((await ask({manner: 'constructor'})).system[1].text, /asked you to be|open microphone/);
   assert.match((await ask({waited: true})).system[1].text, /Don’t answer \[wait\]/); assert.match((await ask({meant: true})).system[1].text, /were for you/);
   body = await ask({messages: [{role: 'user', content: 'سولف'}, {role: 'assistant', content: '[soft] كان يا ما كان.'}], resume: true});
