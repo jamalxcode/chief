@@ -16,7 +16,7 @@ export const EXPRESSIONS = {
   curious:   {up:{listen:.8}, low:{listen:.4, soft:.4}, tilt:3},
   surprised: {up:{shock:1}, low:{shock:.8, surprised:.2}, nod:-5},
   concern:   {up:{worried:1}, low:{worried:1}, tilt:-2.5, nod:2},
-  thinking:  {up:{ponder:.7, shock:.35}, low:{ponder:1}, tilt:2.5, turn:1.2, gx:1.45, gy:-1.45},
+  thinking:  {up:{listen:.9}, low:{ponder:1}, tilt:1, turn:1.2, gx:.8, gy:-.8},
   skeptical: {up:{question:1}, low:{question:1}, tilt:3, turn:.3},
   serious:   {up:{serious:1}, low:{serious:1}},
 };
@@ -35,6 +35,7 @@ const TRACE = {laugh: 'smile', amused: 'smile', smile: 'smile', concern: 'worrie
 const WARM = ['laugh', 'amused', 'smile'], GRAVE = ['concern', 'serious'];
 // Things a face does for a moment without meaning to: part, photo, how much, how long in ms.
 const FLICKERS = [['low', 'mm', .4, 420], ['low', 'smile', .32, 1100], ['up', 'surprised', .22, 320], ['up', 'focused', .4, 520], ['low', 'question', .3, 700]];
+const EVEN = .8, WIDE = 1.1;      // how alike his two eyes open, and how wide at most
 const LASTS = {wink: 420, beat: 460, swallow: 700, lips: 1100, settle: 1200};      // ms
 const FIRST = ['neutral', 'soft', 'listen', 'closed'];   // enough to show him while the rest arrive
 const SLOTS = 6;       // photos blended at once, besides the neutral one and the closed eyes
@@ -72,7 +73,7 @@ export const ROOMS = {
 };
 const LIT = 'uniform vec3 lightL,lightR; varying float across;', AT = 'across=clamp(pos.x/512.,0.,1.);';
 
-// zone: how much is lower face, inside the face, and left and right eyelid.
+// zone: how much is lower face, inside the face, eyelid, and below the eye.
 const SKIN_VS = `attribute vec2 pos,t0,t1,t2,t3,t4,t5,t6,t7; attribute vec4 tv,tx,ty; attribute vec4 zone; uniform vec4 view; varying vec4 vt,vx,vy;
 varying vec4 v01,v23,v45,v67; varying vec4 vz;
 void main(){v01=vec4(t0,t1);v23=vec4(t2,t3);v45=vec4(t4,t5);v67=vec4(t6,t7);vz=zone;vt=tv;vx=tx;vy=ty;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
@@ -85,7 +86,7 @@ void main(){float across=clamp(gl_FragCoord.x*wide.x+wide.y,0.,1.); float w[6]; 
   float k=1./max(1.,sum);
   vec3 c=texture2D(s0,v01.xy).rgb*max(0.,1.-sum)+(texture2D(s2,v23.xy).rgb*w[0]+texture2D(s3,v23.zw).rgb*w[1]+texture2D(s4,v45.xy).rgb*w[2]+texture2D(s5,v45.zw).rgb*w[3]+texture2D(s6,v67.xy).rgb*w[4]+texture2D(s7,v67.zw).rgb*w[5])*k;
   // The upper lid slides down as its photo fades in; the lashes below appear only once it lands.
-  float lid=clamp(dot(max(vz.zw,0.),smoothstep(0.,.6,shut))+dot(max(-vz.zw,0.),smoothstep(.86,1.,shut)),0.,1.);
+  float closing=v01.x<.5?shut.x:shut.y, lid=vz.z*mix(smoothstep(0.,.6,closing),smoothstep(.86,1.,closing),vz.w);
   c=mix(c,texture2D(s1,v01.zw).rgb,lid);
   if(room>.5||side>.001){
     // In a room, take away the grey behind him. His hair and shirt are dark and his skin has colour,
@@ -230,7 +231,7 @@ export class Face {
     this.delta = Object.fromEntries(Object.entries(m.deltas).map(([k, v]) => [k, flat(v)]));
     // How much of each point is shoulder and chest: nothing on the head, nothing at the photo's sides.
     this.torso = Float32Array.from(m.base, ([x, y], i) => { const d = clamp((y - 315)/70, 0, 1); return (1 - m.head[i]*.75)*d*d*(3 - 2*d)*Math.sqrt(Math.max(0, Math.sin(clamp(x/m.size, 0, 1)*Math.PI))); });
-    this.zone = Float32Array.from(m.base.flatMap((_, i) => [m.lower[i], m.inner[i], ...m.lids[i]]));
+    this.zone = Float32Array.from(m.base.flatMap((_, i) => [m.lower[i], m.inner[i], Math.max(...m.lids[i].map(Math.abs)), +(Math.min(...m.lids[i]) < 0)]));
 
     const how = {alpha:false, antialias:true}, two = this.canvas.getContext('webgl2', how);
     const gl = this.gl = two ?? this.canvas.getContext('webgl', how);
@@ -462,6 +463,16 @@ export class Face {
       }
     }
 
+    // Few faces open both eyes alike, and blended photos make it worse, so bring them most of the way to the same
+    // height. Nor may they open much past the photo his eyeballs come from, or the irises stretch.
+    const LIDS = ['blinkL', 'blinkR'], mean = (eye, f) => [2, 3, 4, 5, 6].reduce((a, k) => a + f(eye.up[k], eye.low[k]), 0)/5;
+    const open = m.eyes.map(eye => mean(eye, (u, l) => pos[l*2+1] - pos[u*2+1])), middle = (open[0] + open[1])/2;
+    m.eyes.forEach((eye, k) => {
+      const d = delta[LIDS[k]], most = mean(eye, (u, l) => m.eyeShape[l][1] - m.eyeShape[u][1])*WIDE;
+      const lower = (open[k] - Math.min(most, open[k] + (middle - open[k])*EVEN))/mean(eye, u => d[u*2+1]);
+      for (let i = 0; i < 468; i++) pos[i*2+1] += d[i*2+1]*lower;
+    });
+
     // Lids travel from wherever the expression left them down to the lower lid.
     [[shutL, 'blinkL', m.eyes[0]], [shutR, 'blinkR', m.eyes[1]]].forEach(([shut, key, eye]) => {
       if (shut < .001) return;
@@ -519,13 +530,15 @@ export class Face {
     // Eyes: a steady eyeball that the lids slide over.
     const [r0, r1] = m.eyeUv, toUv = (x, y) => [r0[0]*x + r0[1]*y + r0[2], r1[0]*x + r1[1]*y + r1[2]], E = m.eyeBox;
     m.eyes.forEach((eye, side) => {
-      const dim = 1 - .45*(side ? shutR : shutL);   // the lid's shadow
+      const dim = 1 - .65*(side ? shutR : shutL);   // the lid's shadow
       const down = 1 - clamp((side ? shutR : shutL)*1.8, 0, 1);      // eyes come back to the middle under a closing lid, or only white shows
+      // Opened wider than in the photo they come from, they grow sideways too, so the iris stays round.
+      const tall = [3, 4, 5].reduce((a, k) => { const u = eye.up[k], l = eye.low[k]; return a + (pos[l*2+1] - pos[u*2+1])/(m.eyeShape[l][1] - m.eyeShape[u][1] - .9); }, 0)/3, wider = Math.sqrt(Math.max(1, tall));
       const rows = [];
       eye.up.forEach((u, k) => {
         const l = eye.low[k], top = m.eyeShape[u][1] + .6, bottom = m.eyeShape[l][1] - .3;
         const edge = k === 0 || k === eye.up.length - 1;
-        const at = i => { const x = pos[i*2] + (m.eyeShape[i][0] - pos[i*2])*(edge ? 1 : .5), y = pos[i*2+1]; return toUv(x, edge ? m.eyeShape[i][1] : clamp(y, Math.min(top, bottom), bottom)); };
+        const at = i => { const x0 = pos[i*2] + (m.eyeShape[i][0] - pos[i*2])*(edge ? 1 : .5), x = edge ? x0 : eye.iris[0] + (x0 - eye.iris[0])/wider, y = pos[i*2+1]; return toUv(x, edge ? m.eyeShape[i][1] : clamp(y, Math.min(top, bottom), bottom)); };
         const U = at(u), L = at(l);
         rows.push([posed[u*2], posed[u*2+1], ...U, .84*dim], [posed[l*2], posed[l*2+1], ...L, dim]);
       });
