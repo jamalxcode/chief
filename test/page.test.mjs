@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 
 const root = new URL('../public/', import.meta.url), shots = process.argv[2];
-const types = {html:'text/html', css:'text/css', js:'text/javascript', json:'application/json', jpg:'image/jpeg'};
+const types = {html:'text/html', css:'text/css', js:'text/javascript', json:'application/json', jpg:'image/jpeg', webp:'image/webp'};
 const server = createServer(async (q, r) => {
   const path = q.url === '/' ? 'index.html' : q.url.slice(1);
   try { const body = await readFile(new URL(path, root)); r.setHeader('content-type', types[path.split('.').pop()] ?? 'text/plain'); r.end(body); }

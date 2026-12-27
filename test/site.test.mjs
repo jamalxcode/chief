@@ -7,7 +7,7 @@ import {env, withEleven, install, REPLY} from './fakes.mjs';
 const seen = install();
 const {default: chief} = await import('../server/index.js');
 
-const types = {html:'text/html', css:'text/css', js:'text/javascript', json:'application/json', jpg:'image/jpeg'};
+const types = {html:'text/html', css:'text/css', js:'text/javascript', json:'application/json', jpg:'image/jpeg', webp:'image/webp'};
 let settings = env;
 const http = createServer(async (q, r) => {
   if (q.url.startsWith('/api/')) {

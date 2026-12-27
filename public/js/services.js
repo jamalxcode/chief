@@ -87,14 +87,14 @@ class Speaker {
     return {buffer, starts, ...edges(buffer)};
   }
 
-  play({buffer, starts, from, to}, id) {
+  play({buffer, starts, from, to, force}, id) {
     return new Promise((done, failed) => {
       const source = this.context.createBufferSource();
       source.buffer = buffer; source.connect(this.context.destination);
       this.now = {source, failed};
       source.onended = () => { this.now = null; done({playedMs: buffer.duration*1000}); };
       source.start();
-      this.lines({id, sound: {starts, from, to}});
+      this.lines({id, sound: {starts, from, to, force}});
       // Bluetooth and some phones play late; hold the lips back to match.
       this.places({id, ms: -(this.context.outputLatency || 0)*1000});
     });
@@ -113,7 +113,12 @@ function edges(buffer) {
   let a = 0, b = s.length - 1;
   while (a < b && Math.abs(s[a]) < loud) a++;
   while (b > a && Math.abs(s[b]) < loud) b--;
-  return a === b ? {from: 0, to: buffer.duration*1000} : {from: a/buffer.sampleRate*1000, to: b/buffer.sampleRate*1000};
+  // How loud each 40 ms is, from 0 to 1, where 1 is as loud as this line gets.
+  const step = Math.round(buffer.sampleRate*.04), force = [];
+  for (let i = 0; i < s.length; i += step) { let sum = 0; for (let j = i; j < i + step && j < s.length; j += 4) sum += s[j]*s[j]; force.push(Math.sqrt(sum*4/step)); }
+  const top = [...force].sort((x, y) => y - x)[Math.floor(force.length*.05)] || 1;
+  const sound = {force: force.map(f => Math.min(1, f/top))};
+  return a === b ? {...sound, from: 0, to: buffer.duration*1000} : {...sound, from: a/buffer.sampleRate*1000, to: b/buffer.sampleRate*1000};
 }
 
 // Keeps the microphone open through a whole conversation. It works out on this device when you

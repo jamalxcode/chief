@@ -39,7 +39,7 @@ export class Voice {
     this.tts = tts;
     tts.onLine(({id, sound}) => {
       const beat = this.turn?.beats.find(b => b.id === id);
-      if (beat && sound) beat.track = retime(beat.track, sound);
+      if (beat && sound) { beat.track = retime(beat.track, sound); beat.force = sound.force; }
       this.begin(beat);
     });
     tts.onPosition(({ms, id}) => { if (this.current && id === this.current.id) this.pos = {ms, at: performance.now()}; });
@@ -134,6 +134,8 @@ export class Voice {
     if (!b) return null;
     const ms = this.pos.ms + performance.now() - this.pos.at;
     // Lips lead the sound slightly, as they do in people.
-    return shapeAt(b.track, (ms + 45) / (b.track.ms ? 1 : b.silent ? SILENT_MS : this.msPerUnit));
+    const shape = shapeAt(b.track, (ms + 45) / (b.track.ms ? 1 : b.silent ? SILENT_MS : this.msPerUnit));
+    // The real sound says how much force each moment has, 0 to 1. Without it, he speaks evenly.
+    return b.force ? {...shape, force: b.force[Math.floor((ms + 45)/40)] ?? 0} : shape;
   }
 }

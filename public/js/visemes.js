@@ -1,27 +1,42 @@
 // Turns text into a timed list of mouth shapes. The voice service gives no audio to
 // the page, only how far through a line it is, so lips are driven from the spelling.
 // Times are in units; the speaker learns how many milliseconds a unit lasts.
+// photos: how much of each mouth photo to show. open: how much effort his face shows.
 const SHAPE = {
-  shut:  {open:0,   wide:0,   round:0},
-  bite:  {open:.1,  wide:.2,  round:0},
-  slim:  {open:.22, wide:.25, round:0},
-  wide:  {open:.42, wide:.8,  round:0},
-  mid:   {open:.55, wide:.3,  round:0},
-  big:   {open:.95, wide:.1,  round:0},
-  o:     {open:.65, wide:0,   round:.65},
-  oo:    {open:.32, wide:0,   round:1},
-  rest:  {open:0,   wide:0,   round:0},
+  rest: {open:0,   photos:{}},
+  mbp:  {open:.05, photos:{mbp:1}},
+  fv:   {open:.1,  photos:{fv:.9}},
+  th:   {open:.2,  photos:{th:.75}},
+  sz:   {open:.15, photos:{sz:.75}},
+  sh:   {open:.2,  photos:{sh:.9}},
+  l:    {open:.3,  photos:{l:.7}},
+  tdn:  {open:.2,  photos:{tdn:.75}},
+  r:    {open:.25, photos:{r:.85}},
+  kg:   {open:.3,  photos:{kg:.75}},
+  gut:  {open:.5,  photos:{gut:.9}},       // خ غ ح ع
+  h:    {open:.35, photos:{eh:.6}},
+  eh:   {open:.45, photos:{eh:.95}},
+  ee:   {open:.35, photos:{ee:.95}},
+  ah:   {open:.95, photos:{ah:.78}},
+  aa:   {open:.7,  photos:{ah:.5, gut:.25}},
+  oh:   {open:.65, photos:{oh:.9}},
+  oo:   {open:.35, photos:{oo:.95}},
+  w:    {open:.25, photos:{w:.95}},
 };
 const RULES = [
-  [/^(oo|ou|ew|wh)/, 'oo', 1.7], [/^(ee|ea|ie|ey)/, 'wide', 1.8], [/^(ai|ay|ei)/, 'wide', 1.9],
-  [/^(ow|oa|au|aw)/, 'o', 1.9], [/^(th|sh|ch|ck|ng|ph|gh)/, 'slim', 1.1],
-  [/^e(?=[\s.,!?;:]|$)/, 'slim', .3],
-  [/^[mbp]/, 'shut', 1], [/^[fv]/, 'bite', 1], [/^a/, 'big', 1.5], [/^o/, 'o', 1.5], [/^[uwq]/, 'oo', 1.3],
-  [/^e/, 'mid', 1.2], [/^[iy]/, 'wide', 1.2], [/^[rlntdszkgcjxh]/, 'slim', .9],
-  [/^\d/, 'mid', 4],
-  [/^[بم]/, 'shut', 1.4], [/^ف/, 'bite', 1.4], [/^[اآأىعحهة]/, 'big', 1.9], [/^و/, 'oo', 1.9], [/^[يإئ]/, 'wide', 1.9], [/^\p{Script=Arabic}/u, 'slim', 1.6],
+  [/^(oo|ou|ew)/, 'oo', 1.7], [/^(ee|ea|ie|ey)/, 'ee', 1.8], [/^(ai|ay|ei)/, 'eh', 1.9], [/^wh/, 'w', 1.2],
+  [/^(ow|oa|au|aw)/, 'oh', 1.9], [/^(sh|ch)/, 'sh', 1.2], [/^th/, 'th', 1.1], [/^ph/, 'fv', 1], [/^(ck|ng|gh)/, 'kg', 1],
+  [/^e(?=[\s.,!?;:]|$)/, 'eh', .3],
+  [/^[mbp]/, 'mbp', 1], [/^[fv]/, 'fv', 1], [/^a/, 'ah', 1.5], [/^o/, 'oh', 1.5], [/^w/, 'w', 1.1], [/^[uq]/, 'oo', 1.3],
+  [/^e/, 'eh', 1.2], [/^[iy]/, 'ee', 1.2], [/^r/, 'r', .9], [/^l/, 'l', .9], [/^[ntd]/, 'tdn', .9], [/^[szx]/, 'sz', .9],
+  [/^[kgc]/, 'kg', .9], [/^j/, 'sh', 1], [/^h/, 'h', .8],
+  [/^\d/, 'eh', 4],
+  [/^[بمپ]/, 'mbp', 1.4], [/^[فڤ]/, 'fv', 1.4], [/^[اآأى]/, 'aa', 1.9], [/^[خغحع]/, 'gut', 1.7], [/^[هةء]/, 'h', 1.3],
+  [/^و/, 'oo', 1.9], [/^[يإئ]/, 'ee', 1.9], [/^[ثذظ]/, 'th', 1.5], [/^[سصز]/, 'sz', 1.6], [/^[شجچ]/, 'sh', 1.6],
+  [/^ل/, 'l', 1.4], [/^ر/, 'r', 1.4], [/^[تدطضن]/, 'tdn', 1.5], [/^[كقگ]/, 'kg', 1.5], [/^[\u064B-\u0652\u0640]/, null, .2],
+  [/^\p{Script=Arabic}/u, 'eh', 1.4],
   [/^[.!?؟…]+/, 'rest', 4], [/^[,;:،؛–—]/, 'rest', 2.6], [/^\s+/, null, .3],
-  [/^\p{L}/u, 'mid', 1.3],
+  [/^\p{L}/u, 'eh', 1.3],
 ];
 
 export function visemes(text) {

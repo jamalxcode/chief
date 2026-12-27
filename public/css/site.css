@@ -1,5 +1,5 @@
 :root{color-scheme:dark;
-  --bg:#c3c3c4;--ink:#17161b;--panel:#24232a;--on-panel:#f4f1ec;
+  --bg:#cbcbcc;--ink:#17161b;--panel:#24232a;--on-panel:#f4f1ec;
   --solid:#f4f1ec;--on-solid:#17161b;--line:#f4f1ec40}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}

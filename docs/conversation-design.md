@@ -25,13 +25,18 @@ Each sentence arrives with a tag, such as `[soft nod] Good for you.` The tag set
 | Mood | When |
 |---|---|
 | neutral, soft | Everyday talk, reassurance |
-| smile, laugh | Good news; laugh only when earned |
+| smile, amused, laugh | Good news and jokes; laugh only when earned |
+| serious | Weighty topics, plain advice |
 | curious, skeptical | Questions, friendly doubt |
 | surprised | Real surprises |
 | concern | Someone is upset. Never smile here. |
 | thinking | Working something out |
 
 Gestures: `nod`, `shake`, `wink`.
+
+## His mouth
+
+Each sound has its own photo: 16 mouth shapes, including a throaty one for خ غ ح ع, and five stronger ones that come in when his voice gets louder. The voice service says when each letter is spoken, so the shapes follow the real sound.
 
 ## Language
 
@@ -40,6 +45,5 @@ He listens for Kuwaiti unless you choose English in the panel, and answers in th
 ## Ideas for later
 
 - **Real mouth positions from Azure.** Its live connection may report them, which would beat the spelling estimate for Fahed.
-- **More photos of Chief**, such as closed eyes, a rounded "oo" mouth and slight side views, for richer movement.
 - **Small sounds while listening**, such as "mm" and "إي".
 - **Memory between visits**, such as your name and what you were working on.

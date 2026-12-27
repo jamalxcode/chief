@@ -6,7 +6,7 @@ Chief (he also answers to Sherif) is an AI character with a face and a voice. Yo
 
 | Path | What it does |
 |---|---|
-| `public/js/face.js` | The face. Bends and blends the six photos of Chief's expression sheet in WebGL: nine moods, blinking, eye movement, head turns, nods and lip shapes. |
+| `public/js/face.js` | The face. Bends and blends 34 photos of Chief in WebGL: eleven moods, 21 mouth shapes, blinking, eye movement, head turns and nods. |
 | `public/js/visemes.js` | Turns text (English or Arabic) into mouth shapes, and fits them to real sound when there is some. |
 | `public/js/voice.js` | Speaks a reply sentence by sentence and keeps the lips in step. |
 | `public/js/persona.js` | Who Chief is and how he talks. |
@@ -14,7 +14,7 @@ Chief (he also answers to Sherif) is an AI character with a face and a voice. Yo
 | `public/js/services.js` | Finds what he thinks, speaks and hears with: claude.ai's services, or our own server. |
 | `public/js/app.js` | The conversation: listening, thinking, speaking, interrupting. |
 | `server/index.js` | The server for his own site, a Cloudflare Worker. Holds the keys, checks the access code, calls Claude, ElevenLabs and Azure. |
-| `tools/build_face.py` | Turns the expression sheet into `public/assets/` (six photos and a face mesh). |
+| `tools/build_face.py` | Turns the photos in `originals/` into `public/assets/` (smaller photos and a face mesh). |
 
 The same page runs in two places:
 
@@ -44,11 +44,11 @@ After changing a secret, run **Put Chief live** again from the **Actions** tab. 
 
 ## Change his face
 
-`public/assets/` is made from an AI-generated expression sheet: neutral, big smile, speaking, raised brows, worried, soft smile. To rebuild it from a new sheet:
+`public/assets/` is made from the AI-generated photos in `originals/`, which are kept untouched. To change a photo, replace its file there and rebuild:
 
 ```
 pip install mediapipe==0.10.21 scipy pillow      # Python 3.12 or older
-python tools/build_face.py "Expression Sheet.png" public/assets
+python tools/build_face.py originals public/assets
 ```
 
 ## Run and test
@@ -64,4 +64,4 @@ npm test                           # stand-ins for every outside service
 - With Azure and the Claude voices, lip shapes are estimated from spelling, fitted to the length of the sound. ElevenLabs reports when each letter is said, so its lips are closer.
 - Talking needs a press for each turn.
 - On his own site, voice input uses the browser's speech recognition (Chrome, Edge, Safari), which must be told whether you speak Arabic or English. Typing works everywhere.
-- The face looks straight ahead. The photos are all front-on, so head turns stay small.
+- The face looks straight ahead. He turns about half as far as his turned photos do; further than that, an ear would have to hide.

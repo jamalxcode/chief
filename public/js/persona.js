@@ -1,5 +1,5 @@
 // Who Chief is. Shared by the page (on claude.ai) and the server (on his own site).
-export const MOODS = ['neutral', 'soft', 'smile', 'laugh', 'curious', 'surprised', 'concern', 'thinking', 'skeptical'];
+export const MOODS = ['neutral', 'soft', 'smile', 'amused', 'laugh', 'curious', 'surprised', 'concern', 'thinking', 'skeptical', 'serious'];
 export const GESTURES = ['nod', 'shake', 'wink'];
 
 export function persona(timeZone) {
