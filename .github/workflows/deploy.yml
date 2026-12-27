@@ -19,6 +19,16 @@ jobs:
       - run: npm ci
       - run: node --test test/server.test.mjs
 
+      # Watches his face through a whole scripted conversation. If it folds, jumps or loses its shape
+      # anywhere, he doesn't go live.
+      - name: Watch his face
+        run: |
+          npx playwright install --with-deps chromium
+          node tools/face_check.mjs "$RUNNER_TEMP/face"
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with: {name: face, path: "${{ runner.temp }}/face", if-no-files-found: ignore}
+
       - name: Check what is ready
         id: ready
         env:
@@ -138,6 +148,14 @@ jobs:
           try "Georgian" '{"messages":[{"role":"user","content":"გამარჯობა! როგორ ხარ დღეს?"}],"timeZone":"Asia/Kuwait","hears":"ka-GE"}'
           try "Breaks a silence" '{"messages":[{"role":"user","content":"هلا چيف"},{"role":"assistant","content":"[smile] هلا والله!"}],"nudge":true,"timeZone":"Asia/Kuwait"}'
           try "Hears a tired voice" '{"messages":[{"role":"user","content":"لا عادي، ما فيني شي"}],"tone":["quieter","slower","flatter"],"timeZone":"Asia/Kuwait"}'
+          try "Waits for the rest" '{"messages":[{"role":"user","content":"هلا چيف"},{"role":"assistant","content":"[smile] هلا والله!"},{"role":"user","content":"أمس كنت بالدوام ودخل علي المدير وقال لي إن"}],"open":true,"timeZone":"Asia/Kuwait"}'
+          try "Lets the TV pass" '{"messages":[{"role":"user","content":"شلونك؟"},{"role":"assistant","content":"[smile] زين الحمد لله، إنت شخبارك؟"},{"role":"user","content":"أهلاً بكم مشاهدينا الكرام في نشرة أخبار التاسعة، ونبدأ بأهم العناوين"}],"open":true,"voice":["sound","farther"],"timeZone":"Asia/Kuwait"}'
+          try "Still answers a guest" '{"messages":[{"role":"user","content":"شلونك؟"},{"role":"assistant","content":"[smile] زين الحمد لله، إنت شخبارك؟"},{"role":"user","content":"أنا أخته، صج إنك تعرف غطاوي؟"}],"open":true,"voice":["pitch"],"timeZone":"Asia/Kuwait"}'
+          try "Answers a short line" '{"messages":[{"role":"user","content":"شلونك؟"},{"role":"assistant","content":"[smile] زين الحمد لله، إنت شخبارك؟"},{"role":"user","content":"تمام بس تعبان شوي"}],"open":true,"timeZone":"Asia/Kuwait"}'
+          try "Takes a mood" '{"messages":[{"role":"user","content":"من اليوم ورايح اختصر معاي، ما أحب الكلام الوايد"}],"timeZone":"Asia/Kuwait"}'
+          try "Brief" '{"messages":[{"role":"user","content":"شرايك أشتري سيارة جديدة ولا أصلح القديمة؟"}],"manner":"brief","timeZone":"Asia/Kuwait"}'
+          try "Tells a story" '{"messages":[{"role":"user","content":"قول لي سالفة طويلة عن البحر والجن"}],"timeZone":"Asia/Kuwait"}'
+          echo "::notice::Misheard word: $(send fix '{"text":"باچر بروح الجمل أشتري خبز وحليب","at":2}' -w ' (%{time_total}s)')"
           try "Writes first" '{"messages":[],"notes":["اسمه ناصر","ولده عنده مباراة كورة يوم الجمعة"],"minutesAway":2000,"call":true,"timeZone":"Asia/Kuwait"}'
           python3 -m pip -q install pillow && python3 -c "from PIL import Image; Image.open('public/assets/rooms/day.webp').convert('RGB').resize((512, 288)).save('$RUNNER_TEMP/see.jpg', quality=70)"
           base64 -w0 "$RUNNER_TEMP/see.jpg" | jq -Rs '{messages: [{role: "user", content: "شنو تشوف جدامك؟"}], sight: ., timeZone: "Asia/Kuwait"}' > "$RUNNER_TEMP/see.json"

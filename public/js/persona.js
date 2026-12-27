@@ -7,8 +7,8 @@ export const LEVELS = ['slight', 'strong'];
 export const SOUNDS = ['haha', 'chuckle', 'sigh'];
 // The voices he puts on in stories. `how` directs ElevenLabs, and `rate` makes his own voice higher or deeper.
 export const CAST = {
-  child: {how: 'small excited child', rate: 1.18}, woman: {how: 'gentle woman', rate: 1.1}, old: {how: 'frail old man, slow', rate: .97},
-  giant: {how: 'deep booming voice', rate: .86}, sly: {how: 'sly, scheming', rate: 1.05}, whisper: {how: 'whispering', rate: 1},
+  child: {how: 'small excited child', rate: 1.18}, woman: {how: 'gentle woman', rate: 1.15}, old: {how: 'frail old man, slow', rate: .97},
+  giant: {how: 'deep booming voice', rate: .82}, sly: {how: 'sly, scheming', rate: 1.05}, whisper: {how: 'whispering', rate: 1},
 };
 // The mood you choose for him, on top of what each moment calls for.
 export const MANNERS = {

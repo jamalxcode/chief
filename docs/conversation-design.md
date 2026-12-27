@@ -29,6 +29,23 @@ He has a made-up story, as any character does: a Salmiya boy in spirit, raised b
 
 Small sounds are kept rare on purpose. Every turn would make them a tic.
 
+## Knowing where you stand
+
+- **One sign, always there while you talk:** Listening, Hearing you, Take your time, Thinking, Talking. Yellow is kept for trouble: Didn't catch that, and Connection lost.
+- **He owns up.** If you spoke for most of a second and no words came through, he looks puzzled and says so. A cough or a door gets nothing.
+- **Pauses.** A finished sentence is answered after about 0.6 seconds, as before. Stopping on "because" or "بس" gets 2.6 seconds, and hunting for a word ("اممم", "خل أشوف") gets 4. If he answers and you were still going, he gives you a little more time for the next few turns. When the words sound whole but the thought isn't, he can choose silence himself, and answers what he has after 6 seconds.
+- **Not everything is for him.** He goes by the words first; the voice is only a hint, because a guest is welcome to talk to him. Letting something pass is shown, never hidden, with a button to say it was for him. A far quieter voice than yours can't cut him off.
+- **Putting him right is one tap,** and rewrites the past: the wrong message, his answer to it and anything he noted from it are gone, so the mistake can't come back later.
+- **Cut off, he knows where.** Only sentences you heard count as said, so "go on" carries on from the right place.
+
+## Stories
+
+Three to five minutes, short sentences, trouble in the middle and an ending that lands. Two to four characters. All of them are Chief putting on a voice: the same v4 voice with a direction such as "frail old man", raised or lowered a little. He never becomes someone else, and he tells the story as himself.
+
+## The mood you choose
+
+Natural, Calm, Funny, Serious or Brief sits on top of what each moment calls for. It changes his words most, his voice a little, and his face at rest. Funny still stops the moment you are sad. A one-off "make me laugh" doesn't change it; "be funny from now on" does.
+
 ## Moods
 
 Each sentence arrives with a tag, such as `[soft nod] Good for you.` The tag sets the face and the voice, and is never spoken.

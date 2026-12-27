@@ -5,6 +5,12 @@ Chief (he also answers to Sherif) is an AI character with a face and a voice. Yo
 What he can do:
 
 - **Talk hands-free.** One press opens a conversation that keeps going. He hears your words while you say them, starts on his answer when you pause, and stops when you cut in.
+- **Show what he's doing.** A sign says whether he is listening, hearing you, thinking or talking, and turns yellow when he didn't catch you.
+- **Be put right.** Tap a word he misheard, pick what you said or type it, and he answers again and listens for that word from then on.
+- **Wait and ignore.** He gives you longer when you stop mid-thought, and lets the TV and other people's talk pass. **That was for you** brings him back.
+- **Survive a dropped connection.** He carries on from the sentence where it broke, and answers what you said meanwhile.
+- **Tell long stories,** putting on a voice for each character.
+- **Take a mood:** natural, calm, funny, serious or brief, from the menu or by asking.
 - **Speak first.** He greets you the first time, and again after half an hour or more away. If you go quiet he brings something up, twice at most.
 - **Sit in his diwaniya,** in morning, afternoon, sunset or night light to match the hour where you are. The menu can put him back in a plain studio.
 - **Hear your tone.** He gets a hint when you sound quieter, faster or flatter than your usual.
@@ -37,7 +43,8 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | `server/words.js` | Kuwaiti words his hearing should expect. The file is public, so private names go in the page's menu instead. |
 | `public/js/app.js` | The conversation: listening, thinking, speaking, interrupting, small sounds, memory and the menu. |
 | `server/index.js` | The server for his own site, a Cloudflare Worker. Holds the keys, checks the access code, calls Claude, ElevenLabs and Azure, and sets how each mood sounds. |
-| `.github/workflows/voice-check.yml` | Started by hand: compares how his voice sounds in different ElevenLabs models. |
+| `.github/workflows/voice-check.yml` | Started by hand: says a line in each of his story voices and checks that it is understood. |
+| `tools/face_check.mjs` | Watches his face through a scripted conversation of about 4,000 moments, and fails if skin folds, his head jumps, his eyes stop matching or his outline breaks. Runs before every update, and a failure keeps it from going live. |
 | `tools/turns.py` | Cuts him out of the ten turned photos, matches their colour to the straight ones, and works out how his outline changes on the way there. |
 | `tools/build_face.py` | Turns the photos in `originals/` into `public/assets/` (smaller photos and a face mesh). |
 
@@ -65,12 +72,13 @@ Give the ElevenLabs key two permissions: Text to Speech and Speech to Text. With
 
 One voice is enough. With both, a switch appears in the page's menu, and if one fails the other steps in. Optional settings (`CHIEF_MODEL`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL`, `AZURE_VOICE_AR`, `AZURE_VOICE_EN`) are listed in `.dev.vars.example`.
 
-After changing a secret, run **Put Chief live** again from the **Actions** tab. A run started by hand also tries him out with a few real replies, a search and a spoken line, which costs about 10 cents. A commit with `[skip ci]` in its message doesn't go live by itself. Never put a key in the repo's files or in a chat.
+After changing a secret, run **Put Chief live** again from the **Actions** tab. A run started by hand also tries him out with a few real replies, a search and a spoken line, which costs about 25 cents. A commit with `[skip ci]` in its message doesn't go live by itself. Never put a key in the repo's files or in a chat.
 
 ## Privacy
 
 - **What stays with you.** Notes he keeps about you, your own word lists and the conversation are saved in your browser, not on the server. A different browser or device starts fresh.
 - **What is sent.** Your messages and those notes go to Claude so he can answer, with a word or two on how you sounded. With the camera on, so does one small picture for each thing you say; the site keeps none, and Anthropic may keep what it receives for up to 30 days. If you let him message you first, the server keeps your browser's notification address and time zone until you turn it off, and nothing else. What he says goes to ElevenLabs or Azure to be spoken. While you talk, your voice goes straight from the page to ElevenLabs, using a pass that works once, so the page never holds the key. If that line fails, the recording goes through the server instead. Silence isn't sent.
+- **Your voice.** To tell you from others he compares pitch, sound and loudness on your device, for as long as the page is open. Only hints such as "another pitch" go to Claude.
 - **The microphone** turns off when you press Mute, switch tabs, or say nothing for four minutes.
 - **This repo is public.** Put names and private words in the page's menu, never in `server/words.js`.
 
@@ -84,6 +92,8 @@ Prices as of December 2026. Check them before relying on them.
 | Listening (ElevenLabs) | 27 cents per hour of your speech |
 | The camera | About a tenth of a cent for each thing you say while it is on |
 | A message from him | About 1 to 3 cents each, once a day at most. Cloudflare's part fits its free plan. |
+| A long story | About 15 to 20 cents, nearly all of it his voice. Stopping him stops the cost. |
+| Fixing a misheard word | Under 1 cent for the guesses, then a new answer |
 | A web search | 7 cents, in the answer that needs it |
 | His thinking (Claude) | An estimated 1 to 3 cents for the first answer, then about 1. Starting early means an answer is sometimes thrown away. |
 
@@ -104,6 +114,7 @@ That also writes ten files named `turned…png`. Move them out of `public/assets
 npm install && npx playwright install chromium
 cp .dev.vars.example .dev.vars     # fill in, then: npm run dev
 npm test                           # stand-ins for every outside service
+node tools/face_check.mjs out      # his face through a whole conversation, with a sheet of pictures in out/
 node tools/webkit_check.mjs        # by hand, on Linux: records his voice coming out of Safari's engine
 ```
 
@@ -117,6 +128,8 @@ node tools/webkit_check.mjs        # by hand, on Linux: records his voice coming
 
 - In Safari you press **Cut in** to interrupt him, and he makes no small sounds while you talk. Safari's echo cancelling can silence the Mac's sound, so it is off there. The Safari sound fix was tested in Safari's engine on Linux, not on a Mac.
 - Tone is measured, not understood: he needs about three turns to learn your usual, and only the words "quieter", "faster" and so on reach him. It works with ElevenLabs listening, not the browser's.
+- He can't always tell two voices apart, above all two men. He goes mostly by the words, so talk on the TV that sounds like it is meant for him may get an answer.
+- The face check catches folds, jumps and mismatched eyes. It missed the dent an older version had under the ear, so look at its pictures after changing his face.
 - His messages need a browser with push notifications. On iPhone, that means adding him to the Home Screen first.
 - With Azure and the Claude voices, lip shapes are estimated from spelling, fitted to the length of the sound. ElevenLabs reports when each letter is said, so its lips are closer.
 - His head only turns a little. The ten photos of him turned are kept in `originals/turned/` but not used for now; `WIDEST` in `public/js/face.js` sets how far he may turn. He has no hands.
