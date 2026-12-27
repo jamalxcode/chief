@@ -24,7 +24,7 @@ const SHAPE = {
   w:    {open:.25, photos:{w:.95}},
 };
 const RULES = [
-  [/^(oo|ou|ew)/, 'oo', 1.7], [/^(ee|ea|ie|ey)/, 'ee', 1.8], [/^(ai|ay|ei)/, 'eh', 1.9], [/^wh/, 'w', 1.2],
+  [/^eau/, 'oh', 1.7], [/^(oo|ou|ew)/, 'oo', 1.7], [/^(ee|ea|ie|ey)/, 'ee', 1.8], [/^(ai|ay|ei)/, 'eh', 1.9], [/^wh/, 'w', 1.2],
   [/^(ow|oa|au|aw)/, 'oh', 1.9], [/^(sh|ch)/, 'sh', 1.2], [/^th/, 'th', 1.1], [/^ph/, 'fv', 1], [/^(ck|ng|gh)/, 'kg', 1],
   [/^e(?=[\s.,!?;:]|$)/, 'eh', .3],
   [/^[mbp]/, 'mbp', 1], [/^[fv]/, 'fv', 1], [/^a/, 'ah', 1.5], [/^o/, 'oh', 1.5], [/^w/, 'w', 1.1], [/^[uq]/, 'oo', 1.3],
@@ -36,6 +36,14 @@ const RULES = [
   [/^ل/, 'l', 1.4], [/^ر/, 'r', 1.4], [/^[تدطضن]/, 'tdn', 1.5], [/^[كقگ]/, 'kg', 1.5], [/^[\u064B-\u0652\u0640]/, null, .2],
   [/^\p{Script=Arabic}/u, 'eh', 1.4],
   [/^[.!?؟…]+/, 'rest', 4], [/^[,;:،؛–—]/, 'rest', 2.6], [/^\s+/, null, .3],
+  // Russian
+  [/^[ая]/, 'ah', 1.5], [/^[оё]/, 'oh', 1.5], [/^[ую]/, 'oo', 1.5], [/^[еэ]/, 'eh', 1.3], [/^[иый]/, 'ee', 1.3], [/^[бпм]/, 'mbp', 1.1], [/^[вф]/, 'fv', 1],
+  [/^[тдн]/, 'tdn', 1], [/^[сзц]/, 'sz', 1.1], [/^[шщжч]/, 'sh', 1.2], [/^л/, 'l', 1], [/^р/, 'r', 1], [/^[кгх]/, 'kg', 1], [/^[ьъ]/, null, .1],
+  // Georgian
+  [/^ა/, 'ah', 1.5], [/^ო/, 'oh', 1.5], [/^უ/, 'oo', 1.5], [/^ე/, 'eh', 1.3], [/^ი/, 'ee', 1.3], [/^[ბპფმ]/, 'mbp', 1.1], [/^ვ/, 'fv', 1],
+  [/^[თტდნ]/, 'tdn', 1], [/^[სზცწძ]/, 'sz', 1.1], [/^[შჩჭჯჟ]/, 'sh', 1.2], [/^ლ/, 'l', 1], [/^რ/, 'r', 1], [/^[კგქ]/, 'kg', 1], [/^[ყხღ]/, 'gut', 1.2], [/^ჰ/, 'h', .9],
+  // French
+  [/^[àâ]/, 'ah', 1.5], [/^[ôœ]/, 'oh', 1.5], [/^[ùûü]/, 'oo', 1.4], [/^[îï]/, 'ee', 1.3], [/^ç/, 'sz', 1],
   [/^\p{L}/u, 'eh', 1.3],
 ];
 
@@ -86,6 +94,7 @@ function calm(marks) {
 // Fits mouth shapes to real sound. `starts` holds the second each character begins, when
 // the voice service reports it; otherwise the shapes are spread between `from` and `to`.
 export function retime({marks, total}, {starts, from, to}) {
-  const ms = m => starts?.[m.char] !== undefined ? starts[m.char]*1000 : from + m.at/total*(to - from);
-  return {marks: calm(marks.map(m => ({...m, at: ms(m)}))), total: to, ms: true};
+  const ms = m => starts ? starts[m.char]*1000 : from + m.at/total*(to - from);
+  // While the sound is still arriving, only the letters timed so far count.
+  return {marks: calm(marks.filter(m => !starts || starts[m.char] !== undefined).map(m => ({...m, at: ms(m)}))), total: to, ms: true};
 }

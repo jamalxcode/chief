@@ -24,6 +24,7 @@ He has a made-up story, as any character does: a Salmiya boy in spirit, raised b
 | He talks | Starts on the first finished sentence while the rest is still being written. Each sentence carries its own mood, in his face and his voice. His head dips on the words he stresses, and now and then his brows lift. |
 | You cut in | Just talk, and he stops and listens. In Safari, or with the browser listening, press Cut in. |
 | He finishes | Holds the last expression for a moment, relaxes, and listens again. |
+| You go quiet | After 24 seconds he starts something himself: his day, a question, a game. After another 65 he tries once more, then lets you be. |
 | Silence | Never sent anywhere. After four minutes without a word, or when you switch tabs, the microphone turns off. |
 
 Small sounds are kept rare on purpose. Every turn would make them a tic.
@@ -43,19 +44,24 @@ Each sentence arrives with a tag, such as `[soft nod] Good for you.` The tag set
 | concern | Someone is upset. Never smile here. | Steady and slowest |
 | serious | Weighty topics, plain advice | Steadiest, slower |
 
-Gestures: `nod`, `shake`, `wink`.
+Gestures: `nod`, `shake`, `wink`, `shrug`, and `away` for a glance aside.
+
+A feeling can be `slight` or `strong`, as in `[surprised strong]`, which sets how far his face and voice go. Feelings fade: a trace of the last one stays for a while. He can also `haha`, `chuckle` or `sigh` aloud before a sentence, and only when it is earned. Between 11 at night and 5 in the morning he is quieter.
 
 He is told what he said just before, so his tone carries on from one sentence to the next.
 
 ## His face
 
 - **Mouth.** Each sound has its own photo: 16 mouth shapes, including a throaty one for خ غ ح ع, and five stronger ones that come in when his voice gets louder. The voice service says when each letter is spoken, so the shapes follow the real sound. A shape is held about 120 ms, since lips that change on every letter look frantic. Lips closing for م and ب may be quicker.
+- **Breath and shoulders.** His shoulders rise and fall as he breathes. He takes a breath before he speaks.
+- **Eyes.** He looks aside at the start of a long thought, and back at you for the point.
 - **Blink.** The upper lid slides down over the eye; it never fades. It shuts in 80 ms and opens more slowly, about 0.3 seconds in all, every 3 to 7 seconds.
 
 ## Language
 
-- He listens for Kuwaiti unless you choose English in the menu, and answers in the language of your latest message.
+- He listens for Kuwaiti unless you choose another language in the menu or ask him to switch, and answers in the language of your latest message.
 - His Arabic is everyday Kuwaiti, never formal, and never another country's dialect. Example chats in the persona show the sound of it.
+- In Russian, French and Georgian he is the same man with the same stories, and just as informal. Arabic and English are still understood while he listens for one of them.
 - Kuwaitis mix English into Arabic, so he does too when you do.
 - His hearing is told to expect Kuwaiti words and places (`server/words.js`). Your own names go in the menu.
 - Words he says wrong can be respelled in the menu: the word, an equals sign, then how to say it.
@@ -71,12 +77,12 @@ He ends a reply with a silent tag when something is worth knowing next month: a 
 
 ## Tried and left out
 
-- **Playing each sentence while it is still being made.** Measured: a sentence is ready in about 0.3 seconds, so this would save only about 0.1. The real waits were the silence after you spoke and his thinking, so those were cut instead.
+- **Faster or older voice models.** Compared by ear: only the v4 ones sound Kuwaiti. v4 Turbo takes one to two seconds to make a whole sentence, so each one now plays while it is still being made, starting after about 0.3 seconds. Safari waits for the whole sentence.
 - **Fading between open and closed eyes.** Closed lashes showed like a ghost below an eye that was still open.
 
 ## Ideas for later
 
-- **Shoulders and hands.** This needs a new waist-up photo and probably a paid live video service.
+- **Hands.** This needs a new waist-up photo and probably a paid live video service.
 - **Hearing your tone**, not just your words.
 - **Memory that follows you** between your phone and computer. Everyone shares one access code now, so this would need separate sign-ins.
 - **Real mouth positions from Azure.** Its live connection may report them, which would beat the spelling estimate for Fahed.

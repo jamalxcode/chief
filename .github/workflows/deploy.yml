@@ -133,11 +133,20 @@ jobs:
           try "Uses his notes" '{"messages":[],"greet":true,"minutesAway":1500,"notes":["اسمه ناصر","عنده اجتماع مع البنك وكان متوتر"],"timeZone":"Asia/Kuwait"}'
           try "Looks things up" '{"messages":[{"role":"user","content":"شلون الجو باچر؟"}],"timeZone":"Asia/Kuwait"}'
           try "Character" '{"messages":[{"role":"user","content":"انت شنو تحب تاكل؟ وشرايك بالقادسية هالسنة؟"}],"timeZone":"Asia/Kuwait"}'
+          try "Russian" '{"messages":[{"role":"user","content":"Привет! Давай поговорим по-русски. Как прошёл твой день?"}],"timeZone":"Asia/Kuwait"}'
+          try "French" '{"messages":[{"role":"user","content":"Salut ! Ça va aujourd’hui ?"}],"timeZone":"Asia/Kuwait","hears":"fr-FR"}'
+          try "Georgian" '{"messages":[{"role":"user","content":"გამარჯობა! როგორ ხარ დღეს?"}],"timeZone":"Asia/Kuwait","hears":"ka-GE"}'
+          try "Breaks a silence" '{"messages":[{"role":"user","content":"هلا چيف"},{"role":"assistant","content":"[smile] هلا والله!"}],"nudge":true,"timeZone":"Asia/Kuwait"}'
           echo "::notice::Live listening: $(send pass '{}' | jq -c 'if .token then "ready" else . end')"
           echo "::notice::ElevenLabs may listen for him: $(curl -sS -m 30 -b "$jar" "$SITE/api/hear")"
           if [ "$(curl -fsS "$SITE/api/config" | jq '.voices | length')" != 0 ]; then
             send speak '{"text":"هلا والله، أنا چيف."}' -o "$RUNNER_TEMP/said" -D "$RUNNER_TEMP/head"
             head -1 "$RUNNER_TEMP/head" | grep -q 200 || { echo "::error::No voice: $(head -c 300 "$RUNNER_TEMP/said")"; exit 1; }
             send speak '{"text":"Hey, good to see you."}' -o "$RUNNER_TEMP/english" -w '%{http_code}' | grep -q 200 || { echo "::error::No voice in English"; exit 1; }
+            for line in "ru|Привет, рад тебя видеть." "fr|Salut, content de te voir." "ka|გამარჯობა, მიხარია შენი ნახვა."; do
+              send speak "$(jq -n --arg t "${line#*|}" '{text: $t, cue: "chuckle"}')" -o "$RUNNER_TEMP/line"
+              jq -r '.audio_base64 // empty' "$RUNNER_TEMP/line" | while read -r part; do base64 -d <<< "$part"; done > "$RUNNER_TEMP/line.mp3"
+              echo "::notice::Said \"${line#*|}\", and heard back: $(curl -sS -m 30 -b "$jar" "$SITE/api/hear" -F "language=${line%%|*}" -F "sound=@$RUNNER_TEMP/line.mp3")"
+            done
             echo "::notice::Voice works in Arabic and English: $(grep -i '^x-chief-voice' "$RUNNER_TEMP/head" | tr -d '\r'), $(stat -c %s "$RUNNER_TEMP/said") bytes"
           fi

@@ -62,6 +62,22 @@ test('his voice follows the mood and what he said before', async () => {
   assert.equal(seen.eleven.at(-1).body.language_code, 'ar');
 });
 
+test('he speaks and hears five languages, and laughs aloud', async () => {
+  const cookie = await enter(), say = async body => { const r = await call('/api/speak', body, {cookie, e: withEleven}); return [r, seen.eleven.at(-1).body]; };
+  assert.equal((await say({text: 'Привет, как дела?'}))[1].language_code, 'ru');
+  assert.equal((await say({text: 'გამარჯობა, როგორ ხარ?'}))[1].language_code, 'ka');
+  assert.equal((await say({text: 'Bonjour, tu vas bien ?'}))[1].language_code, undefined);
+  const [r, body] = await say({text: 'والله ضحكتني', cue: 'haha', mood: 'laugh', level: 'strong'});
+  assert.equal(body.text, '[laughs] والله ضحكتني'); assert.equal(r.headers.get('x-chief-lead'), '9');
+  assert.equal((await say({text: 'هلا', cue: 'anything'}))[1].text, 'هلا');
+});
+
+test('when you go quiet he can start something', async () => {
+  assert.equal((await call('/api/chat', {...hi, nudge: true, hears: 'ru-RU'}, {cookie: await enter()})).status, 200);
+  const {messages, system} = seen.claude.at(-1).body;
+  assert.equal(messages.at(-1).content, '(Silence.)'); assert.match(system[1].text, /Russian/);
+});
+
 test('Azure alone is enough, with a Kuwaiti voice for Arabic', async () => {
   const cookie = await enter();
   assert.equal((await call('/api/speak', {text: 'أنا چيف <b> & co'}, {cookie})).status, 200);

@@ -1,7 +1,8 @@
 import {Face, EXPRESSIONS} from './face.js';
 import {Voice} from './voice.js';
 import {reply} from './brain.js';
-import {connect, unfinished, EAR_LANGUAGES} from './services.js';
+import {connect, unfinished} from './services.js';
+import {EARS} from './languages.js';
 import {VERSION} from './version.js';
 import {t, language, LANGUAGES} from './i18n.js';
 
@@ -29,15 +30,20 @@ function setState(s) {
 const status = text => { $('status').textContent = t(text); };
 const caption = text => { $('caption').textContent = t(text); };
 
-function setMood(mood, gesture) {
+function setMood(mood, gesture, level) {
   clearTimeout(calmDown);
-  face.express(mood);
+  face.express(mood, level);
   if (gesture) face.gesture(gesture);
 }
 
 const voice = new Voice({
   onBeat(b) {
-    setState('speaking'); setMood(b.mood, b.gesture);
+    setState('speaking'); setMood(b.mood, b.gesture, b.level);
+    if (b.cue === 'sigh') face.sigh(); else if (b.cue && b.lead) face.chuckle(b.lead + 500);
+    // Mostly a blink marks a new thought. In a longer line he looks aside at first, then at you for the point.
+    if (Math.random() < .5) face.blink();
+    const long = b.text.length*65;
+    if (long > 2600 && b.mood !== 'thinking' && b.gesture !== 'away' && Math.random() < .5) setTimeout(() => { if (state === 'speaking') face.glance(long*.33); }, 200);
     $('caption').textContent = b.text;
   },
   onAccent() { face.accent(); },
@@ -158,7 +164,8 @@ function interrupt() {
 // What he should know before answering: his notes, and how long it has been.
 let away = minutesSince();
 function minutesSince() { const last = store.get('last', 0); return last ? Math.floor((Date.now() - last)/60000) : 0; }
-const about = () => ({notes: notes.map(n => n.text), minutesAway: away});
+const about = () => ({notes: notes.map(n => n.text), minutesAway: away, hears: ears?.language});
+const late = () => { const h = new Date().getHours(); return h >= 23 || h < 5; };
 
 // While you pause he already starts on his answer. If you go on, it is thrown away.
 let early = null;
@@ -172,24 +179,26 @@ function startEarly(text) {
 function forgetEarly() { early?.control.abort(); early = null; }
 
 // Answers `text`, or with greet speaks first.
-async function send(text, {greet = false} = {}) {
+async function send(text, {greet = false, nudge = false} = {}) {
   text = text.trim();
-  if (!text && !greet) return settle();
+  const first = greet || nudge;     // he speaks without being asked
+  if (!text && !first) return settle();
   interrupt();
   const ready = early?.text === text ? early : null;
   if (!ready) forgetEarly();
   early = null;
   const me = job = ready?.control ?? new AbortController();
   if (minutesSince() >= 30) away = minutesSince();
-  if (!greet) { remember('user', text); think(text); }
-  $('heard').textContent = greet ? '' : t('You: ') + text;
+  if (!first) { nudges = 0; remember('user', text); think(text); }
+  voice.night = late();
+  $('heard').textContent = first ? '' : t('You: ') + text;
   caption('…');
   status(''); setState('thinking'); setMood('thinking');
 
   const sample = await brain;
   if (me.signal.aborted) return;
   if (!sample) {
-    job = null; if (greet) return settle(); takeBack();
+    job = null; if (first) return settle(); takeBack();
     const {where, missing} = await services;
     status(where === 'unfinished' ? `Setup isn’t finished. Still missing on the server: ${missing.join(', ')}.`
       : where === 'own' ? 'Chief can’t reach his server.' : 'Chief can only think on his own site, or when this page is opened on claude.ai, signed in.');
@@ -198,7 +207,7 @@ async function send(text, {greet = false} = {}) {
 
   const turn = voice.open(), beats = [];
   try {
-    const onBeat = b => { beats.push(b); voice.say(turn, b); };
+    const onBeat = b => { if (!beats.length) face.inhale(); beats.push(b); voice.say(turn, b); };
     if (ready) {
       const onNote = (kind, what) => note(kind, what, ready.known);
       ready.beats.forEach(onBeat); ready.tell = onBeat;
@@ -206,7 +215,7 @@ async function send(text, {greet = false} = {}) {
       await ready.done;
     } else {
       const known = [...notes];
-      await reply(sample, history, {signal: me.signal, greet, ...about(), onBeat, onNote: (kind, what) => note(kind, what, known)});
+      await reply(sample, history, {signal: me.signal, greet, nudge, ...about(), onBeat, onNote: (kind, what) => note(kind, what, known)});
     }
     if (me.signal.aborted) return;
     if (!beats.length) throw {code: 'empty'};
@@ -220,7 +229,7 @@ async function send(text, {greet = false} = {}) {
   } catch (e) {
     if (me.signal.aborted) return;
     job = null; voice.stop();
-    if (beats.length) save(beats); else if (greet) return settle(); else takeBack();
+    if (beats.length) save(beats); else if (first) return settle(); else takeBack();
     if (e?.code === 'not_granted') {
       status('Chief needs your permission to use Claude before he can answer.');
       caption('I need your OK before I can answer.'); setMood('concern'); return settle();
@@ -242,6 +251,9 @@ function takeBack() {
 // Small sounds: one while he thinks, if the answer isn't there yet, and a quiet one while you talk.
 const QUIPS = {
   'ar-KW': {think: ['إي...', 'اممم...', 'زين...', 'أها...'], hear: ['إي.', 'أها.', 'إي والله.', 'اهم.']},
+  'ru-RU': {think: ['Хм...', 'Так...', 'Ну...'], hear: ['Угу.', 'Ага.', 'Понятно.']},
+  'fr-FR': {think: ['Hmm...', 'Alors...', 'Bon...'], hear: ['Ouais.', 'D’accord.', 'Ah oui.']},
+  'ka-GE': {think: ['ჰმ...', 'აბა...', 'კარგი...'], hear: ['ჰო.', 'კი.', 'გასაგებია.']},
   'en-US': {think: ['Hmm...', 'Okay...', 'Right...', 'Well...'], hear: ['Mm-hm.', 'Yeah.', 'Right.', 'Uh-huh.']},
 };
 let filler = 0, lastQuip = '', quipAt = 0;
@@ -268,6 +280,7 @@ function breath(text, ms) {
 // Memory. It stays in this browser, so one visitor never sees another's.
 let notes = store.get('notes', []);
 function note(kind, what, known) {
+  if (kind === 'hear') { const l = Object.keys(EARS).find(l => l.startsWith(what.slice(0, 2).toLowerCase())); if (l && ears && l !== ears.language) hearIn(l); return; }
   if (kind === 'remember') { what = what.slice(0, 300); if (!notes.some(n => n.text === what)) notes = [...notes, {text: what, at: Date.now()}].slice(-60); }
   else { const gone = known[parseInt(what) - 1]; notes = notes.filter(n => n !== gone); }
   store.set('notes', notes); drawNotes();
@@ -298,15 +311,15 @@ for (const id of ['my-words', 'my-fixes']) {
 }
 tune();
 
-const save = beats => { if (beats.length) remember('assistant', beats.map(b => `[${b.mood}${b.gesture ? ' ' + b.gesture : ''}] ${b.text}`).join(' ')); };
+const save = beats => { if (beats.length) remember('assistant', beats.map(b => `[${[b.mood, b.level, b.gesture, b.cue].filter(Boolean).join(' ')}] ${b.text}`).join(' ')); };
 
 // Listening --------------------------------------------------------------
 
 const TELLS = [
-  ['concern', /\b(sad|died|death|sick|lost|hurt|scared|tired|lonely|alone|worried|awful|terrible|sorry|fired|cry|stress\w*|accident|hospital|failed)\b|حزين|تعبان|مريض|خايف|زعلان|وحيد|متضايق|ضايق خلقي|مقهور|حادث|دعمت|مستشفى|توفى|الله يرحم|ما نمت|ضغط|طردوني|رسبت|يعور|طفشان|ملل/i],
-  ['smile', /\b(love|great|amazing|happy|haha\w*|funny|won|excited|awesome|wonderful|married|graduat\w*|baby)\b|سعيد|فرحان|حلو|رائع|مبسوط|هههه|مستانس|وناسة|فزنا|نجحت|ترقيت|الحمد ?لله|ملچ|عرس|تخرج|يهبل|عجيب|خوش/i],
+  ['concern', /\b(sad|died|death|sick|lost|hurt|scared|tired|lonely|alone|worried|awful|terrible|sorry|fired|cry|stress\w*|accident|hospital|failed)\b|حزين|تعبان|مريض|خايف|زعلان|وحيد|متضايق|ضايق خلقي|مقهور|حادث|دعمت|مستشفى|توفى|الله يرحم|устал|груст|умер|болит|плохо|triste|fatigué|malade|peur|mort|დავიღალე|სევდ|ცუდად|ما نمت|ضغط|طردوني|رسبت|يعور|طفشان|ملل/i],
+  ['smile', /\b(love|great|amazing|happy|haha\w*|funny|won|excited|awesome|wonderful|married|graduat\w*|baby)\b|سعيد|فرحان|حلو|رائع|مبسوط|هههه|مستانس|وناسة|рад|отлично|класс|люблю|ура|content|génial|super|adore|მიხარია|კარგია|მიყვარს|فزنا|نجحت|ترقيت|الحمد ?لله|ملچ|عرس|تخرج|يهبل|عجيب|خوش/i],
   ['surprised', /\b(guess what|suddenly|unbelievable|crazy|no way|believe it|out of nowhere)\b|فجأة|تخيل|ما تصدق|مو معقول|انصدمت|فجعني|تدري شنو/i],
-  ['curious', /\b(why|how|what|think|wonder|question|idea)\b|ليش|كيف|شلون|سؤال|فكرة|شرايك|شنو|منو|وين|متى/i],
+  ['curious', /\b(why|how|what|think|wonder|question|idea)\b|ليش|كيف|شلون|سؤال|فكرة|почему|как |что думаешь|pourquoi|comment|რატომ|როგორ|شرايك|شنو|منو|وين|متى/i],
 ];
 let finals = '', partial = '', quiet = 0, words = 0, feltAt = 0;
 
@@ -329,7 +342,13 @@ function hear(text, final) {
   quiet = setTimeout(finishListening, final ? 1100 : 2200);
 }
 
-const LANGUAGE = {'ar-KW': 'Arabic', 'en-US': 'English'};
+const SOUNDS_LIKE = {
+  'ar-KW': 'هذا صوتي الحين، شرايك؟', 'en-US': 'This is how I sound now.', 'ru-RU': 'Вот так я теперь звучу.', 'fr-FR': 'Voilà ma voix maintenant.', 'ka-GE': 'აი, ასე ვჟღერ ახლა.',
+};
+const MIC_ON = {
+  'ar-KW': 'Microphone on. Speak Arabic, no need to press anything.', 'en-US': 'Microphone on. Speak English, no need to press anything.',
+  'ru-RU': 'Микрофон включён. Говорите по-русски, ничего нажимать не нужно.', 'fr-FR': 'Micro activé. Parlez français, sans rien toucher.', 'ka-GE': 'მიკროფონი ჩართულია. ილაპარაკეთ ქართულად, დაჭერა არ არის საჭირო.',
+};
 // On a Mac the browser needs a yes from the page and another from the system.
 function micOff(bySystem) {
   const mac = /Mac/.test(navigator.platform) && navigator.maxTouchPoints < 2;
@@ -377,7 +396,8 @@ async function converse() {
 function startListening() {
   finals = partial = ''; words = 0;
   setState('listening');
-  status(LANGUAGE[ears.language] === 'English' ? 'Microphone on. Speak English, no need to press anything.' : 'Microphone on. Speak Arabic, no need to press anything.');
+  quietSince = performance.now();
+  status(MIC_ON[ears.language]);
   if (ears.words) return ears.listen();
   const me = ++round;
   ears.start().catch(e => {
@@ -449,6 +469,15 @@ function stillThere() {
   return false;
 }
 setInterval(() => { if (live && state === 'listening' && !ears.talking) stillThere(); }, 5000);
+
+// When you go quiet he starts something himself, twice at most, then lets you be.
+let quietSince = 0, nudges = 0;
+setInterval(() => {
+  const long = [24, 65][nudges];
+  if (!long || !live || state !== 'listening' || ears.talking || (finals + partial).trim() || $('message').value || !history.length || performance.now() - quietSince < long*1000) return;
+  nudges++;
+  services.then(({where}) => { if (where === 'own' && live && state === 'listening' && !ears.talking) send('', {nudge: true}); });
+}, 1000);
 
 // The microphone never stays on behind another tab. It comes back when you do.
 let hidden = false;
@@ -555,20 +584,22 @@ function drawVoices(names) {
   const pick = (name, say = true) => {
     voice.name = name; store.set('voice', name); if (live) prepareQuips();
     chips($('voices'), names, pick, name, VOICE_NAMES);
-    if (say) { interrupt(); round++; if (live && !ears.words) ears.cancel(); speakLine({text: ears?.language === 'ar-KW' ? 'هذا صوتي الحين، شرايك؟' : 'This is how I sound now.', mood: 'soft'}); }
+    if (say) { interrupt(); round++; if (live && !ears.words) ears.cancel(); speakLine({text: SOUNDS_LIKE[ears?.language ?? 'en-US'], mood: 'soft'}); }
   };
   const saved = store.get('voice', names[0]);
   pick(names.includes(saved) ? saved : names[0], false);
 }
+let hearIn = () => {};
 function drawLanguages() {
   const pick = name => {
     ears.language = name;
-    chips($('languages'), Object.keys(EAR_LANGUAGES), choose, name, EAR_LANGUAGES);
+    chips($('languages'), Object.keys(EARS), choose, name, EARS);
   };
-  const choose = name => { store.set('hears', name); pick(name); prepareQuips(); if (live && state === 'listening') startListening(); };
+  hearIn = name => { store.set('hears', name); pick(name); prepareQuips(); };
+  const choose = name => { hearIn(name); if (live && state === 'listening') startListening(); };
   $('language-title').hidden = false;
   // Arabic unless they choose otherwise, whatever language their browser is in.
-  pick(EAR_LANGUAGES[store.get('hears')] ? store.get('hears') : 'ar-KW');
+  pick(EARS[store.get('hears')] ? store.get('hears') : 'ar-KW');
 }
 chips($('moods'), Object.keys(EXPRESSIONS), name => { setMood(name); calmDown = setTimeout(() => { if (state === 'idle') face.express('soft'); }, 4000); });
 

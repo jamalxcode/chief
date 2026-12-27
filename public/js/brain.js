@@ -1,15 +1,16 @@
 // Turns what Chief says into beats: one sentence, its mood and its gesture. The model
 // writes each sentence behind a [mood gesture] tag, and BeatParser reads the stream as
 // it arrives, so he starts talking early.
-import {MOODS, GESTURES, persona, situation} from './persona.js';
+import {MOODS, GESTURES, LEVELS, SOUNDS, persona, situation} from './persona.js';
 
 export function parseTag(tag) {
   const words = tag.toLowerCase().match(/[a-z]+/g) ?? [];
-  return {mood: words.find(w => MOODS.includes(w)), gesture: words.find(w => GESTURES.includes(w))};
+  const one = list => words.find(w => list.includes(w));
+  return {mood: one(MOODS), gesture: one(GESTURES), level: one(LEVELS), sound: one(SOUNDS)};
 }
 
 export class BeatParser {
-  // `note` gets what he wants to remember or forget, which is never said aloud.
+  // `note` gets what he wants to remember, forget or hear in, which is never said aloud.
   constructor(emit, note = () => {}) { this.emit = emit; this.note = note; this.used = 0; this.mood = 'neutral'; }
   // `text` is the whole reply so far.
   push(text, final = false) {
@@ -19,17 +20,17 @@ export class BeatParser {
       // Until the first tag arrives the stream may hold a placeholder such as "Thinking...".
       if (!final && !this.used && !tag) return;
       if (!final && /^\s*\[[^\]]*$/.test(rest)) return;
-      const quiet = tag?.[1].match(/^\s*(remember|forget)\s*:\s*([^]*?)\s*$/i);
+      const quiet = tag?.[1].match(/^\s*(remember|forget|hear)\s*:\s*([^]*?)\s*$/i);
       if (quiet) { this.used += tag[0].length; if (quiet[2]) this.note(quiet[1].toLowerCase(), quiet[2]); continue; }
       const start = tag ? tag[0].length : 0, body = rest.slice(start);
-      const next = body.search(/\[/), stop = body.match(/[.!?؟…]+["'”’)]*(?=\s)/);
+      const next = body.search(/\[/), stop = [...body.matchAll(/[.!?؟…]+["'”’)]*(?=\s)/g)].find(m => !/^(\.{2,}|…)$/.test(m[0]));   // "..." is a pause, not an end
       let len = stop && (next < 0 || stop.index < next) ? stop.index + stop[0].length : next;
       if (len < 0) { if (!final) return; len = body.length; }
       const words = body.slice(0, len).replace(/[*_#`\]]/g, '').replace(/\s+/g, ' ').trim();
-      const {mood, gesture} = tag ? parseTag(tag[1]) : {};
+      const {mood, gesture, level, sound} = tag ? parseTag(tag[1]) : {};
       if (mood) this.mood = mood;
       this.used += start + len;
-      if (/[\p{L}\p{N}]/u.test(words)) this.emit({text: words, mood: this.mood, gesture});
+      if (/[\p{L}\p{N}]/u.test(words)) this.emit({text: words, mood: this.mood, gesture, level, cue: sound});
       if (this.used >= text.length || (!start && !len)) return;
     }
   }

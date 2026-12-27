@@ -1,14 +1,15 @@
 # Chief
 
-Chief (he also answers to Sherif) is an AI character with a face and a voice. You talk or type to him in a web page, and he answers out loud with moving lips, changing expressions and captions. His own language is everyday Kuwaiti Arabic, and he speaks English too.
+Chief (he also answers to Sherif) is an AI character with a face and a voice. You talk or type to him in a web page, and he answers out loud with moving lips, changing expressions and captions. His own language is everyday Kuwaiti Arabic, and he speaks English, Russian, French and Georgian too, in the same voice.
 
 What he can do:
 
 - **Talk hands-free.** One press opens a conversation that keeps going. He hears your words while you say them, starts on his answer when you pause, and stops when you cut in.
-- **Speak first.** He greets you the first time, and again after half an hour or more away.
+- **Speak first.** He greets you the first time, and again after half an hour or more away. If you go quiet he brings something up, twice at most.
+- **Change language.** Ask him to, or pick one in the menu, and he listens for it from then on.
 - **Remember you** between visits, in your own browser, where you can see and erase it all.
 - **Look things up**, such as news, weather and scores.
-- **Look and sound alive.** He blinks, shifts and nods, reacts to what you are saying, leans on the words he stresses, makes small sounds, and changes his tone with his mood.
+- **Look and sound alive.** He breathes, laughs and sighs aloud, glances away to think, blinks, shifts and nods, reacts to what you are saying, leans on the words he stresses, makes small sounds, and changes his tone with his mood.
 - **Run as an app.** Add him to a phone's home screen. The page comes in English and Arabic.
 
 How he should behave, and why, is in [docs/conversation-design.md](docs/conversation-design.md).
@@ -18,12 +19,13 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | Path | What it does |
 |---|---|
 | `public/js/face.js` | The face. Bends and blends 34 photos of Chief in WebGL: eleven moods, 21 mouth shapes, blinking, eye movement, head turns and nods. |
-| `public/js/visemes.js` | Turns text (English or Arabic) into mouth shapes, and fits them to real sound when there is some. Shapes are held about 120 ms, so his lips don't flutter. |
+| `public/js/visemes.js` | Turns text in his five languages into mouth shapes, and fits them to real sound when there is some. Shapes are held about 120 ms, so his lips don't flutter. |
 | `public/js/voice.js` | Speaks a reply sentence by sentence, keeps the lips in step, and times the nods on stressed words. |
 | `public/js/persona.js` | Who Chief is: his manner, his Kuwaiti with example chats, his story, and how he uses memory and search. |
 | `public/js/brain.js` | Splits a streaming reply into sentences with moods, and picks out the silent notes on what to remember or forget. |
 | `public/js/services.js` | Finds what he thinks, speaks and hears with: claude.ai's services, or our own server. Holds the audio player, the microphone, the sense of when you have finished, and the live listening line. |
 | `public/js/mic-worklet.js` | Cuts the microphone's sound into short pieces. |
+| `public/js/languages.js` | The languages he speaks and hears, and how to tell which one a line is in. |
 | `public/js/i18n.js` | The page's words in Arabic. |
 | `server/words.js` | Kuwaiti words his hearing should expect. The file is public, so private names go in the page's menu instead. |
 | `public/js/app.js` | The conversation: listening, thinking, speaking, interrupting, small sounds, memory and the menu. |
@@ -70,7 +72,7 @@ Prices as of December 2026. Check them before relying on them.
 
 | What | About |
 |---|---|
-| His voice (ElevenLabs) | 4 cents per 1,000 characters in Arabic, 8 in English |
+| His voice (ElevenLabs) | 4 cents per 1,000 characters, in every language |
 | Listening (ElevenLabs) | 27 cents per hour of your speech |
 | A web search | 7 cents, in the answer that needs it |
 | His thinking (Claude) | An estimated 1 to 3 cents for the first answer, then about 1. Starting early means an answer is sometimes thrown away. |
@@ -104,4 +106,5 @@ node tools/webkit_check.mjs        # by hand, on Linux: records his voice coming
 - In Safari you press **Cut in** to interrupt him, and he makes no small sounds while you talk. Safari's echo cancelling can silence the Mac's sound, so it is off there. The Safari sound fix was tested in Safari's engine on Linux, not on a Mac.
 - Feelings he shows while you talk come from words he recognises, not from your tone.
 - With Azure and the Claude voices, lip shapes are estimated from spelling, fitted to the length of the sound. ElevenLabs reports when each letter is said, so its lips are closer.
-- He turns about half as far as his turned photos do; further than that, an ear would have to hide. His shoulders stay still and he has no hands.
+- He turns about half as far as his turned photos do; further than that, an ear would have to hide. His shoulders rise with his breath and shrug, but he has no hands.
+- His voice must stay on ElevenLabs' v4 models. Flash, Multilingual v2 and v3 turn the same voice into a different man who doesn't sound Kuwaiti.

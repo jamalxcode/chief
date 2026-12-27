@@ -2,6 +2,7 @@
 // Uses the Claude voice on claude.ai, ElevenLabs or Azure on Chief's own site (see
 // services.js), the browser's own voice elsewhere, and timed captions when none can speak.
 import {visemes, retime, shapeAt} from './visemes.js';
+import {languageOf} from './languages.js';
 
 const SILENT_MS = 68;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -9,6 +10,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // Browsers don't say which of their voices are men's, so these go by name, best first.
 const MEN = {
   ar: 'Fahed Hamed Majed Maged Naayf Hamdan Shakir Ali Taim Laith Rami Abdullah Bassel Moaz Saleh Omar Hedi Ismael Jamal Tarik'.split(' '),
+  ru: 'Dmitry Pavel Yuri'.split(' '), fr: 'Henri Thomas Paul Claude Nicolas'.split(' '), ka: ['Giorgi'],
   en: 'Andrew Brian Christopher Guy Ryan Eric Daniel David Mark Alex Aaron Arthur Oliver Tom Fred Male'.split(' '),
 };
 export function mansVoice(voices, lang) {
@@ -27,6 +29,9 @@ const browserVoices = async () => {
   return speechSynthesis.getVoices();
 };
 
+// Quieter when gentle or late at night, full for a strong feeling.
+const loudness = ({mood, level}, night) => (night ? .75 : 1)*(level === 'strong' ? 1 : ['soft', 'concern', 'thinking'].includes(mood) ? .85 : .94);
+
 export class Voice {
   constructor({onBeat, onRefused, onAccent = () => {}}) {
     this.onBeat = onBeat; this.onRefused = onRefused; this.onAccent = onAccent;
@@ -41,7 +46,12 @@ export class Voice {
     this.tts = tts;
     tts.onLine(({id, sound}) => {
       const beat = this.turn?.beats.find(b => b.id === id);
-      if (beat && sound) { beat.track = retime(beat.track, sound); beat.force = sound.force; beat.accents = [...sound.accents ?? []]; }
+      if (beat && sound) {
+        // This can come more than once for a line, as the rest of its sound arrives.
+        const past = beat === this.current ? this.pos.ms + performance.now() - this.pos.at : 0;
+        beat.track = retime(beat.plain, sound); beat.force = sound.force; beat.lead = sound.lead;
+        beat.accents = (sound.accents ?? []).filter(a => a > past && a > (sound.lead ?? 0));
+      }
       this.begin(beat);
     });
     tts.onPosition(({ms, id}) => { if (this.current && id === this.current.id) this.pos = {ms, at: performance.now()}; });
@@ -63,11 +73,11 @@ export class Voice {
   }
   say(turn, beat) {
     if (!turn.live) return;
-    Object.assign(beat, {id: 'b' + (++this.count), spoken: this.respell(beat.text)}); beat.track = visemes(beat.spoken);
+    Object.assign(beat, {id: 'b' + (++this.count), spoken: this.respell(beat.text)}); beat.plain = beat.track = visemes(beat.spoken);
     const before = turn.beats.map(b => b.spoken).join(' ').slice(-300);
     turn.beats.push(beat);
     if (this.tts && !this.muted && !turn.silent) {
-      beat.sound = this.tts.add([{text: beat.spoken, voice: this.name, id: beat.id, ...(this.tts.tones && {mood: beat.mood, before: before || undefined})}]);
+      beat.sound = this.tts.add([{text: beat.spoken, voice: this.name, id: beat.id, ...(this.tts.tones && {mood: beat.mood, level: beat.level, cue: beat.cue, night: this.night, before: before || undefined, volume: loudness(beat, this.night)})}]);
       beat.sound.catch(() => {});
     }
     turn.wake();
@@ -120,7 +130,7 @@ export class Voice {
   }
 
   async browserSay(turn, beat) {
-    const lang = /\p{Script=Arabic}/u.test(beat.text) ? 'ar' : 'en';
+    const lang = languageOf(beat.text);
     const man = mansVoice(await browserVoices(), lang);
     if (!turn.live) return true;
     return new Promise(done => {

@@ -2,7 +2,8 @@
 // any mix of them lines up. The upper and lower face mix separately, which lets the mouth talk
 // while the eyes keep the mood. A few photos show at any moment; the rest wait their turn.
 // Assets come from tools/build_face.py. The rest of the app uses only:
-//   express(name), gesture(name), look(x, y), hearing(level), and the mode / mouth properties.
+//   express(name, level), gesture(name), glance(ms), blink(), inhale(), sigh(), chuckle(ms), look(x, y),
+//   hearing(level), and the mode / mouth properties.
 
 // up, low: how much of each photo the upper and lower face take; the rest is neutral.
 // shut: eyelids lowered. tilt in degrees, nod in pixels, turn and gaze (gx, gy) from -1 to 1.
@@ -19,6 +20,12 @@ export const EXPRESSIONS = {
   skeptical: {up:{question:1}, low:{question:1}, tilt:3, turn:.3},
   serious:   {up:{serious:1}, low:{serious:1}},
 };
+// How much of a mood's photo shows. What is left behind when a mood passes, fading over some seconds.
+const LEVEL = {slight: .52, strong: 1}, USUAL = .8;
+const TRACE = {laugh: 'smile', amused: 'smile', smile: 'smile', concern: 'worried'};
+const WARM = ['laugh', 'amused', 'smile'], GRAVE = ['concern', 'serious'];
+// Things a face does for a moment without meaning to: part, photo, how much, how long in ms.
+const FLICKERS = [['low', 'mm', .4, 420], ['low', 'smile', .32, 1100], ['up', 'surprised', .22, 320], ['up', 'focused', .4, 520], ['low', 'question', .3, 700]];
 const FIRST = ['neutral', 'soft', 'listen', 'closed'];   // enough to show him while the rest arrive
 const SLOTS = 6;       // photos blended at once, besides the neutral one and the closed eyes
 // The same sounds said with force.
@@ -70,7 +77,8 @@ export class Face {
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Chief, a man with dark curly hair and a short beard');
     host.append(this.canvas);
-    this.name = 'neutral';
+    this.name = 'neutral'; this.level = USUAL;
+    this.trace = null; this.flick = {next: 4000}; this.air = {until: 0}; this.lungs = 0; this.breathing = 0; this.shaking = null;
     this.mode = 'idle';            // idle | listening | thinking | speaking
     this.mouth = () => null;       // while speaking, returns {open, photos, force}: see voice.js
     this.opening = 0;              // current lip gap
@@ -85,9 +93,28 @@ export class Face {
     this.ready = this.load().catch(e => { console.error(e); this.still(); });
   }
 
-  express(name) { if (EXPRESSIONS[name]) this.name = name; }
-  // nod, shake or wink
-  gesture(kind, size = 1) { this.moves.push({kind, size, at: performance.now()}); }
+  express(name, level) {
+    if (!EXPRESSIONS[name]) return;
+    if (name !== this.name && TRACE[this.name]) this.trace = {photo: TRACE[this.name], left: .42*this.level};
+    if (GRAVE.includes(name) && this.trace?.photo === 'smile' || WARM.includes(name)) this.trace = null;
+    if (name === 'surprised' && this.name !== name) this.blink(180);
+    this.name = name; this.level = LEVEL[level] ?? USUAL;
+  }
+  // People blink as one thought ends and the next begins.
+  blink(wait = 0) { this.blinkAt = Math.min(this.blinkAt, performance.now() + wait); }
+  // Looks aside for a moment, then back at you, and stays with you a while.
+  glance(ms) {
+    const t = performance.now(), side = Math.random() < .5 ? -1 : 1;
+    this.gaze = {x: side*(.35 + Math.random()*.25), y: -.12 - Math.random()*.25, next: t + ms, back: true};
+  }
+  inhale() { const t = performance.now(); if (t > this.air.until) this.air = {kind: 'in', at: t, until: t + 420}; }
+  sigh() { const t = performance.now(); this.air = {kind: 'sigh', at: t, until: t + 2100}; }
+  chuckle(ms) { this.shaking = {at: performance.now(), ms}; }
+  // nod, shake, wink, shrug, or away for a glance aside
+  gesture(kind, size = 1) {
+    if (kind === 'away') return this.glance(900 + Math.random()*500);
+    this.moves.push({kind, size, at: performance.now()});
+  }
   // He leans on a word: a small dip of the head, and now and then the brows go up with it.
   accent() {
     this.moves.push({kind: 'beat', size: .6 + Math.random()*.6, side: Math.random() - .5, at: performance.now()});
@@ -112,6 +139,8 @@ export class Face {
     const flat = a => Float32Array.from(a.flat());
     this.base = flat(m.base); this.pos = new Float32Array(n*2); this.posed = new Float32Array(n*2);
     this.delta = Object.fromEntries(Object.entries(m.deltas).map(([k, v]) => [k, flat(v)]));
+    // How much of each point is shoulder and chest: nothing on the head, nothing at the photo's sides.
+    this.torso = Float32Array.from(m.base, ([x, y], i) => { const d = clamp((y - 315)/70, 0, 1); return (1 - m.head[i]*.75)*d*d*(3 - 2*d)*Math.sqrt(Math.max(0, Math.sin(clamp(x/m.size, 0, 1)*Math.PI))); });
     this.zone = Float32Array.from(m.base.flatMap((_, i) => [m.lower[i], m.inner[i], ...m.lids[i]]));
 
     const how = {alpha:false, antialias:true}, two = this.canvas.getContext('webgl2', how);
@@ -173,9 +202,28 @@ export class Face {
     const dt = Math.min(.05, (t - this.last)/1000); this.last = t;
     const s = this.now, e = EXPRESSIONS[this.name], still = this.calm.matches ? .35 : 1, habit = HABITS[this.mode];
     const talk = this.mouth();
-    const to = {shut: e.shut ?? 0, tilt: e.tilt ?? 0, nod: e.nod ?? 0, turn: e.turn ?? 0, gx: e.gx ?? 0, gy: e.gy ?? 0, lean: this.mode === 'listening' ? 1 + this.heard*.6 : 0, energy: 0};
+    const full = this.level, to = {shut: e.shut ?? 0, tilt: (e.tilt ?? 0)*full, nod: (e.nod ?? 0)*full, turn: (e.turn ?? 0)*full, gx: e.gx ?? 0, gy: e.gy ?? 0, lean: this.mode === 'listening' ? 1 + this.heard*.6 : 0, energy: 0};
     this.heard *= Math.exp(-dt*2.5);
-    const up = {...e.up}, low = {...e.low};
+    const up = {}, low = {};
+    for (const k in e.up) up[k] = e.up[k]*full;
+    for (const k in e.low) low[k] = e.low[k]*full;
+    if (this.trace) {
+      this.trace.left *= Math.exp(-dt/4.5);
+      const {photo, left} = this.trace;
+      up[photo] = (up[photo] ?? 0) + left*.7; low[photo] = (low[photo] ?? 0) + left;
+      if (left < .03) this.trace = null;
+    }
+    // A flicker now and then: a lip press, a half smile, a lift of the brow.
+    const f = this.flick;
+    if (t > f.next && !f.what) {
+      const fit = FLICKERS.filter(([part, photo]) => (part === 'up' || !talk) && !(photo === 'smile' && GRAVE.includes(this.name)));
+      f.what = fit[Math.random()*fit.length | 0]; f.at = t;
+    }
+    if (f.what) {
+      const [part, photo, much, ms] = f.what, p = (t - f.at)/ms;
+      if (p >= 1) this.flick = {next: t + 3500 + Math.random()*7500};
+      else { const side = part === 'up' ? up : low; side[photo] = (side[photo] ?? 0) + much*Math.sin(p*Math.PI); }
+    }
     if (talk) {
       // Words own the mouth. The mood stays only as a hint around it.
       const said = Object.values(talk.photos).reduce((a, b) => a + b, 0), keep = 1 - .75*Math.min(1, said);
@@ -196,6 +244,7 @@ export class Face {
     if (this.brows > .02 && !['concern', 'serious'].includes(this.name)) up.surprised = (up.surprised ?? 0) + this.brows*.3;
 
     // Small eye movements, so he never stares. He looks at you while listening.
+    if (t > this.gaze.next && this.gaze.back) { this.gaze = {x: 0, y: 0, next: t + 1500 + Math.random()*900}; if (Math.random() < .6) this.blink(); }
     if (t > this.gaze.next) {
       this.gaze = {x: around(habit.eyes), y: around(habit.eyes*.5), next: t + 1100 + Math.random()*2600};
     }
@@ -237,16 +286,30 @@ export class Face {
       if (m.kind === 'wink') wink = w;
       return true;
     });
+    // Breathing: slow at rest, a breath in before he talks, let out as he goes.
+    const grave = GRAVE.includes(this.name), air = this.air, since = t - air.at;
+    this.breathing += dt*2*Math.PI/(grave ? 5.6 : this.mode === 'thinking' ? 3.6 : 4.4);
+    let want = Math.sin(this.breathing)*.5 + Math.sin(this.breathing*2)*.08, rate = 6;
+    if (t < air.until) { want = air.kind === 'in' ? 1 : since < 600 ? 1.3 : -1; rate = air.kind === 'in' ? 7 : since < 600 ? 5 : 2.2; }
+    else if (talk) { want = -.35 + Math.sin(this.breathing)*.2; rate = .9; }
+    this.lungs = ease(this.lungs, want*still, rate);
+    let shake = 0, lift = this.lungs*2.6;
+    if (this.shaking) {
+      const p = (t - this.shaking.at)/this.shaking.ms;
+      if (p >= 1) this.shaking = null; else shake = Math.sin((t - this.shaking.at)/1000*2*Math.PI*4.6)*Math.sin(Math.min(1, p*1.15)*Math.PI)*2.4*still;
+    }
+    for (const m of this.moves) if (m.kind === 'shrug') { const w = Math.sin(Math.min(1, (t - m.at)/950)*Math.PI); lift += w*w*13*m.size; }
     this.draw({
+      shoulders: lift + shake,
       turn: s.turn + turn + drift(t, 1)*.8*still,
-      nod: s.nod + nod + s.gy*2 + s.energy*3*still + drift(t, 2)*1.8*still,
+      nod: s.nod + nod + shake*.8 + (t < air.until && air.kind === 'sigh' && since > 600 ? Math.sin(Math.min(1, (since - 600)/1500)*Math.PI)*5 : 0) + s.gy*2 + s.energy*3*still + drift(t, 2)*1.8*still,
       tilt: s.tilt + drift(t, 3)*1.1*still + Math.sin(t/900)*s.energy*.6*still,
-      breath: Math.sin(t/680)*1.7*still,
+      breath: this.lungs*2.2,
       shutL: clamp(Math.max(s.shut + blink, wink), 0, 1), shutR: clamp(s.shut + blink, 0, 1),
     });
   }
 
-  draw({turn, nod, tilt, breath, shutL, shutR}) {
+  draw({turn, nod, tilt, breath, shoulders = 0, shutL, shutR}) {
     const gl = this.gl, m = this.mesh, s = this.now, n = m.base.length;
     const {base, pos, posed, delta} = this;
     pos.set(base);
@@ -287,7 +350,7 @@ export class Face {
       const x = pos[i*2], y = pos[i*2+1], h = m.head[i], near = 14 - Math.min(m.z[i], 12)*.35;
       const qx = x - px + side[i*2]*far, qy = y - py + side[i*2+1]*far + nod*(.6 + near*.012);
       const rx = (qx*cos - qy*sin)*grow + px, ry = (qx*sin + qy*cos)*grow + py;
-      posed[i*2] = x + (rx - x)*h; posed[i*2+1] = y + (ry - y)*h - breath*.9*(.4 + .6*h);
+      posed[i*2] = x + (rx - x)*h; posed[i*2+1] = y + (ry - y)*h - breath*.9*(.4 + .6*h) - shoulders*this.torso[i];
     }
     // Keep the photo's outer edge still, so it meets the backdrop.
     for (let i = 468; i < n; i++) if (base[i*2] < 1 || base[i*2] > m.size-1 || base[i*2+1] < 1) { posed[i*2] = base[i*2]; posed[i*2+1] = base[i*2+1]; }

@@ -82,16 +82,16 @@ class Speaker {
   onLine(f) { this.lines = f; }
   onPosition(f) { this.places = f; }
 
-  add([{text, voice, id, mood, before}]) {
+  add([{text, voice, id, volume, ...tone}]) {
     const gen = this.gen, stop = this.stopper ??= new AbortController();
     const earlier = this.loads.at(-2) ?? Promise.resolve();
-    const load = earlier.catch(() => {}).then(() => this.load(text, voice, stop.signal, {mood, before}));
+    const load = earlier.catch(() => {}).then(() => this.load(text, voice, stop.signal, tone, true));
     load.catch(() => {}); this.loads.push(load);
     const played = this.queue.catch(() => {}).then(async () => {
       const sound = await load.catch(e => { throw gen === this.gen ? e : {code: 'stopped'}; });
       await this.quipping;           // let a small sound finish first
       if (gen !== this.gen) throw {code: 'stopped'};
-      return this.play(sound, id);
+      return this.play(sound, id, volume);
     });
     this.queue = played.catch(() => {});
     return played;
@@ -125,44 +125,98 @@ class Speaker {
   }
   hush() { aside.pause(); }
 
-  async load(text, voice, signal, tone = {}) {
-    return this.read(await post('api/speak', {text, voice, ...tone}, signal), text);
+  async load(text, voice, signal, tone = {}, early = false) {
+    return this.read(await post('api/speak', {text, voice, ...tone}, signal), text, early);
   }
-  async read(r, text) {
-    let bytes, starts;
-    if (r.headers.get('content-type').includes('json')) {
-      const {audio_base64, alignment} = await r.json();
-      bytes = Uint8Array.from(atob(audio_base64), c => c.charCodeAt(0));
-      if (alignment?.characters.join('') === text) starts = alignment.character_start_times_seconds;
-      // The service counts characters; the page counts UTF-16 units. They differ only for rare signs.
-      if (starts && starts.length !== text.length) starts = undefined;
-    } else bytes = new Uint8Array(await r.arrayBuffer());
-    const file = new Blob([bytes], {type: String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' ? 'audio/wav' : 'audio/mpeg'});
-    // Reading the sound for the lips needs no speakers and no press.
-    const buffer = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes.buffer);
-    return {file, starts, seconds: buffer.duration, ...edges(buffer)};
+  // Turns an answer into a sound. With early set, and a browser that can play sound while it is
+  // still arriving, it comes back as soon as there is enough to start on, and `whole` when it is all in.
+  async read(r, text, early) {
+    const sound = {parts: [], ended: false, more: () => {}}, lead = Number(r.headers.get('x-chief-lead')) || 0;
+    const chars = [], times = [];
+    let size = 0;
+    const listen = async () => {           // reads the sound for the lips; it needs no speakers and no press
+      const bytes = new Uint8Array(size); let at = 0;
+      for (const p of sound.parts) { bytes.set(p, at); at += p.length; }
+      const isWav = String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF';
+      if (sound.ended) sound.file = new Blob([bytes], {type: isWav ? 'audio/wav' : 'audio/mpeg'});
+      const buffer = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes.buffer);
+      Object.assign(sound, {seconds: buffer.duration, ...edges(buffer)});
+      if (chars.slice(lead).join('') === text.slice(0, Math.max(0, chars.join('').length - lead)) && chars.length > lead) {
+        // A laugh or sigh comes before the words. The times are per letter, and rare signs that take
+        // two places would shift them, so those lines go by length instead.
+        sound.lead = lead ? times[lead]*1000 : 0;
+        if (chars.every(c => c.length === 1)) sound.starts = times.slice(lead);
+      }
+    };
+    if (!r.headers.get('content-type').includes('json')) {
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      sound.parts.push(bytes); size = bytes.length; sound.ended = true;
+      await listen(); return sound;
+    }
+    const wav = () => sound.parts[0]?.[0] === 82;
+    let start, begun = new Promise(done => { start = done; });
+    sound.whole = (async () => {
+      const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+      let line = '', reading = null;
+      const take = json => {
+        const {audio_base64, alignment} = JSON.parse(json);
+        if (audio_base64) { const p = Uint8Array.from(atob(audio_base64), c => c.charCodeAt(0)); sound.parts.push(p); size += p.length; }
+        if (alignment) { chars.push(...alignment.characters); times.push(...alignment.character_start_times_seconds); }
+      };
+      for (;;) {
+        const {value, done} = await reader.read();
+        const lines = (line + (value ?? '')).split('\n');
+        line = done ? '' : lines.pop();
+        lines.filter(l => l.trim()).forEach(take);
+        if (done) break;
+        // About three quarters of a second is a safe start.
+        if (early && STREAMS && !wav() && size > 6000 && chars.length > lead) {
+          reading ??= listen().catch(() => {}).then(() => { reading = null; start(); sound.more(); });
+        }
+      }
+      sound.ended = true;
+      await reading; await listen(); sound.more();
+    })();
+    sound.whole.catch(() => { sound.ended = true; sound.more(); });
+    await Promise.race([begun, sound.whole]);
+    return sound;
   }
 
-  play({file, starts, from, to, force, accents, seconds}, id = null) {
+  play(sound, id = null, volume = 1) {
     return new Promise((done, failed) => {
-      const src = URL.createObjectURL(file), off = new AbortController(), {signal} = off;
+      const off = new AbortController(), {signal} = off, live = !sound.ended;
+      let began = false, still = 0, held = false, last = 0, src;
+      const tell = () => { if (began) this.lines({id, sound}); };
+      if (live) {
+        const media = new MediaSource(); let fed = 0, buffer;
+        const feed = () => {
+          if (signal.aborted || !buffer || buffer.updating || media.readyState !== 'open') return;
+          if (fed < sound.parts.length) buffer.appendBuffer(sound.parts[fed++]); else if (sound.ended) media.endOfStream();
+        };
+        media.addEventListener('sourceopen', () => { buffer = media.addSourceBuffer('audio/mpeg'); buffer.addEventListener('updateend', feed); feed(); }, {once: true});
+        sound.more = () => { feed(); tell(); };
+        src = URL.createObjectURL(media);
+      } else src = URL.createObjectURL(sound.file);
       const finish = (settle, value) => {
         if (signal.aborted) return;
-        off.abort(); clearInterval(watch); talking = false; player.pause(); URL.revokeObjectURL(src); this.now = null; settle(value);
+        off.abort(); clearInterval(watch); talking = false; sound.more = () => {}; player.pause(); URL.revokeObjectURL(src); this.now = null; settle(value);
       };
       this.now = {stop: () => finish(failed, {code: 'stopped'})};
       const on = (kind, f) => player.addEventListener(kind, f, {signal});
-      let began = false, still = 0, held = false, last = 0;
       on('playing', () => {
         this.blocked(false); held = false;
-        if (!began) { began = true; this.lines({id, sound: {starts, from, to, force, accents}}); }
+        if (!began) { began = true; tell(); }
         this.places({id, ms: player.currentTime*1000});
       });
       on('timeupdate', () => { if (began) this.places({id, ms: player.currentTime*1000}); });
-      on('ended', () => finish(done, {playedMs: seconds*1000}));
-      on('error', () => finish(failed, {code: 'player', detail: player.error?.message}));
+      on('ended', () => finish(done, {playedMs: (sound.seconds ?? player.currentTime)*1000}));
+      on('error', () => {
+        // If it can't be played while arriving, wait for all of it.
+        if (live && !began) return finish(() => sound.whole.then(() => this.play(sound, id, volume)).then(done, failed));
+        finish(failed, {code: 'player', detail: player.error?.message});
+      });
       const go = () => player.play().then(() => { unlocked = true; }, e => {
-        if (signal.aborted) return;
+        if (signal.aborted || live && !began && e.name === 'NotSupportedError') return;
         if (e.name !== 'NotAllowedError') return finish(failed, {code: 'player', detail: e.name});
         // Hold the line until a press, rather than mouthing it in silence.
         if (!held) { held = true; this.blocked(true); }
@@ -172,7 +226,7 @@ class Speaker {
         still = player.currentTime > last ? 0 : still + 250; last = player.currentTime;
         if (still > (held ? 10000 : 4000)) finish(failed, {code: held ? 'no_gesture' : 'player', detail: 'stuck'});
       }, 250);
-      talking = true; player.muted = false; player.volume = 1; player.src = src;
+      talking = true; player.muted = false; player.volume = volume; player.src = src;
       go();
     });
   }
@@ -190,7 +244,7 @@ class Speaker {
       try { const sound = await make(); await this.play(sound); report.push(`${what}: played to the end${sound.top !== undefined ? `, ${sound.seconds.toFixed(1)} seconds, ${sound.top > .02 ? 'loud enough' : 'but the sound is silent'}` : ''}.`); return true; }
       catch (e) { report.push(`${what}: failed (${[e?.code ?? e?.name ?? 'unknown', e?.detail].filter(Boolean).join(', ')}).`); return false; }
     };
-    await how('Ding', async () => ({file: tone(660, .7), seconds: .7}));
+    await how('Ding', async () => ({file: tone(660, .7), seconds: .7, ended: true}));
     await how('Chief', () => this.load('هلا والله، تسمعني زين؟', voice));
     const out = (await navigator.mediaDevices?.enumerateDevices().catch(() => []) ?? []).find(d => d.kind === 'audiooutput' && d.label);
     report.push(`Speakers: ${out?.label || 'the browser doesn’t say which'}.`);
@@ -225,13 +279,14 @@ const PIECE_MS = 50, LEAD = 12, LONGEST_MS = 45000;
 // After this much quiet he looks at what you have said so far. If it sounds finished he answers
 // soon after; if you broke off in the middle he waits longer.
 const BREATH_MS = 300, DONE_MS = 600, UNSURE_MS = 900, MIDWAY_MS = 1500;
-const MIDWAY = /(?:[,،–-]|\.\.\.|…|(?:^|\s)(?:و|أو|بس|لأن|لان|عشان|علشان|يعني|اللي|إذا|لما|في|من|على|عن|مع|حق|and|but|or|so|because|if|when|that|the|a|an|to|of|in|with|for|my|like|um|uh)[.…]*)$/i;
+const MIDWAY = /(?:[,،–-]|\.\.\.|…|(?:^|\s)(?:و|أو|بس|لأن|لان|عشان|علشان|يعني|اللي|إذا|لما|في|من|على|عن|مع|حق|и|но|а|что|потому|если|с|на|et|mais|donc|parce|que|de|la|le|dans|და|მაგრამ|რომ|თუ|and|but|or|so|because|if|when|that|the|a|an|to|of|in|with|for|my|like|um|uh)[.…]*)$/i;
 export const unfinished = text => MIDWAY.test(text);
 const patience = text => !text ? UNSURE_MS : unfinished(text) ? MIDWAY_MS : /[.!?؟]["'”’]?$/.test(text) ? DONE_MS : UNSURE_MS;
 // In Safari, cancelling echo hands the Mac's sound to its phone-call mode, which can turn everything
 // else down to nothing, Chief included. So there the microphone is used plainly, and since it would
 // then hear him, cutting in takes a press.
 const SAFARI = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
+const STREAMS = !SAFARI && !!window.MediaSource?.isTypeSupported('audio/mpeg');
 class Listener {
   handsFree = true; canCutIn = !SAFARI;
   constructor() {
@@ -355,12 +410,14 @@ class Stream {
   async open(language, own) {
     const {token, expected} = await post('api/pass', {}).then(r => r.json());
     if (this.closed) return;
-    const other = language === 'ar' ? 'en' : 'ar';
-    const ws = this.ws = new WebSocket(`wss://api.elevenlabs.io/v1/speech-to-text/realtime?${new URLSearchParams({model_id: 'scribe_v2_realtime', audio_format: 'pcm_16000', commit_strategy: 'manual', language_code: language, secondary_languages: other, token})}`);
+    // His own two languages are always understood as well.
+    const others = ['ar', 'en'].filter(l => l !== language), query = new URLSearchParams({model_id: 'scribe_v2_realtime', audio_format: 'pcm_16000', commit_strategy: 'manual', language_code: language, token});
+    others.forEach(l => query.append('secondary_languages', l));
+    const ws = this.ws = new WebSocket(`wss://api.elevenlabs.io/v1/speech-to-text/realtime?${query}`);
     ws.onmessage = ({data}) => {
       const m = JSON.parse(data);
       if (m.message_type === 'session_started') {
-        this.write({message_type: 'update_keyterms', keyterms: fit([...own, ...expected])});
+        this.write({message_type: 'update_keyterms', keyterms: fit([...own, ...(others.length > 1 ? [] : expected)])});
         this.ready = true; for (const w of this.waiting.splice(0)) this.write(w);
       }
       else if (m.message_type === 'partial_transcript') { if (this.live && m.text) this.partial(join(this.settled, m.text)); }
@@ -411,7 +468,6 @@ function wav(pieces, rate = 16000) {
 // The browser's speech recognition, which must be told the language.
 class Ears {
   handsFree = true;
-  static languages = {'ar-KW': 'العربية', 'en-US': 'English'};
   static create() {
     const Engine = window.SpeechRecognition ?? window.webkitSpeechRecognition;
     return Engine ? new Ears(Engine) : null;
@@ -453,4 +509,3 @@ class Ears {
     return new Promise(done => { e.finished = done; e.stop(); });
   }
 }
-export const EAR_LANGUAGES = Ears.languages;

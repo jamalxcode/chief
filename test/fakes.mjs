@@ -43,7 +43,11 @@ export function install() {
       const body = JSON.parse(init.body); seen.eleven.push({url, headers, body});
       if (seen.fail.eleven) return Response.json({detail: seen.why ?? 'down'}, {status: seen.fail.eleven});
       const chars = [...body.text], each = .03;
-      return Response.json({audio_base64: wav(chars.length*each).toString('base64'), alignment: {characters: chars, character_start_times_seconds: chars.map((_, i) => i*each), character_end_times_seconds: chars.map((_, i) => (i+1)*each)}});
+const at = chars.map((_, i) => i*each), half = chars.length >> 1, sound = wav(chars.length*each);
+      // In two parts, as the service sends them.
+      const parts = [[0, half], [half, chars.length]].map(([from, to], i) => JSON.stringify({audio_base64: (i ? sound.subarray(sound.length >> 1) : sound.subarray(0, sound.length >> 1)).toString('base64'),
+        alignment: {characters: chars.slice(from, to), character_start_times_seconds: at.slice(from, to), character_end_times_seconds: at.slice(from, to).map(t => t + each)}}));
+      return new Response(parts.join('\n') + '\n', {headers: {'content-type': 'application/json'}});
     }
     if (url.includes('.tts.speech.microsoft.com/')) {
       seen.azure.push({url, headers, body: init.body});

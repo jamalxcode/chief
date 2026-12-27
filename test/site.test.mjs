@@ -146,6 +146,12 @@ try {
   assert.equal(await p.evaluate(() => waited), 'listening');
   await state(p, 'speaking'); assert.equal(seen.claude.at(-1).body.messages.at(-1).content, 'أبي أسافر بس محتار وين.');
   await state(p, 'listening');
+  // Told to talk Russian, he hears Russian from then on, and laughing aloud doesn't upset his lips.
+  seen.reply = '[laugh haha strong] Давай по-русски! [hear: ru]';
+  await p.evaluate(() => { talk(900); }); await state(p, 'speaking'); await state(p, 'listening');
+  assert.ok(seen.eleven.some(e => e.body.text === '[laughs] Давай по-русски!'));
+  delete seen.reply; await p.waitForFunction(() => wire.url?.includes('language_code=ru') && wire.url.includes('secondary_languages=ar&secondary_languages=en'));
+  await p.click('#open-panel'); await p.click('#languages button:has-text("العربية")'); await p.click('#close-panel'); await state(p, 'listening');
   // If the live line goes quiet, the recording is sent instead.
   await p.evaluate(() => { wire.broken = true; talk(900); }); await state(p, 'speaking');
   assert.equal(seen.heard.length, 1); assert.equal(seen.heard[0].language, 'ar'); assert.equal(seen.heard[0].type, 'audio/wav');
