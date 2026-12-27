@@ -21,7 +21,7 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 
 | Path | What it does |
 |---|---|
-| `public/js/face.js` | The face. Bends and blends 34 photos of Chief in WebGL: eleven moods, 21 mouth shapes, blinking, eye movement, head turns and nods. |
+| `public/js/face.js` | The face. Bends and blends 37 photos of Chief in WebGL: eleven moods, 21 mouth shapes, blinking, eye movement and nods. When he turns well to one side, two wider photos of him turned take over his hair, ears, neck and shirt. It also draws the room, with its steam and moving light. |
 | `public/js/visemes.js` | Turns text in his five languages into mouth shapes, and fits them to real sound when there is some. Shapes are held about 120 ms, so his lips don't flutter. |
 | `public/js/voice.js` | Speaks a reply sentence by sentence, keeps the lips in step, and times the nods on stressed words. |
 | `public/js/persona.js` | Who Chief is: his manner, his Kuwaiti with example chats, his story, and how he uses memory and search. |
@@ -38,6 +38,7 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | `public/js/app.js` | The conversation: listening, thinking, speaking, interrupting, small sounds, memory and the menu. |
 | `server/index.js` | The server for his own site, a Cloudflare Worker. Holds the keys, checks the access code, calls Claude, ElevenLabs and Azure, and sets how each mood sounds. |
 | `.github/workflows/voice-check.yml` | Started by hand: compares how his voice sounds in different ElevenLabs models. |
+| `tools/turns.py` | Cuts him out of the two wide turned photos, and works out how his outline changes on the way there. |
 | `tools/build_face.py` | Turns the photos in `originals/` into `public/assets/` (smaller photos and a face mesh). |
 
 The same page runs in two places:
@@ -95,6 +96,8 @@ pip install mediapipe==0.10.21 scipy pillow      # Python 3.12 or older
 python tools/build_face.py my-copy public/assets
 ```
 
+That also writes `wideL.png` and `wideR.png`. Move them out of `public/assets`, put MODNet beside them as `modnet.onnx`, and run `python tools/turns.py <repo>/public/assets` in that folder. This step is needed every time, since it adds to `face.json`.
+
 ## Run and test
 
 ```
@@ -116,5 +119,6 @@ node tools/webkit_check.mjs        # by hand, on Linux: records his voice coming
 - Tone is measured, not understood: he needs about three turns to learn your usual, and only the words "quieter", "faster" and so on reach him. It works with ElevenLabs listening, not the browser's.
 - His messages need a browser with push notifications. On iPhone, that means adding him to the Home Screen first.
 - With Azure and the Claude voices, lip shapes are estimated from spelling, fitted to the length of the sound. ElevenLabs reports when each letter is said, so its lips are closer.
-- He turns about half as far as his turned photos do; further than that, an ear would have to hide. His shoulders rise with his breath and shrug, but he has no hands.
+- His face is one straight photo bent to turn, so he never turns to a full side view. He has no hands.
+- The six-pose sheet has less detail than the single photos, so his turned hair and shirt are slightly softer close up.
 - His voice must stay on ElevenLabs' v4 models. Flash, Multilingual v2 and v3 turn the same voice into a different man who doesn't sound Kuwaiti.

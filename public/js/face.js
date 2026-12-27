@@ -1,4 +1,4 @@
-// Chief's face: 34 photos of him, bent and blended in WebGL. Every photo shares one mesh, so
+// Chief's face: 37 photos of him, bent and blended in WebGL. Every photo shares one mesh, so
 // any mix of them lines up. The upper and lower face mix separately, which lets the mouth talk
 // while the eyes keep the mood. A few photos show at any moment; the rest wait their turn.
 // Assets come from tools/build_face.py. The rest of the app uses only:
@@ -9,14 +9,14 @@
 // shut: eyelids lowered. tilt in degrees, nod in pixels, turn and gaze (gx, gy) from -1 to 1.
 export const EXPRESSIONS = {
   neutral:   {},
-  soft:      {up:{soft:.9}, low:{soft:.8}, tilt:1},
-  smile:     {up:{smile:1}, low:{smile:1}, tilt:1.5},
-  amused:    {up:{amused:1}, low:{amused:1}, tilt:-1.5},
-  laugh:     {up:{laugh:1}, low:{laugh:1}, tilt:-2.5, nod:-4},
+  soft:      {up:{soft:.6, smile:.35, joy:.1}, low:{soft:.55, smile:.45}, tilt:1},
+  smile:     {up:{smile:.65, joy:.45}, low:{smile:1}, tilt:1.5},
+  amused:    {up:{amused:.75, joy:.35}, low:{amused:1}, tilt:-1.5},
+  laugh:     {up:{joy:1}, low:{joy:1}, tilt:-2.5, nod:-4},
   curious:   {up:{listen:.8}, low:{listen:.4, soft:.4}, tilt:3},
-  surprised: {up:{surprised:1}, low:{surprised:1}, nod:-3},
+  surprised: {up:{shock:.95}, low:{shock:.6, surprised:.4}, nod:-3},
   concern:   {up:{worried:1}, low:{worried:1}, tilt:-2.5, nod:2},
-  thinking:  {up:{think:.8}, low:{think:.9}, tilt:-2.5, gx:.75, gy:-.7},
+  thinking:  {up:{ponder:.7, shock:.35}, low:{ponder:1}, tilt:2.5, turn:1.2, gx:1.45, gy:-1.45},
   skeptical: {up:{question:1}, low:{question:1}, tilt:3, turn:.3},
   serious:   {up:{serious:1}, low:{serious:1}},
 };
@@ -26,10 +26,12 @@ const TRACE = {laugh: 'smile', amused: 'smile', smile: 'smile', concern: 'worrie
 const WARM = ['laugh', 'amused', 'smile'], GRAVE = ['concern', 'serious'];
 // Things a face does for a moment without meaning to: part, photo, how much, how long in ms.
 const FLICKERS = [['low', 'mm', .4, 420], ['low', 'smile', .32, 1100], ['up', 'surprised', .22, 320], ['up', 'focused', .4, 520], ['low', 'question', .3, 700]];
+const LASTS = {wink: 420, beat: 460, swallow: 700, lips: 1100, settle: 1200};      // ms
 const FIRST = ['neutral', 'soft', 'listen', 'closed'];   // enough to show him while the rest arrive
 const SLOTS = 6;       // photos blended at once, besides the neutral one and the closed eyes
 // The same sounds said with force.
 const STRONG = {ah:'aaa', ee:'eee', oo:'ooo', mbp:'mm', fv:'ff'};
+const BACK = .86;      // how much of the height he fills, sitting back in his room
 const CROP = 430;      // how far down the photo shows; below this the shoulders run off its sides
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const around = r => (Math.random()*2 - 1)*r;
@@ -42,8 +44,15 @@ const HABITS = {
   idle:      {shift:[1, 1.6, 2], every:[2600, 3600], eyes:.2, brow:.25, nod:0},
   listening: {shift:[.7, 2.4, 2.5], every:[1300, 1700], eyes:.08, brow:.4, nod:.45},
   thinking:  {shift:[1.1, 2, 2.5], every:[900, 1300], eyes:.4, brow:.5, nod:0},
-  speaking:  {shift:[1, 1.8, 2], every:[900, 1500], eyes:.16, brow:.3, nod:.12},
+  speaking:  {shift:[1.5, 2, 2], every:[1100, 1900], eyes:.12, brow:.3, nod:.12},
 };
+// What the rest of his face does as he talks, a phrase at a time: photo, how much, and when it fits.
+const PLAYS = [
+  {up:{surprised:.5}}, {up:{shock:.3}, low:{surprised:.1}}, {up:{listen:.6}}, {up:{question:.5}, not:WARM}, {up:{focused:.55}, not:WARM},
+  {up:{joy:.42}, low:{smile:.35}, not:GRAVE}, {up:{smile:.6}, low:{smile:.3}, not:GRAVE}, {up:{worried:.5}, not:WARM}, {},
+];
+// Small things bodies do, well apart so they never become a tic.
+const HUMAN = ['swallow', 'lips', 'settle', 'settle'];
 
 // The light each room throws on him, from the window's side to the far one.
 export const ROOMS = {
@@ -55,10 +64,10 @@ export const ROOMS = {
 const LIT = 'uniform vec3 lightL,lightR; varying float across;', AT = 'across=clamp(pos.x/512.,0.,1.);';
 
 // zone: how much is lower face, inside the face, and left and right eyelid.
-const SKIN_VS = `attribute vec2 pos,t0,t1,t2,t3,t4,t5,t6,t7; attribute vec4 zone; uniform vec4 view;
+const SKIN_VS = `attribute vec2 pos,t0,t1,t2,t3,t4,t5,t6,t7; attribute vec2 tv; attribute vec4 zone; uniform vec4 view; varying vec2 vt;
 varying vec4 v01,v23,v45,v67; varying vec4 vz; varying float across;
-void main(){${AT}v01=vec4(t0,t1);v23=vec4(t2,t3);v45=vec4(t4,t5);v67=vec4(t6,t7);vz=zone;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
-const SKIN_FS = `precision mediump float; uniform sampler2D s0,s1,s2,s3,s4,s5,s6,s7; uniform float up[6],low[6]; uniform vec2 shut; uniform sampler2D matte; uniform float room; ${LIT}
+void main(){${AT}v01=vec4(t0,t1);v23=vec4(t2,t3);v45=vec4(t4,t5);v67=vec4(t6,t7);vz=zone;vt=tv;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
+const SKIN_FS = `precision mediump float; uniform sampler2D s0,s1,s2,s3,s4,s5,s6,s7; uniform float up[6],low[6]; uniform vec2 shut; uniform sampler2D matte,turned; uniform float room,side; varying vec2 vt; ${LIT}
 varying highp vec4 v01,v23,v45,v67; varying vec4 vz;
 void main(){float w[6]; float sum=0.;
   for(int i=0;i<6;i++){w[i]=mix(up[i],low[i],vz.x)*vz.y;sum+=w[i];}
@@ -66,13 +75,19 @@ void main(){float w[6]; float sum=0.;
   vec3 c=texture2D(s0,v01.xy).rgb*max(0.,1.-sum)+(texture2D(s2,v23.xy).rgb*w[0]+texture2D(s3,v23.zw).rgb*w[1]+texture2D(s4,v45.xy).rgb*w[2]+texture2D(s5,v45.zw).rgb*w[3]+texture2D(s6,v67.xy).rgb*w[4]+texture2D(s7,v67.zw).rgb*w[5])*k;
   // The upper lid slides down as its photo fades in; the lashes below appear only once it lands.
   c=mix(c,texture2D(s1,v01.zw).rgb,clamp(dot(max(vz.zw,0.),smoothstep(0.,.6,shut))+dot(max(-vz.zw,0.),smoothstep(.86,1.,shut)),0.,1.));
-  if(room>.5){
+  if(room>.5||side>.001){
     // In a room, take away the grey behind him. His hair and shirt are dark and his skin has colour,
     // so each pixel tells how much of it is him; the matte says where to look.
     vec3 m=texture2D(matte,v01.xy).rgb; float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b));
     float own=max(pow(clamp((m.g-(c.r+c.g+c.b)/3.-.02)/(m.g-.27),0.,1.),.85),clamp((hi-lo-.05)/.15,0.,1.));
     float a=max(own*m.b,m.r);
-    gl_FragColor=vec4(max(c-(1.-a)*m.g,0.)*mix(lightL,lightR,across),a); return;
+    vec4 him=vec4(max(c-(1.-a)*m.g,0.),a);
+    // Turned well to one side, his hair, ears, neck and shirt come from a photo of him turned.
+    // It comes in over the other before that one goes, so the room never shows through him.
+    vec4 t=texture2D(turned,vt); float rim=1.-vz.y, over=t.a*smoothstep(0.,.55,side)*rim;
+    him=vec4(t.rgb,1.)*over+him*(1.-smoothstep(.45,1.,side)*rim)*(1.-over);
+    if(room<.5)him=vec4(him.rgb+(1.-him.a)*m.g,1.);
+    gl_FragColor=vec4(him.rgb*mix(lightL,lightR,across),him.a); return;
   }
   // Melt the photo's edges into the backdrop around it.
   vec2 v0=v01.xy, e=clamp(v0,vec2(.004),vec2(.996,.8));
@@ -88,7 +103,18 @@ void main(){float g=irisR>0.?1.-smoothstep(irisR*.9,irisR*2.3,distance(a,iris.xy
   gl_FragColor=vec4(texture2D(A,a-iris.zw*g,soft).rgb*s*mix(lightL,lightR,across),1.);}`;
 // The room, filling the stage like a photo behind him, and fading from one hour to the next.
 const ROOM_VS = `attribute vec2 pos; uniform vec2 fit; varying vec2 a; void main(){a=pos*fit*vec2(.5,-.5)+.5;gl_Position=vec4(pos,0.,1.);}`;
-const ROOM_FS = `precision mediump float; uniform sampler2D A,B; uniform float turn; varying vec2 a; void main(){gl_FragColor=mix(texture2D(A,a),texture2D(B,a),turn);}`;
+const ROOM_FS = `precision highp float; uniform sampler2D A,B; uniform float turn,t,still; uniform vec2 sway; varying vec2 a;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.7,78.2)))*437.5);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+void main(){
+  vec2 p=(a-.5)*.97+.5+sway; vec3 c=mix(texture2D(A,p),texture2D(B,p),turn).rgb;
+  // Light from the window drifts as if leaves moved outside it, less towards the far wall.
+  c*=1.+still*(noise(vec2(p.x*2.2-t*.05,p.y*1.6+t*.03))-.5)*.16*(1.1-p.x);
+  // Steam from the karak on the table.
+  float up=(.86-p.y)/.34; vec2 q=vec2((p.x-.118-sin(up*5.-t*.7)*.006*up)*(1.6-.7*up),p.y);
+  float plume=exp(-q.x*q.x*2600.)*smoothstep(0.,.12,up)*smoothstep(1.,.25,up);
+  c+=still*vec3(1.,.96,.9)*plume*noise(vec2(q.x*60.,p.y*13.+t*.55))*noise(vec2(q.x*25.+3.,p.y*6.+t*.35))*.42*(.35+dot(c,vec3(.4)));
+  gl_FragColor=vec4(c,1.);}`;
 
 export class Face {
   constructor(host) {
@@ -103,6 +129,8 @@ export class Face {
     this.mouth = () => null;       // while speaking, returns {open, photos, force}: see voice.js
     this.opening = 0;              // current lip gap
     this.now = {up: {}, low: {}, shut:0, tilt:0, nod:0, turn:0, gx:0, gy:0, lean:0, energy:0};
+    this.follow = {turn:0, tilt:0}; this.settled = {x:0, tilt:0};     // his body, a moment behind his head
+    this.play = {next:0}; this.human = 14000;
     this.point = {x:0, y:0, until:0};
     this.gaze = {x:0, y:0, next:0};
     this.pose = {turn:0, tilt:0, nod:0, brow:0, face:'listen', next:0, mode:'idle'};
@@ -139,11 +167,16 @@ export class Face {
   // He leans on a word: a small dip of the head, and now and then the brows go up with it.
   accent() {
     this.moves.push({kind: 'beat', size: .6 + Math.random()*.6, side: Math.random() - .5, at: performance.now()});
-    if (Math.random() < .45) this.brows = 1;
+    if (Math.random() < .6) this.brows = .7 + Math.random()*.5;
   }
   // Called while you speak, so he leans in and reacts to your voice.
   hearing(level) { this.heard = Math.max(this.heard, clamp(level, 0, 1)); }
   look(x, y) { this.point = {x: clamp(x, -1, 1), y: clamp(y, -1, 1), until: performance.now() + 2500}; }
+
+  // Loads what cuts him out of the grey behind him.
+  cut() {
+    return this.cutting ??= fetch('assets/rooms/matte.webp').then(r => { if (!r.ok) throw Error(`matte: ${r.status}`); return r.blob(); }).then(b => createImageBitmap(b)).then(im => { this.matte = this.texture(im); }).catch(e => { this.cutting = null; throw e; });
+  }
 
   // Seats him in a room, or back in the studio with null. Call it again as the light changes.
   async sit(name) {
@@ -152,8 +185,8 @@ export class Face {
     this.seat = name;
     if (name) {
       const load = n => this.rooms[n] ??= fetch(`assets/rooms/${n}.webp`).then(r => { if (!r.ok) throw Error(`${n}: ${r.status}`); return r.blob(); }).then(b => createImageBitmap(b)).then(im => ({ratio: im.width/im.height, texture: this.texture(im)}));
-      try { const [view, matte] = await Promise.all([load(name), load('matte')]); if (this.seat !== name) return; this.matte = matte.texture; name = {name, view, light: ROOMS[name], at: performance.now(), from: this.room}; name.from && (name.from.from = null); }
-      catch (e) { console.error(e); this.seat = this.room?.name ?? null; delete this.rooms[name]; delete this.rooms.matte; return; }
+      try { const [view] = await Promise.all([load(name), this.cut()]); if (this.seat !== name) return; name = {name, view, light: ROOMS[name], at: performance.now(), from: this.room}; name.from && (name.from.from = null); }
+      catch (e) { console.error(e); this.seat = this.room?.name ?? null; delete this.rooms[name]; return; }
     }
     this.room = name; document.body.toggleAttribute('data-room', !!name);
   }
@@ -190,9 +223,15 @@ export class Face {
       this.photos[name] = {texture: this.texture(image), uv: buffer(uv)};
     };
     images.forEach((im, i) => add(FIRST[i], im));
+    // Where each point falls in the photos of him turned: where a full turn puts it.
+    const turned = side => fetch(`assets/turn${side}.webp`).then(r => { if (!r.ok) throw Error(`turn${side}: ${r.status}`); return r.blob(); }).then(b => createImageBitmap(b, {premultiplyAlpha: 'none'})).then(im => {
+      const uv = new Float32Array(n*2), d = this.delta['turn' + side], swell = flat(m.swell[side]);
+      for (let i = 0; i < n*2; i++) uv[i] = (this.base[i] + d[i]*(i >> 1 < 468 ? 1 : m.head[i >> 1]) + swell[i])/m.size;
+      return {swell, texture: this.texture(im, gl.RGBA), uv: buffer(uv)};
+    });
     // Mouths next, since he may be asked to talk at once. One that fails to load is just not used.
     const rest = [...m.mouths, ...m.panels.filter(p => !m.mouths.includes(p) && !FIRST.includes(p))];
-    this.all = Promise.all([0, 1, 2, 3].map(async () => { while (rest.length) { const p = rest.shift(); await photo(p).then(im => add(p, im)).catch(e => console.error(e)); } }));
+    this.all = Promise.all([Promise.all([turned('L'), turned('R'), this.cut()]).then(([L, R]) => { this.turns = {L, R}; }).catch(e => console.error(e)), ...[0, 1, 2, 3].map(async () => { while (rest.length) { const p = rest.shift(); await photo(p).then(im => add(p, im)).catch(e => console.error(e)); } })]);
     this.wall = this.program(ROOM_VS, ROOM_FS); this.wallBuf = buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
     this.skin = this.program(SKIN_VS, SKIN_FS); this.hole = this.program(HOLE_VS, HOLE_FS);
     this.zoneBuf = buffer(this.zone);
@@ -204,10 +243,10 @@ export class Face {
     requestAnimationFrame(tick);
   }
 
-  texture(image) {
+  texture(image, kind = this.gl.RGB) {
     const gl = this.gl, texture = gl.createTexture(), two = 'WebGL2RenderingContext' in window && gl instanceof WebGL2RenderingContext;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+    gl.texImage2D(gl.TEXTURE_2D, 0, kind, kind, gl.UNSIGNED_BYTE, image);
     if (two) gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, two ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -234,12 +273,12 @@ export class Face {
     if (!w || !h) return;
     this.canvas.width = Math.round(w*d); this.canvas.height = Math.round(h*d);
     // Stand him on the bottom edge, as large as fits with his hair below the header.
-    const s = Math.min((h - 40)/(CROP - 14), w/290);
-    this.view = [2*s/w, -2*s/h, -2*s*this.mesh.pivot[0]/w, 2*s*CROP/h - 1];
+    const s = Math.min((h - 40)/(CROP - 14)*BACK, w/325), side = clamp(w/h - 1.1, 0, .5)*.2;    // a little to one side where there is room
+    this.view = [2*s/w, -2*s/h, -2*s*this.mesh.pivot[0]/w - side, 2*s*CROP/h - 1];
   }
 
   frame(t) {
-    const dt = Math.min(.05, (t - this.last)/1000); this.last = t;
+    const dt = Math.min(.05, (t - this.last)/1000); this.last = t; this.step = dt;
     const s = this.now, e = EXPRESSIONS[this.name], still = this.calm.matches ? .35 : 1, habit = HABITS[this.mode];
     const talk = this.mouth();
     const full = this.level, to = {shut: e.shut ?? 0, tilt: (e.tilt ?? 0)*full, nod: (e.nod ?? 0)*full, turn: (e.turn ?? 0)*full, gx: e.gx ?? 0, gy: e.gy ?? 0, lean: this.mode === 'listening' ? 1 + this.heard*.6 : 0, energy: 0};
@@ -267,10 +306,10 @@ export class Face {
     if (talk) {
       // Words own the mouth. The mood stays only as a hint around it.
       const said = Object.values(talk.photos).reduce((a, b) => a + b, 0), keep = 1 - .75*Math.min(1, said);
-      for (const k in low) low[k] *= ['laugh', 'amused', 'smile', 'surprised'].includes(k) ? keep*.35 : keep;
-      if (low.laugh || low.amused || low.smile) low.soft = (low.soft ?? 0) + keep*.6;
+      for (const k in low) low[k] *= ['laugh', 'joy', 'amused', 'smile', 'surprised', 'shock'].includes(k) ? keep*.35 : keep;
+      if (low.laugh || low.joy || low.amused || low.smile) low.soft = (low.soft ?? 0) + keep*.6;
       // Louder syllables open wider, and the loudest borrow from the stronger photos.
-      const force = talk.force ?? .6, lift = clamp((force - .7)/.3, 0, 1)*.55;
+      const force = talk.force ?? .6, lift = clamp((force - .4)/.45, 0, 1)*.9;
       for (const [k, v] of Object.entries(talk.photos)) {
         const w = v*(['mbp', 'fv', 'oo', 'w'].includes(k) ? 1 : .66 + .5*force);
         low[k] = w*(STRONG[k] ? 1 - lift : 1);
@@ -281,12 +320,36 @@ export class Face {
     }
 
     this.brows = (this.brows ?? 0)*Math.exp(-dt*4.5);
-    if (this.brows > .02 && !['concern', 'serious'].includes(this.name)) up.surprised = (up.surprised ?? 0) + this.brows*.3;
+    if (this.brows > .02 && !['concern', 'serious'].includes(this.name)) up.surprised = (up.surprised ?? 0) + this.brows*.5;
+
+    // His brows, eyes and cheeks change with each phrase, and more so when he is loud.
+    if (talk && t > this.play.next) {
+      const fit = PLAYS.filter(p => p !== this.play.what && !p.not?.includes(this.name));
+      this.play = {what: fit[Math.random()*fit.length | 0], much: .7 + Math.random()*.4, next: t + 900 + Math.random()*1500};
+    }
+    if (talk) {
+      const {what, much} = this.play, live = much*(.55 + s.energy*.6);
+      for (const k in what.up) up[k] = (up[k] ?? 0) + what.up[k]*live;
+      for (const k in what.low) low[k] = (low[k] ?? 0) + what.low[k]*live*.6;
+    } else this.play.next = 0;
+    // Now and then he swallows, wets his lips or shifts in his seat, never while he talks.
+    if (t > this.human && !talk) {
+      this.moves.push({kind: HUMAN[Math.random()*HUMAN.length | 0], size: 1, at: t});
+      this.human = t + 22000 + Math.random()*26000;
+    }
+    for (const m of this.moves) {
+      const p = clamp((t - m.at)/(LASTS[m.kind] ?? 950), 0, 1), w = Math.sin(p*Math.PI);
+      if (m.kind === 'swallow') low.mm = (low.mm ?? 0) + w*.6;
+      if (m.kind === 'lips') { low.mm = (low.mm ?? 0) + Math.sin(clamp(p*1.7, 0, 1)*Math.PI)*.8; low.soft = (low.soft ?? 0) + Math.sin(clamp(p*1.7 - .7, 0, 1)*Math.PI)*.35; }
+      if (m.kind === 'settle' && !m.done) { m.done = true; this.settled = {x: around(9), tilt: around(1.6)}; this.air = {kind: 'in', at: t, until: t + 420}; }
+    }
 
     // Small eye movements, so he never stares. He looks at you while listening.
     if (t > this.gaze.next && this.gaze.back) { this.gaze = {x: 0, y: 0, next: t + 1500 + Math.random()*900}; if (Math.random() < .6) this.blink(); }
     if (t > this.gaze.next) {
-      this.gaze = {x: around(habit.eyes), y: around(habit.eyes*.5), next: t + 1100 + Math.random()*2600};
+      // People look away about a third of the time they talk, to find the next words.
+      if (talk && Math.random() < .3) this.glance(500 + Math.random()*700);
+      else this.gaze = {x: around(habit.eyes), y: around(habit.eyes*.5), next: t + 1100 + Math.random()*(talk ? 1500 : 2600)};
     }
     // Every so often he settles into a new pose; sooner when what he is doing changes.
     const pose = this.pose;
@@ -300,7 +363,7 @@ export class Face {
     up.listen = (up.listen ?? 0) + (this.mode === 'listening' ? this.heard*.25 : 0);
     to.gx += this.gaze.x; to.gy += this.gaze.y;
     if (t < this.point.until && this.mode !== 'thinking') { to.gx += this.point.x*.35; to.gy += this.point.y*.3; }
-    to.turn += to.gx*.6;
+    to.turn += to.gx*(this.gaze.back ? 1.1 : .6);
 
     const ease = (from, goal, rate) => from + (goal - from)*(1 - Math.exp(-dt*rate));
     // Lips move much faster than moods.
@@ -318,12 +381,13 @@ export class Face {
     const b = t - this.blink0, blink = b < 80 ? Math.sin(b/80*Math.PI/2) : b < 115 ? 1 : b < 290 ? (1 + Math.cos((b - 115)/175*Math.PI))/2 : 0;
     let nod = 0, turn = 0, wink = 0;
     this.moves = this.moves.filter(m => {
-      const p = (t - m.at)/({wink: 420, beat: 460}[m.kind] ?? 950); if (p > 1) return false;
+      const p = (t - m.at)/(LASTS[m.kind] ?? 950); if (p > 1) return false;
       const w = Math.sin(p*Math.PI);
       if (m.kind === 'nod') nod += w*Math.sin(p*Math.PI*3)*7*(m.size ?? 1);
       if (m.kind === 'beat') { nod += w*w*4.5*m.size; turn += w*w*m.side*.5; }
       if (m.kind === 'shake') turn += w*Math.sin(p*Math.PI*5)*1.7;
       if (m.kind === 'wink') wink = w;
+      if (m.kind === 'swallow') nod += w*w*3 - Math.sin(p*Math.PI*2)*1.2;
       return true;
     });
     // Breathing: slow at rest, a breath in before he talks, let out as he goes.
@@ -339,8 +403,12 @@ export class Face {
       if (p >= 1) this.shaking = null; else shake = Math.sin((t - this.shaking.at)/1000*2*Math.PI*4.6)*Math.sin(Math.min(1, p*1.15)*Math.PI)*2.4*still;
     }
     for (const m of this.moves) if (m.kind === 'shrug') { const w = Math.sin(Math.min(1, (t - m.at)/950)*Math.PI); lift += w*w*13*m.size; }
+    // His shoulders come round after his head, less far and later, and stay a while.
+    const body = this.follow, goal = this.settled;
+    body.turn = ease(body.turn, (s.turn + turn*.3)*still, 2.1); body.tilt = ease(body.tilt, (s.tilt*.5 + goal.tilt)*still, 1.8);
+    body.x = ease(body.x ?? 0, goal.x*still, 2.2);
     this.draw({
-      shoulders: lift + shake,
+      body, shoulders: lift + shake,
       turn: s.turn + turn + drift(t, 1)*.8*still,
       nod: s.nod + nod + shake*.8 + (t < air.until && air.kind === 'sigh' && since > 600 ? Math.sin(Math.min(1, (since - 600)/1500)*Math.PI)*5 : 0) + s.gy*2 + s.energy*3*still + drift(t, 2)*1.8*still,
       tilt: s.tilt + drift(t, 3)*1.1*still + Math.sin(t/900)*s.energy*.6*still,
@@ -349,7 +417,7 @@ export class Face {
     });
   }
 
-  draw({turn, nod, tilt, breath, shoulders = 0, shutL, shutR}) {
+  draw({turn, nod, tilt, breath, shoulders = 0, shutL, shutR, body = {turn: 0, tilt: 0, x: 0}}) {
     const gl = this.gl, m = this.mesh, s = this.now, n = m.base.length;
     const {base, pos, posed, delta} = this;
     pos.set(base);
@@ -383,17 +451,28 @@ export class Face {
 
     this.opening = pos[14*2+1] - pos[13*2+1];
 
-    // Turn the head the way his turned photos do. Shoulders stay put.
+    // Turn the head the way his turned photos do.
     const [px, py] = m.pivot, a = tilt*Math.PI/180, cos = Math.cos(a), sin = Math.sin(a), grow = 1 + s.lean*.03;
-    const side = turn > 0 ? delta.turnR : delta.turnL, far = .5*Math.tanh(Math.abs(turn)*.44);   // further than half way, his ears would have to hide
+    const side = turn > 0 ? delta.turnR : delta.turnL, far = Math.tanh(Math.abs(turn)*.32), turns = this.turns;
+    const swing = 9*Math.tanh(body.turn*.4), lean = body.tilt*Math.PI/180;
     for (let i = 0; i < n; i++) {
       const x = pos[i*2], y = pos[i*2+1], h = m.head[i], near = 14 - Math.min(m.z[i], 12)*.35;
       const qx = x - px + side[i*2]*far, qy = y - py + side[i*2+1]*far + nod*(.6 + near*.012);
       const rx = (qx*cos - qy*sin)*grow + px, ry = (qx*sin + qy*cos)*grow + py;
       posed[i*2] = x + (rx - x)*h; posed[i*2+1] = y + (ry - y)*h - breath*.9*(.4 + .6*h) - shoulders*this.torso[i];
+      // The body leans and swings a little under it, and carries the head along.
+      posed[i*2] += body.x + swing*this.torso[i]; posed[i*2+1] += (x - px)*lean*this.torso[i];
     }
+    // Past half way the turned photo takes over his outline, in a third of a second.
+    const which = turn > 0 ? 'R' : 'L', full = turns?.[which];
+    this.aside = clamp((this.aside ?? 0) + (this.step ?? 0)*(full && (this.showing === which || !this.aside) && far > (this.aside > 0 ? .3 : .5) ? 2.8 : -2.8), 0, 1);
+    if (this.aside > 0 && (!this.showing || this.aside < .15)) this.showing = which;
+    if (!this.aside) this.showing = null;
+    // As it does, his outline grows into the one in that photo, so the two never show side by side.
+    const into = this.showing && turns[this.showing].swell, grown = this.aside*this.aside*(3 - 2*this.aside);
+    if (into) for (let i = 0; i < n; i++) { posed[i*2] += into[i*2]*grown; posed[i*2+1] += into[i*2+1]*grown; }
     // Keep the photo's outer edge still, so it meets the backdrop.
-    for (let i = 468; i < n; i++) if (base[i*2] < 1 || base[i*2] > m.size-1 || base[i*2+1] < 1) { posed[i*2] = base[i*2]; posed[i*2+1] = base[i*2+1]; }
+    if (!this.room) for (let i = 468; i < n; i++) if (base[i*2] < 1 || base[i*2] > m.size-1 || base[i*2+1] < 1) { posed[i*2] = base[i*2]; posed[i*2+1] = base[i*2+1]; }
 
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     this.lit();
@@ -417,8 +496,8 @@ export class Face {
         const U = at(u), L = at(l);
         rows.push([posed[u*2], posed[u*2+1], ...U, .84*dim], [posed[l*2], posed[l*2+1], ...L, dim]);
       });
-      const c = toUv(...eye.iris);
-      this.fill(rows, 'listen', [...c, s.gx*5/E, s.gy*2.4/E], eye.irisR/E);
+      const c = toUv(...eye.iris), keep = far*Math.sign(turn)*.75;    // he keeps looking at you as his head turns
+      this.fill(rows, 'listen', [...c, (clamp(s.gx - keep*.8, -1.4, 1.4))*6.5/E, s.gy*3.8/E], eye.irisR/E);
     });
 
     const p = this.skin;
@@ -427,8 +506,11 @@ export class Face {
     const used = ['neutral', 'closed', ...mix.map(k => k.p)];
     while (used.length < SLOTS + 2) used.push('neutral');
     used.forEach((name, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.photos[name].texture); gl.uniform1i(p.u('s' + i), i); });
-    gl.uniform1f(p.u('room'), this.room ? 1 : 0); gl.uniform1i(p.u('matte'), SLOTS + 2);
-    if (this.room) { gl.activeTexture(gl.TEXTURE0 + SLOTS + 2); gl.bindTexture(gl.TEXTURE_2D, this.matte); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
+    gl.uniform1f(p.u('room'), this.room ? 1 : 0); gl.uniform1i(p.u('matte'), SLOTS + 2); gl.uniform1i(p.u('turned'), SLOTS + 3);
+    const over = this.showing && this.turns[this.showing]; gl.uniform1f(p.u('side'), 0);
+    if (this.matte) { gl.activeTexture(gl.TEXTURE0 + SLOTS + 2); gl.bindTexture(gl.TEXTURE_2D, this.matte); }
+    if (over) { gl.activeTexture(gl.TEXTURE0 + SLOTS + 3); gl.bindTexture(gl.TEXTURE_2D, over.texture); }
+    if (this.room) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
     this.shine(p);
     const six = f => Array.from({length: SLOTS}, (_, i) => mix[i] ? f(mix[i], i) : 0);
     gl.uniform4fv(p.u('view'), this.view);
@@ -458,6 +540,8 @@ export class Face {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.posBuf); gl.bufferData(gl.ARRAY_BUFFER, posed, gl.DYNAMIC_DRAW);
     feed(this.posBuf, 'pos'); feed(this.zoneBuf, 'zone', 4);
     used.forEach((name, i) => feed(this.photos[name].uv, 't' + i));
+    if (over) { feed(over.uv, 'tv'); gl.uniform1f(p.u('side'), this.aside); }
+    else gl.disableVertexAttribArray(p.a('tv'));
     gl.uniform1fv(p.u('up'), six(k => k.up)); gl.uniform1fv(p.u('low'), six(k => k.low)); gl.uniform2f(p.u('shut'), shutL, shutR);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.tris);
     gl.drawElements(gl.TRIANGLES, this.triCount, gl.UNSIGNED_SHORT, 0);
@@ -475,6 +559,9 @@ export class Face {
     const gl = this.gl, p = this.wall, {view, from} = this.room, wide = this.canvas.width/this.canvas.height/view.ratio;
     gl.useProgram(p.p);
     [from?.view ?? view, view].forEach((v, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, v.texture); gl.uniform1i(p.u('AB'[i]), i); });
+    // The view sways a touch, as if someone held the camera, and he moves less than the wall behind him.
+    const t = performance.now(), still = this.calm.matches ? 0 : 1;
+    gl.uniform1f(p.u('t'), t/1000 % 3600); gl.uniform1f(p.u('still'), still); gl.uniform2f(p.u('sway'), drift(t*.35, 7)*.006*still, drift(t*.3, 9)*.004*still);
     gl.uniform1f(p.u('turn'), this.turn); gl.uniform2f(p.u('fit'), Math.min(1, wide), Math.min(1, 1/wide));
     const loc = p.a('pos'); gl.bindBuffer(gl.ARRAY_BUFFER, this.wallBuf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

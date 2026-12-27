@@ -52,14 +52,19 @@ He is told what he said just before, so his tone carries on from one sentence to
 
 ## His face
 
-- **Mouth.** Each sound has its own photo: 16 mouth shapes, including a throaty one for خ غ ح ع, and five stronger ones that come in when his voice gets louder. The voice service says when each letter is spoken, so the shapes follow the real sound. A shape is held about 120 ms, since lips that change on every letter look frantic. Lips closing for م and ب may be quicker.
+- **Mouth.** Each sound has its own photo: 16 mouth shapes, including a throaty one for خ غ ح ع, and five stronger ones that come in when his voice gets louder. The voice service says when each letter is spoken, so the shapes follow the real sound. A shape is held about 120 ms, since lips that change on every letter look frantic. Lips closing for م and ب may be quicker. On the loudest open sounds the mouth opens wider, not faster.
+- **The rest of his face.** With each phrase his brows lift, his eyes narrow or his cheeks rise, more so when he is loud. Warm moods get no frowns, and grave ones no smiles.
+- **At rest** he looks quietly pleased to see you, not blank. A real smile or laugh reaches his eyes.
+- **Thinking** is a look up and away, never a frown.
+- **Head and body.** His head turns first; his neck and shoulders follow a moment later and less far. His eyes stay on you as he turns.
+- **Small habits.** Every 20 to 50 seconds, and never while he talks, he swallows, wets his lips or shifts in his seat. More often would be a tic.
 - **Breath and shoulders.** His shoulders rise and fall as he breathes. He takes a breath before he speaks.
-- **Eyes.** He looks aside at the start of a long thought, and back at you for the point.
+- **Eyes.** He looks aside at the start of a long thought, and now and then while talking to find the next words, then back at you for the point.
 - **Blink.** The upper lid slides down over the eye; it never fades. It shuts in 80 ms and opens more slowly, about 0.3 seconds in all, every 3 to 7 seconds.
 
 ## His place
 
-He sits in a diwaniya with red sadu cushions and brass coffee pots, out of focus as in a portrait. The light follows the hour where you are, and falls on him too: brighter on the window's side, warm at sunset, low at night with the lamp lit. The room is ours, made in 3D, so no one's photo is used.
+He sits in a diwaniya with red sadu cushions and brass coffee pots, out of focus as in a portrait. The light follows the hour where you are, and falls on him too: brighter on the window's side, warm at sunset, low at night with the lamp lit. Steam rises from the karak, the window light drifts, and the view sways very slightly. All of that stops for anyone whose device asks for less motion. He sits back from the camera, a little to one side on a wide screen. The room is ours, made in 3D, so no one's photo is used.
 
 ## Language
 

@@ -28,8 +28,14 @@ MOUTHS = {
 EXTRA = 'larger-mouths-and-turns/'
 # The same sounds said with force.
 MOUTHS |= {'mm': EXTRA + '01-mm', 'ff': EXTRA + '02-ff', 'eee': EXTRA + '03-ee', 'ooo': EXTRA + '04-oo', 'aaa': EXTRA + '05-aa'}
-# The head turns only teach the page how his features move. They are never shown.
-TURNS = {'left': EXTRA + '06-head-left', 'right': EXTRA + '07-head-right'}
+# Six more from one sheet, by column and row. They are closer or further away than the rest, so each
+# is first brought to the neutral photo's framing. The bottom row shares one framing, the middle one's.
+SHEET = 'Arab Man Six-Pose Expression Reference Sheet'
+POSES = {'joy': (0, 0), 'shock': (1, 0), 'ponder': (2, 0)}
+# How far to shift the turned ones so his neck stays where it is.
+NECK = {'wideL': -18, 'wideR': 7}
+WIDE = {'wideL': (0, 1), 'wide': (1, 1), 'wideR': (2, 1)}
+FACES |= {n: None for n in POSES}
 NAMES = [*FACES, *MOUTHS]
 LIP_UP = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308]
 LIP_LOW = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308]
@@ -62,10 +68,21 @@ def smooth(a, b, x):
 
 def main(src, out):
     src, out = Path(src), Path(out); out.mkdir(parents=True, exist_ok=True)
-    photos = {n: Image.open(src / f'{f}.png').convert('RGB') for n, f in (FACES | MOUTHS | TURNS).items()}
+    photos = {n: Image.open(src / f'{f}.png').convert('RGB') for n, f in (FACES | MOUTHS).items() if f}
+    sheet = Image.open(src / f'{SHEET}.png').convert('RGB')
+    panels = {n: sheet.crop((c*512, r*512, c*512 + 512, r*512 + 512)).resize((1254, 1254), Image.BICUBIC) for n, (c, r) in (POSES | WIDE).items()}
 
     found = {}
     with mp.solutions.face_mesh.FaceMesh(static_image_mode=True, refine_landmarks=True, max_num_faces=1) as mesh:
+        def find(p):
+            return np.array([[q.x*SIZE, q.y*SIZE] for q in mesh.process(np.asarray(p.resize((1024, 1024), Image.LANCZOS))).multi_face_landmarks[0].landmark])
+        goal = find(photos['neutral'])
+        for name, p in panels.items():
+            to = similarity(find(panels['wide'] if name in WIDE else p)[STEADY], goal[STEADY])
+            to[0, 2] += NECK.get(name, 0)
+            back = np.linalg.inv(np.vstack([to, [0, 0, 1]]))[:2]
+            back[:, 2] *= 1254/SIZE
+            photos[name] = p.transform((1254, 1254), Image.AFFINE, back.ravel().tolist(), Image.BICUBIC)
         for name, p in photos.items():
             faces = mesh.process(np.asarray(p.resize((1024, 1024), Image.LANCZOS))).multi_face_landmarks
             if not faces:
@@ -101,6 +118,12 @@ def main(src, out):
     grid = np.stack([gx.ravel(), gy.ravel()], 1)
     grid = grid[outside(grid) > 9]
     base = np.vstack([face, grid])
+    x, y = ((face - face.mean(0)) / 100).T; zz = depth[:468] / 50
+    basis = np.stack([np.ones(468), x, y, zz, x*x, y*y, x*y, x*zz, y*zz, zz*zz], 1)
+
+    # He looks up with his head turned. The page turns his head itself, so keep only the expression.
+    k = NAMES.index('ponder'); raw = shapes[k][:468] - face
+    shapes[k] = shapes[k].copy(); shapes[k][:468] -= basis @ np.linalg.lstsq(basis, raw, rcond=None)[0]
 
     # Skin and hair near the edge of the face follow it, fading with distance.
     dist = np.linalg.norm(grid[:, None] - oval[None], axis=2)
@@ -133,14 +156,11 @@ def main(src, out):
 
     # How features travel when he turns his head: measured on the two turned photos, then
     # smoothed, since only depth and place should decide it.
-    x, y = ((face - face.mean(0)) / 100).T; zz = depth[:468] / 50
-    basis = np.stack([np.ones(468), x, y, zz, x*x, y*y, x*y, x*zz, y*zz, zz*zz], 1)
-    for name in ['left', 'right']:
-        raw = found[name][:468, :2] - face
-        raw -= (raw[234] + raw[454]) / 2 * .6      # mostly turning, only a little leaning
+    for name in ['wideL', 'wideR']:
+        raw = found[name][:468, :2] - found['wide'][:468, :2]
         even = basis @ np.linalg.lstsq(basis, raw, rcond=None)[0]
         print(f'{name:9} nose {even[1].round(1)} ears {even[234].round(1)} {even[454].round(1)} left over {np.abs(raw - even).mean():.2f}px')
-        even *= 40 / abs(even[1, 0])       # both sides turn equally far
+        photos[name].save(out / f'{name}.png')      # tools/turns.py cuts these out
         spread = np.exp(-(np.maximum(0, outside(grid)) / 120)**2)[:, None]
         deltas['turnR' if even[1, 0] > 0 else 'turnL'] = np.vstack([even, near @ even[OVAL] * spread])
 
