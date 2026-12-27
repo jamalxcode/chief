@@ -138,5 +138,6 @@ jobs:
           if [ "$(curl -fsS "$SITE/api/config" | jq '.voices | length')" != 0 ]; then
             send speak '{"text":"هلا والله، أنا چيف."}' -o "$RUNNER_TEMP/said" -D "$RUNNER_TEMP/head"
             head -1 "$RUNNER_TEMP/head" | grep -q 200 || { echo "::error::No voice: $(head -c 300 "$RUNNER_TEMP/said")"; exit 1; }
-            echo "::notice::Voice works: $(grep -i '^x-chief-voice' "$RUNNER_TEMP/head" | tr -d '\r'), $(stat -c %s "$RUNNER_TEMP/said") bytes"
+            send speak '{"text":"Hey, good to see you."}' -o "$RUNNER_TEMP/english" -w '%{http_code}' | grep -q 200 || { echo "::error::No voice in English"; exit 1; }
+            echo "::notice::Voice works in Arabic and English: $(grep -i '^x-chief-voice' "$RUNNER_TEMP/head" | tr -d '\r'), $(stat -c %s "$RUNNER_TEMP/said") bytes"
           fi

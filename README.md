@@ -48,7 +48,7 @@ GitHub tests him and puts him live on Cloudflare Workers with every push to `mai
 | `CHIEF_CLOUDFLARE_TOKEN` | Lets GitHub put the site on Cloudflare. |
 | `ACCESS_CODE` | A long code you make up. Visitors must enter it, so strangers can't spend your credit. Without it Chief stays closed. |
 | `ANTHROPIC_API_KEY` | Chief's thinking. From platform.claude.com. |
-| `ELEVENLABS_API_KEY` | Main voice, and hearing: Abu Salem, a Kuwaiti voice from ElevenLabs' Voice Library. Library voices need a paid ElevenLabs plan. |
+| `ELEVENLABS_API_KEY` | Main voice, and hearing. The voice is set by its ID at the top of `server/index.js`. Library voices need a paid ElevenLabs plan. |
 | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | Backup voice, optional: Azure's Kuwaiti Fahed for Arabic, a matching male voice for English. |
 
 Give the ElevenLabs key two permissions: Text to Speech and Speech to Text. Without the second one the browser listens instead, which is weaker in Kuwaiti, and you can't cut in by talking.

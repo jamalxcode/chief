@@ -6,7 +6,7 @@ ACCESS_CODE=
 # Chief's thinking: platform.claude.com, API keys
 ANTHROPIC_API_KEY=
 
-# Voice 1: ElevenLabs, speaking as Abu Salem. Library voices need a paid plan.
+# Voice 1: ElevenLabs. Library voices need a paid plan.
 # Give the key the Speech to Text permission too, so he can hear you.
 ELEVENLABS_API_KEY=
 

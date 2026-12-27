@@ -36,7 +36,7 @@ export async function connect(askForCode) {
   if (!config?.chief) return {brain: null, tts: null, ears: null, voices: [], where: 'nowhere'};
   if (config.missing.length) return {brain: null, tts: null, ears: null, voices: [], where: 'unfinished', missing: config.missing};
   if (!config.open) await askForCode(code => post('api/login', {code}));
-  return {brain: brain(), tts: config.voices.length ? new Speaker() : null, ears: findEars(), voices: config.voices, where: 'own'};
+  return {brain: brain(), tts: config.voices.length ? new Speaker(config.voiceId) : null, ears: findEars(), voices: config.voices, where: 'own'};
 }
 
 // ElevenLabs listens if its key allows, since it knows Kuwaiti better; otherwise the browser does.
@@ -73,8 +73,8 @@ function brain() {
 // Plays sentences in order, fetching up to two ahead so he doesn't pause between them.
 class Speaker {
   tones = true;                    // takes a mood, and what was said before
-  constructor() {
-    this.quips = new Map(); this.quipping = Promise.resolve();
+  constructor(voiceId) {
+    this.voiceId = voiceId; this.quips = new Map(); this.quipping = Promise.resolve();
     this.lines = () => {}; this.places = () => {};
     this.blocked = () => {};       // called with true when the browser holds the sound back, false when it plays
     this.queue = Promise.resolve(); this.loads = []; this.gen = 0; this.now = null;
@@ -101,7 +101,7 @@ class Speaker {
   async prepare(quips, voice) {
     const kept = await caches.open('chief-quips-1').catch(() => null);
     for (const {text, mood} of quips) {
-      const key = `https://quips.invalid/${voice}/${encodeURIComponent(text)}`;
+      const key = `https://quips.invalid/${voice}-${this.voiceId}/${encodeURIComponent(text)}`;
       if (this.quips.has(voice + text)) continue;
       try {
         let r = await kept?.match(key);

@@ -18,7 +18,7 @@ test('nothing paid for works without the code', async () => {
 
 test('config names what is missing and never shows a value', async () => {
   const text = await (await call('/api/config', null, {e: {AZURE_SPEECH_KEY: 'az-secret', AZURE_SPEECH_REGION: 'x'}})).text();
-  assert.deepEqual(JSON.parse(text), {chief: true, open: false, voices: ['azure'], missing: ['ACCESS_CODE', 'ANTHROPIC_API_KEY']});
+  assert.deepEqual(JSON.parse(text), {chief: true, open: false, voices: ['azure'], voiceId: 'KylrHp6ZWnFm3rme6tlU', missing: ['ACCESS_CODE', 'ANTHROPIC_API_KEY']});
 });
 
 test('chat streams words, with the persona added by the server', async () => {
@@ -76,7 +76,7 @@ test('the chosen voice is used, and the other steps in when it fails', async () 
   assert.equal((await say('azure')).headers.get('x-chief-voice'), 'azure');
   assert.equal((await say('elevenlabs')).headers.get('x-chief-voice'), 'elevenlabs');
   assert.equal(seen.eleven.at(-1).body.language_code, 'ar');
-  assert.match(seen.eleven.at(-1).url, /\/G1QUjBCuRBbLbAmYlTgl\//);
+  assert.match(seen.eleven.at(-1).url, /\/KylrHp6ZWnFm3rme6tlU\//);
   await call('/api/speak', {text: 'hi'}, {cookie, e: {...withEleven, ELEVENLABS_VOICE_ID: 'other'}});
   assert.match(seen.eleven.at(-1).url, /\/other\//);
   seen.fail.eleven = 402;

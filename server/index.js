@@ -8,8 +8,8 @@ import {EXPECTED} from './words.js';
 const json = (body, status = 200, headers = {}) => Response.json(body, {status, headers: {'cache-control': 'no-store', ...headers}});
 const fail = (code, status) => json({code}, status);
 
-// Abu Salem, a Kuwaiti voice from ElevenLabs' Voice Library. ELEVENLABS_VOICE_ID overrides it.
-const ELEVENLABS_VOICE = 'G1QUjBCuRBbLbAmYlTgl';
+// His voice, from ElevenLabs. ELEVENLABS_VOICE_ID overrides it.
+const ELEVENLABS_VOICE = 'KylrHp6ZWnFm3rme6tlU';
 
 const voices = env => [
   ...(env.ELEVENLABS_API_KEY ? ['elevenlabs'] : []),
@@ -128,8 +128,8 @@ const xml = s => s.replace(/[<>&'"]/g, c => `&#${c.charCodeAt(0)};`);
 const SPEAK = {
   // Answers {audio_base64, alignment}: the sound, and when each character is said.
   elevenlabs(text, env, {mood, before}) {
-    // Abu Salem is an Arabic voice. Flash is quickest and keeps him so, but gives him a British or
-    // Australian accent in English; Multilingual v2 is a little slower and doesn't.
+    // Flash is quickest, but gives his English an Australian accent; Multilingual v2 is a little
+    // slower and keeps it American.
     const model = env.ELEVENLABS_MODEL || (isArabic(text) ? 'eleven_flash_v2_5' : 'eleven_multilingual_v2');
     return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(env.ELEVENLABS_VOICE_ID || ELEVENLABS_VOICE)}/with-timestamps?output_format=mp3_44100_64`, {
       method: 'POST',
@@ -223,6 +223,7 @@ export default {
         chief: true,
         open: await allowed(request, env),
         voices: voices(env),
+        voiceId: env.ELEVENLABS_VOICE_ID || ELEVENLABS_VOICE,
         missing: ['ACCESS_CODE', 'ANTHROPIC_API_KEY'].filter(k => !env[k]),
       });
       if (route === 'POST /api/login') return await login(request, env);
