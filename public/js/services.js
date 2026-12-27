@@ -99,7 +99,7 @@ class Speaker {
 
   // Small sounds are made once per browser and kept, so they are ready the moment they fit.
   async prepare(quips, voice) {
-    const kept = await caches.open('chief-quips-1').catch(() => null);
+    const kept = await caches.open('chief-quips-2').catch(() => null);
     for (const {text, mood} of quips) {
       const key = `https://quips.invalid/${voice}-${this.voiceId}/${encodeURIComponent(text)}`;
       if (this.quips.has(voice + text)) continue;

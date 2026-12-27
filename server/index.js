@@ -128,15 +128,15 @@ const xml = s => s.replace(/[<>&'"]/g, c => `&#${c.charCodeAt(0)};`);
 const SPEAK = {
   // Answers {audio_base64, alignment}: the sound, and when each character is said.
   elevenlabs(text, env, {mood, before}) {
-    // Flash is quickest, but gives his English an Australian accent; Multilingual v2 is a little
-    // slower and keeps it American.
-    const model = env.ELEVENLABS_MODEL || (isArabic(text) ? 'eleven_flash_v2_5' : 'eleven_multilingual_v2');
+    // Older models (Flash, Multilingual v2) and v3 each turn this voice into a noticeably different
+    // man. The v4 ones keep him himself in every language, and Turbo is quick enough to talk with.
+    const model = env.ELEVENLABS_MODEL || 'eleven_v4_turbo';
     return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(env.ELEVENLABS_VOICE_ID || ELEVENLABS_VOICE)}/with-timestamps?output_format=mp3_44100_64`, {
       method: 'POST',
       headers: {'xi-api-key': env.ELEVENLABS_API_KEY, 'content-type': 'application/json'},
       // Knowing what he said just before keeps his tone from starting afresh each sentence.
       body: JSON.stringify({text, model_id: model, ...(before && !/_v3/.test(model) && {previous_text: before}),
-        voice_settings: {similarity_boost: .75, stability: .5, speed: 1, ...TONE[mood]}, ...(/_v2_5$/.test(model) && {language_code: isArabic(text) ? 'ar' : 'en'})}),
+        voice_settings: {similarity_boost: .75, stability: .5, speed: 1, ...TONE[mood]}, ...(!/_v2$/.test(model) && {language_code: isArabic(text) ? 'ar' : 'en'})}),
     });
   },
   // Answers plain sound.
