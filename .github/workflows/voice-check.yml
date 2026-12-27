@@ -20,6 +20,17 @@ jobs:
             say en $m en "Hey, good to see you. I was wondering when you'd turn up. So tell me, how was your day, and what are we going to do tonight?"
             say ar $m ar "هلا والله، شلونك اليوم؟ وايد مشتاقين لك. قول لي شنو سويت، وشنو ناوي تسوي الليلة؟"
           done | tee out/times.txt
-          file out/* || true
-      - uses: actions/upload-artifact@v4
-        with: {name: voice, path: out, retention-days: 1}
+          echo "::notice::$(jq -c . out/voice.json)"
+          echo "::notice::$(tr '\n' ';' < out/times.txt)"
+      - run: |
+          pip -q install torch --index-url https://download.pytorch.org/whl/cpu
+          pip -q install transformers librosa soundfile
+          python - <<'P'
+          import glob, librosa
+          from transformers import pipeline
+          guess = pipeline('audio-classification', 'dima806/english_accents_classification')
+          for f in sorted(glob.glob('out/en-*.mp3')):
+              y, _ = librosa.load(f, sr=16000)
+              best = guess({'raw': y, 'sampling_rate': 16000}, top_k=3)
+              print(f'::notice::{f}: ' + ', '.join(f"{b['label']} {b['score']:.2f}" for b in best))
+          P
