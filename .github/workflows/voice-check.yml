@@ -1,49 +1,14 @@
-# Started by hand: makes a few short lines in a voice, to compare accents and laughs between ElevenLabs models.
-# Costs about 10 cents.
 name: Compare Chief's voice
 on:
   workflow_dispatch:
     inputs:
-      voice: {description: ElevenLabs voice ID, default: KylrHp6ZWnFm3rme6tlU}
-permissions: {}
+      voice: {default: KylrHp6ZWnFm3rme6tlU}
+permissions: {contents: read}
 jobs:
-  compare:
+  probe:
     runs-on: ubuntu-latest
     steps:
-      - env:
-          KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-          VOICE: ${{ inputs.voice }}
-        run: |
-          mkdir out; KEY=$(tr -d '[:space:]' <<< "$KEY")
-          curl -sS -H "xi-api-key: $KEY" "https://api.elevenlabs.io/v1/voices/$VOICE" | jq '{name, category, labels, description, high_quality_base_model_ids, verified_languages: [.verified_languages[]? | {language, model_id, accent, locale}], detail}' | tee out/voice.json || true
-          say() { # name model language text
-            jq -n --arg t "$4" --arg m "$2" --arg l "$3" '{text: $t, model_id: $m} + (if $m == "eleven_multilingual_v2" then {} else {language_code: $l} end)' |
-              curl -sS -m 90 -o "out/$1-$2.mp3" -w "$1 $2 %{http_code} %{time_total}s\n" -H "xi-api-key: $KEY" -H 'content-type: application/json' "https://api.elevenlabs.io/v1/text-to-speech/$VOICE?output_format=mp3_44100_64" -d @-
-          }
-          for m in eleven_flash_v2_5 eleven_multilingual_v2 eleven_v3; do
-            say en $m en "Hey, good to see you. I was wondering when you'd turn up. So tell me, how was your day, and what are we going to do tonight?"
-            say ar $m ar "هلا والله، شلونك اليوم؟ وايد مشتاقين لك. قول لي شنو سويت، وشنو ناوي تسوي الليلة؟"
-          done | tee out/times.txt
-          # Read it back, sounds included, to see whether he is understood and whether a laugh is a laugh.
-          say laugh eleven_v3 ar "[laughs] لا والله! [chuckles] عاد هذي ما تنبلع." >> out/times.txt
-          say sigh eleven_v3 ar "[sighs] الله يعينك يا خوي." >> out/times.txt
-          say laugh eleven_flash_v2_5 ar "ههههه، لا والله! عاد هذي ما تنبلع." >> out/times.txt
-          for f in out/ar-*.mp3 out/laugh-*.mp3 out/sigh-*.mp3; do
-            echo "$f: $(curl -sS -m 60 -H "xi-api-key: $KEY" -F model_id=scribe_v2 -F language_code=ar -F tag_audio_events=true -F timestamps_granularity=none -F "file=@$f" https://api.elevenlabs.io/v1/speech-to-text | jq -c '.text // .')"
-          done > out/heard.txt
-          echo "::notice::Heard back: $(sed ':a;N;$!ba;s/\n/%0A/g' out/heard.txt)"
-          head -c 300 out/en-eleven_flash_v2_5.mp3 | grep -a '"detail"' | sed 's/^/::notice::Refused: /' || true
-          echo "::notice::$(jq -c . out/voice.json)"
-          echo "::notice::$(tr '\n' ';' < out/times.txt)"
-      - run: |
-          pip -q install torch --index-url https://download.pytorch.org/whl/cpu
-          pip -q install transformers librosa soundfile
-          python - <<'P'
-          import glob, librosa
-          from transformers import pipeline
-          guess = pipeline('audio-classification', 'dima806/english_accents_classification')
-          for f in sorted(glob.glob('out/en-*.mp3')):
-              y, _ = librosa.load(f, sr=16000)
-              best = guess({'raw': y, 'sampling_rate': 16000}, top_k=3)
-              print(f'::notice::{f}: ' + ', '.join(f"{b['label']} {b['score']:.2f}" for b in best))
-          P
+      - uses: actions/checkout@v4
+      - run: pip -q install torch --index-url https://download.pytorch.org/whl/cpu && pip -q install transformers librosa soundfile requests
+      - run: python probe.py
+        env: {KEY: "${{ secrets.ELEVENLABS_API_KEY }}", VOICE: "${{ inputs.voice }}"}
