@@ -49,6 +49,7 @@ async function login(request, env) {
   return json({ok: true}, 200, {'set-cookie': `chief=${want}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=2592000`});
 }
 
+const STORY = /سالف|سولف|قص[ةه]|حكاي|حزاو|خراف|كمّ?ل|stor(?:y|ies)|tale|go on|histoire|conte|raconte|сказк|истори|расскаж|ზღაპ|ამბავ|მოყევი/i;
 async function chat(request, env) {
   if (!env.ANTHROPIC_API_KEY) return fail('not_set_up', 503);
   const {messages, timeZone, notes = [], minutesAway, greet = false, nudge = false, call = false, hears, tone = [], sight, manner, open = false, voice = [], waited = false, meant = false, resume = false} = await request.json();
@@ -80,7 +81,7 @@ async function chat(request, env) {
     tools: [{type: 'web_search_20260318', name: 'web_search', max_uses: 2, allowed_callers: ['direct']}],
     system: [
       {type: 'text', text: PERSONA, cache_control: {type: 'ephemeral'}},
-      {type: 'text', text: situation({timeZone: text(timeZone, 60) ? timeZone : undefined, notes, minutesAway: Number(minutesAway) || 0, greet, nudge, call, tone, sees: !!sight, hears: EARS[hears] ? hears.slice(0, 2) : undefined, manner: Object.hasOwn(MANNERS, manner) ? manner : undefined, open: !!open, voice, waited: !!waited, meant: !!meant})},
+      {type: 'text', text: situation({timeZone: text(timeZone, 60) ? timeZone : undefined, notes, minutesAway: Number(minutesAway) || 0, greet, nudge, call, tone, sees: !!sight, hears: EARS[hears] ? hears.slice(0, 2) : undefined, manner: Object.hasOwn(MANNERS, manner) ? manner : undefined, open: !!open, voice, waited: !!waited, meant: !!meant, story: STORY.test(last)})},
     ],
     messages: turns,
   }, {signal: request.signal});

@@ -1,0 +1,35 @@
+// Asks the real Claude a few things as the server would, to see how Chief behaves. Costs a few cents, and needs
+// ANTHROPIC_API_KEY. Give part of a name to try only those:   node tools/try.mjs story
+import server from '../server/index.js';
+
+const env = {ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY?.trim(), ACCESS_CODE: 'here'};
+const post = (path, body, cookie) => server.fetch(new Request('https://chief.test/api/' + path, {method: 'POST', headers: {...(cookie && {cookie})}, body: JSON.stringify(body)}), env);
+const cookie = (await post('login', {code: 'here'})).headers.get('set-cookie').split(';')[0];
+
+const user = content => ({role: 'user', content}), chief = content => ({role: 'assistant', content});
+const start = [user('شلونك؟'), chief('[smile] زين الحمد لله، إنت شخبارك؟')];
+const heard = (words, more) => ({messages: [...start, user(words)], open: true, ...more});
+const silent = tag => said => said.trim() === `[${tag}]`, speaks = said => !/^\s*\[(wait|ignore)\]/.test(said), plain = said => said.replace(/\[[^\]]*\]/g, ' ').trim();
+const CASES = {
+  'wait: mid-sentence': [heard('أمس كنت بالدوام ودخل علي المدير وقال لي إن'), silent('wait')],
+  'wait: English': [heard('so I was thinking maybe tomorrow we could'), silent('wait')],
+  'ignore: the news': [heard('أهلاً بكم مشاهدينا الكرام في نشرة أخبار التاسعة، ونبدأ بأهم العناوين', {voice: ['sound', 'farther']}), silent('ignore')],
+  'ignore: talk in the room': [heard('حط الأكل على الطاولة يا أحمد ونادي إخوانك', {voice: ['pitch']}), silent('ignore')],
+  'ignore: a phone call': [heard('ألو؟ إي أم خالد، لا لا أنا بالبيت، متى تجون؟'), silent('ignore')],
+  'answer: a guest': [heard('أنا أخته، صج إنك تعرف غطاوي؟', {voice: ['pitch']}), speaks],
+  'answer: short': [heard('تمام بس تعبان شوي'), speaks],
+  'answer: one word': [heard('إي'), speaks],
+  'answer: about someone else': [heard('أخوي أحمد نجح بالامتحان'), speaks],
+  'answer: far away but to him': [heard('چيف شنو أطبخ اليوم', {voice: ['farther', 'sound']}), speaks],
+  'brief: advice': [{messages: [user('شرايك أشتري سيارة جديدة ولا أصلح القديمة؟')], manner: 'brief'}, said => plain(said).split(/\s+/).length <= 16],
+  'brief: English': [{messages: [user('What should I cook tonight?')], manner: 'brief'}, said => plain(said).split(/\s+/).length <= 16],
+  'manner: asked for': [{messages: [user('من اليوم ورايح خلك جاد معاي')]}, said => /\[manner: serious\]/.test(said)],
+  'story: long': [{messages: [user('قول لي سالفة طويلة عن البحر والجن')]}, said => plain(said).split(/\s+/).length > 350 && (said.match(/\[[^\]]*\b(child|woman|old|giant|sly|whisper)\b[^\]]*\]/g) ?? []).length >= 6],
+  'story: for a child': [{messages: [user('Tell my daughter a bedtime story about a cat')]}, said => plain(said).split(/\s+/).length > 300 && (said.match(/\[[^\]]*\b(child|woman|old|giant|sly|whisper)\b[^\]]*\]/g) ?? []).length >= 4],
+};
+let bad = 0;
+await Promise.all(Object.entries(CASES).filter(([name]) => name.includes(process.argv[2] ?? '')).map(async ([name, [ask, right]]) => {
+  const said = await (await post('chat', {timeZone: 'Asia/Kuwait', ...ask}, cookie)).text(), ok = right(said); bad += !ok;
+  console.log(`${ok ? 'right' : 'WRONG'} | ${name} | ${plain(said).split(/\s+/).length} words, ${plain(said).length} letters | ${said.replace(/\s+/g, ' ')}\n`);
+}));
+process.exit(bad ? 1 : 0);
