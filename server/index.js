@@ -5,6 +5,9 @@ import Anthropic from '@anthropic-ai/sdk';
 import {persona, situation} from '../public/js/persona.js';
 import {EARS, languageOf} from '../public/js/languages.js';
 import {EXPECTED} from './words.js';
+import {TONES} from '../public/js/tone.js';
+import {calls} from './calls.js';
+export {Caller} from './calls.js';
 
 const json = (body, status = 200, headers = {}) => Response.json(body, {status, headers: {'cache-control': 'no-store', ...headers}});
 const fail = (code, status) => json({code}, status);
@@ -48,17 +51,21 @@ async function login(request, env) {
 
 async function chat(request, env) {
   if (!env.ANTHROPIC_API_KEY) return fail('not_set_up', 503);
-  const {messages, timeZone, notes = [], minutesAway, greet = false, nudge = false, hears} = await request.json();
+  const {messages, timeZone, notes = [], minutesAway, greet = false, nudge = false, call = false, hears, tone = [], sight} = await request.json();
   const text = (s, most) => typeof s === 'string' && s.length > 0 && s.length <= most;
-  const fine = Array.isArray(messages) && messages.length <= 40 && (greet || nudge || messages.at(-1)?.role === 'user')
+  const fine = Array.isArray(messages) && messages.length <= 40 && (greet || nudge || call || messages.at(-1)?.role === 'user')
     && messages.every(m => (m.role === 'user' || m.role === 'assistant') && text(m.content, 4000))
-    && Array.isArray(notes) && notes.length <= 80 && notes.every(n => text(n, 300));
+    && Array.isArray(notes) && notes.length <= 80 && notes.every(n => text(n, 300))
+    && Array.isArray(tone) && tone.every(w => TONES.includes(w)) && (sight === undefined || text(sight, 250_000) && /^[A-Za-z0-9+/]+=*$/.test(sight));
   if (!fine) return fail('invalid', 400);
   const turns = messages.map(({role, content}) => ({role, content}));
   // He may have spoken first, and Claude expects the person to.
   if (turns[0]?.role !== 'user') turns.unshift({role: 'user', content: '(They opened the page.)'});
   if (greet && turns.length > 1) turns.push({role: 'user', content: '(They opened the page again.)'});
   if (nudge) turns.push({role: 'user', content: '(Silence.)'});
+  if (call) turns.push({role: 'user', content: '(They are away, and you are about to message them.)'});
+  const last = turns.at(-1).content;
+  if (sight) turns.push({role: 'user', content: [{type: 'image', source: {type: 'base64', media_type: 'image/jpeg', data: sight}}, {type: 'text', text: turns.pop().content}]});
 
   const client = new Anthropic({apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 45_000});
   let stream;
@@ -72,7 +79,7 @@ async function chat(request, env) {
     tools: [{type: 'web_search_20260318', name: 'web_search', max_uses: 2, allowed_callers: ['direct']}],
     system: [
       {type: 'text', text: PERSONA, cache_control: {type: 'ephemeral'}},
-      {type: 'text', text: situation({timeZone: text(timeZone, 60) ? timeZone : undefined, notes, minutesAway: Number(minutesAway) || 0, greet, nudge, hears: EARS[hears] ? hears.slice(0, 2) : undefined})},
+      {type: 'text', text: situation({timeZone: text(timeZone, 60) ? timeZone : undefined, notes, minutesAway: Number(minutesAway) || 0, greet, nudge, call, tone, sees: !!sight, hears: EARS[hears] ? hears.slice(0, 2) : undefined})},
     ],
     messages: turns,
   }, {signal: request.signal});
@@ -86,7 +93,7 @@ async function chat(request, env) {
         // A search takes a few seconds, so he says he is looking.
         if (e.type === 'content_block_start' && e.content_block.type === 'server_tool_use' && !spoken) {
           spoken = true;
-          yield `[thinking] ${LOOKING[languageOf(turns.at(-1).content)]} `;
+          yield `[thinking] ${LOOKING[languageOf(last)]} `;
         }
       }
       const {stop_reason, content} = await stream.finalMessage();
@@ -241,10 +248,11 @@ export default {
         open: await allowed(request, env),
         voices: voices(env),
         voiceId: env.ELEVENLABS_VOICE_ID || ELEVENLABS_VOICE,
+        calls: !!env.CALLS,
         missing: ['ACCESS_CODE', 'ANTHROPIC_API_KEY'].filter(k => !env[k]),
       });
       if (route === 'POST /api/login') return await login(request, env);
-      const paid = {'POST /api/chat': chat, 'POST /api/speak': speak, 'GET /api/hear': (_, env) => canHear(env), 'POST /api/hear': hear, 'POST /api/pass': pass}[route];
+      const paid = {'POST /api/chat': chat, 'POST /api/speak': speak, 'GET /api/hear': (_, env) => canHear(env), 'POST /api/hear': hear, 'POST /api/pass': pass, 'POST /api/calls': calls}[route];
       if (paid) {
         if (!await allowed(request, env)) return fail('locked', 401);
         if (await limited(env.TALK_LIMIT, request)) return fail('rate_limited', 429);

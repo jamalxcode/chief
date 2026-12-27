@@ -137,6 +137,12 @@ jobs:
           try "French" '{"messages":[{"role":"user","content":"Salut ! Ça va aujourd’hui ?"}],"timeZone":"Asia/Kuwait","hears":"fr-FR"}'
           try "Georgian" '{"messages":[{"role":"user","content":"გამარჯობა! როგორ ხარ დღეს?"}],"timeZone":"Asia/Kuwait","hears":"ka-GE"}'
           try "Breaks a silence" '{"messages":[{"role":"user","content":"هلا چيف"},{"role":"assistant","content":"[smile] هلا والله!"}],"nudge":true,"timeZone":"Asia/Kuwait"}'
+          try "Hears a tired voice" '{"messages":[{"role":"user","content":"لا عادي، ما فيني شي"}],"tone":["quieter","slower","flatter"],"timeZone":"Asia/Kuwait"}'
+          try "Writes first" '{"messages":[],"notes":["اسمه ناصر","ولده عنده مباراة كورة يوم الجمعة"],"minutesAway":2000,"call":true,"timeZone":"Asia/Kuwait"}'
+          python3 -m pip -q install pillow && python3 -c "from PIL import Image; Image.open('public/assets/rooms/day.webp').convert('RGB').resize((512, 288)).save('$RUNNER_TEMP/see.jpg', quality=70)"
+          base64 -w0 "$RUNNER_TEMP/see.jpg" | jq -Rs '{messages: [{role: "user", content: "شنو تشوف جدامك؟"}], sight: ., timeZone: "Asia/Kuwait"}' > "$RUNNER_TEMP/see.json"
+          try "Sees" "@$RUNNER_TEMP/see.json"
+          echo "::notice::Messages from him: $(send calls '{"kind":"badge"}' | jq -c 'if .publicKey then "ready" else . end')"
           echo "::notice::Live listening: $(send pass '{}' | jq -c 'if .token then "ready" else . end')"
           echo "::notice::ElevenLabs may listen for him: $(curl -sS -m 30 -b "$jar" "$SITE/api/hear")"
           if [ "$(curl -fsS "$SITE/api/config" | jq '.voices | length')" != 0 ]; then

@@ -138,7 +138,7 @@ function askForCode(tryCode) {
 function remember(role, content) {
   history.push({role, content});
   history = history.slice(-60);
-  store.set('history', history); store.set('last', Date.now());
+  store.set('history', history); store.set('last', Date.now()); keepForCalls();
   drawLog();
 }
 
@@ -164,14 +164,15 @@ function interrupt() {
 // What he should know before answering: his notes, and how long it has been.
 let away = minutesSince();
 function minutesSince() { const last = store.get('last', 0); return last ? Math.floor((Date.now() - last)/60000) : 0; }
-const about = () => ({notes: notes.map(n => n.text), minutesAway: away, hears: ears?.language});
+let spoken = false, eyes = null;
+const about = () => ({notes: notes.map(n => n.text), minutesAway: away, hears: ears?.language, tone: spoken ? ears?.tone : undefined, sight: eyes?.look()});
 const late = () => { const h = new Date().getHours(); return h >= 23 || h < 5; };
 
 // While you pause he already starts on his answer. If you go on, it is thrown away.
 let early = null;
 function startEarly(text) {
   if (early?.text === text) return;
-  forgetEarly();
+  forgetEarly(); spoken = true;
   const control = new AbortController(), me = early = {text, control, beats: [], tell: b => me.beats.push(b), known: [...notes], kept: [], keep: (...n) => me.kept.push(n)};
   me.done = brain.then(sample => reply(sample, [...history, {role: 'user', content: text}], {signal: control.signal, ...about(), onBeat: b => me.tell(b), onNote: (...n) => me.keep(...n)}));
   me.done.catch(() => {});
@@ -179,7 +180,7 @@ function startEarly(text) {
 function forgetEarly() { early?.control.abort(); early = null; }
 
 // Answers `text`, or with greet speaks first.
-async function send(text, {greet = false, nudge = false} = {}) {
+async function send(text, {greet = false, nudge = false, aloud = false} = {}) {
   text = text.trim();
   const first = greet || nudge;     // he speaks without being asked
   if (!text && !first) return settle();
@@ -190,10 +191,12 @@ async function send(text, {greet = false, nudge = false} = {}) {
   const me = job = ready?.control ?? new AbortController();
   if (minutesSince() >= 30) away = minutesSince();
   if (!first) { nudges = 0; remember('user', text); think(text); }
-  voice.night = late();
+  voice.night = late(); spoken = aloud;
   $('heard').textContent = first ? '' : t('You: ') + text;
   caption('…');
-  status(''); setState('thinking'); setMood('thinking');
+  status(''); setState('thinking');
+  // A tired or low voice gets a gentler face, before he has a word to say.
+  setMood(aloud && ears.tone?.filter(w => ['quieter', 'lower', 'flatter', 'slower'].includes(w)).length > 1 ? 'soft' : 'thinking');
 
   const sample = await brain;
   if (me.signal.aborted) return;
@@ -388,6 +391,7 @@ async function converse() {
   prepareQuips();
   if (!live || state !== 'idle') return;
   // He speaks first when you come back after a while, or for the first time.
+  await caughtUp;
   if ((await services).where === 'own' && (!history.length || minutesSince() >= 30)) return send('', {greet: true});
   startListening();
 }
@@ -444,7 +448,7 @@ async function finishListening() {
     said = finals + ' ' + partial;
   }
   said = (carried + ' ' + said).trim(); carried = '';
-  if (said) { misses = 0; lastWords = performance.now(); return send(said); }
+  if (said) { misses = 0; lastWords = performance.now(); return send(said, {aloud: true}); }
   if (trouble) {
     if (trouble === 'no_ears' || ++misses > 2) return mute('I’m having trouble hearing. Press Talk to try again, or type.');
     caption('Sorry, I missed that. Say it again?'); setMood('concern'); return settle();
@@ -616,6 +620,44 @@ choosePlace(store.get('place') === 'studio' ? 'studio' : 'diwaniya');
 setInterval(seat, 60000);
 
 chips($('page-languages'), Object.keys(LANGUAGES), name => { store.set('page', name); location.reload(); }, language, LANGUAGES);
+// His eyes. Never on by themselves, and never on behind another tab.
+services.then(s => {
+  if (!(eyes = s.eyes ?? null)) return;
+  const draw = () => { $('sight').hidden = !eyes.stream; $('eyes-switch').textContent = t(eyes.stream ? 'Turn the camera off' : 'Turn the camera on'); };
+  $('sight').prepend(eyes.video); $('eyes').hidden = false; draw();
+  eyes.onstop = draw;
+  $('sight-stop').onclick = () => eyes.close();
+  $('eyes-switch').onclick = async () => {
+    if (eyes.stream) return eyes.close();
+    try { await eyes.open(); openPanel(false); } catch (e) { status(e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this page from the address bar, then try again.' : 'I couldn’t reach the camera.'); }
+    draw();
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) eyes.close(); });
+});
+
+// Messages from him, once you allow them.
+let calling = null;
+const keepForCalls = () => calling?.keep({notes: notes.map(n => n.text), messages: history.slice(-6), hears: ears?.language}).catch(() => {});
+// What he wrote while you were away becomes part of the talk.
+const caughtUp = services.then(({calls}) => calls?.said()).then(said => {
+  if (!said || said.at < store.get('last', 0)) return;
+  history.push({role: 'assistant', content: '[smile] ' + said.text}); store.set('history', history); drawLog();
+}).catch(() => {});
+services.then(async ({calls}) => {
+  if (!calls) return;
+  const say = text => { $('calls-status').textContent = t(text); };
+  const draw = async () => { const on = await calls.on(); calling = on ? calls : null; $('calls-switch').textContent = t(on ? 'Turn his messages off' : 'Turn his messages on'); $('calls-now').hidden = !on; keepForCalls(); return on; };
+  $('calls').hidden = false;
+  if (await draw()) calls.tell('seen').catch(() => {});
+  $('calls-switch').onclick = async () => {
+    $('calls-switch').disabled = true; say('');
+    try { if (calling) await calls.stop(); else { await calls.start(); say('Done. He’ll write to you tomorrow, if you don’t come back before then.'); } }
+    catch (e) { console.error(e); say(e?.code === 'not_granted' || e?.name === 'NotAllowedError' ? 'Notifications are blocked. Allow them for this page from the address bar, then try again.' : 'This browser can’t receive his messages. On iPhone, add Chief to your Home Screen first.'); }
+    await draw(); $('calls-switch').disabled = false;
+  };
+  $('calls-now').onclick = async () => { await keepForCalls(); say('It should arrive in a few seconds.'); const {ok} = await calls.tell('now').catch(() => ({})); if (!ok) say('That didn’t go through. Turn his messages off and on again.'); };
+});
+
 // Browsers that can install the page say so; others need their own menu.
 let installer = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('install').hidden = false; $('install-how').hidden = true; });

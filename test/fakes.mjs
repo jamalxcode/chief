@@ -13,7 +13,7 @@ export function wav(seconds, quiet = .1, rate = 16000) {
 }
 
 export function install() {
-  const seen = {claude: [], eleven: [], azure: [], heard: [], ears: false, fail: {}};
+  const seen = {claude: [], eleven: [], azure: [], pushes: [], heard: [], ears: false, fail: {}};
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input.url ?? input), headers = new Headers(init.headers);
     if (url.startsWith('https://api.anthropic.com/')) {
@@ -54,7 +54,21 @@ const at = chars.map((_, i) => i*each), half = chars.length >> 1, sound = wav(ch
       if (seen.fail.azure) return new Response('no', {status: seen.fail.azure});
       return new Response(wav(.9), {headers: {'content-type': 'audio/wav'}});
     }
+    if (url.startsWith('https://fcm.googleapis.com/')) { seen.pushes.push({url, headers}); return new Response(null, {status: seen.fail.push ?? 201}); }
     throw Error('Unexpected request: ' + url);
   };
   return seen;
+}
+
+// Durable Objects, near enough: one Caller for each name, with its own storage and alarm.
+export function fakeCalls(Caller) {
+  const all = new Map(), space = {all, idFromName: n => n, get(name) {
+    if (!all.has(name)) {
+      const kept = new Map(), storage = {alarm: null, get: async k => structuredClone(kept.get(k)), put: async (k, v) => void kept.set(k, v), deleteAll: async () => kept.clear(), setAlarm: async t => { storage.alarm = t; }, deleteAlarm: async () => { storage.alarm = null; }};
+      all.set(name, Object.assign(new Caller({storage}, {CALLS: space}), {kept}));
+    }
+    const one = all.get(name);
+    return {fetch: (url, init) => one.fetch(new Request(url, init))};
+  }};
+  return space;
 }

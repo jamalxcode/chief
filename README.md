@@ -7,6 +7,8 @@ What he can do:
 - **Talk hands-free.** One press opens a conversation that keeps going. He hears your words while you say them, starts on his answer when you pause, and stops when you cut in.
 - **Speak first.** He greets you the first time, and again after half an hour or more away. If you go quiet he brings something up, twice at most.
 - **Sit in his diwaniya,** in morning, afternoon, sunset or night light to match the hour where you are. The menu can put him back in a plain studio.
+- **Hear your tone.** He gets a hint when you sound quieter, faster or flatter than your usual.
+- **See you,** if you turn the camera on, and **message you first,** if you turn that on. Both start off.
 - **Change language.** Ask him to, or pick one in the menu, and he listens for it from then on.
 - **Remember you** between visits, in your own browser, where you can see and erase it all.
 - **Look things up**, such as news, weather and scores.
@@ -26,6 +28,9 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | `public/js/brain.js` | Splits a streaming reply into sentences with moods, and picks out the silent notes on what to remember or forget. |
 | `public/js/services.js` | Finds what he thinks, speaks and hears with: claude.ai's services, or our own server. Holds the audio player, the microphone, the sense of when you have finished, and the live listening line. |
 | `public/assets/rooms/` | His diwaniya at four hours, rendered in 3D by `tools/room.py`, and the matte that cuts him out of his grey photos, from `tools/matte.py`. |
+| `public/js/tone.js` | How you sound against your own usual, worked out on your device. |
+| `public/js/camera.js` | His eyes: one small picture with each thing you say, only while the camera is on. |
+| `public/calls.js`, `server/calls.js` | Messages from him: the part that shows them on your device, and the part that knows when. |
 | `public/js/mic-worklet.js` | Cuts the microphone's sound into short pieces. |
 | `public/js/languages.js` | The languages he speaks and hears, and how to tell which one a line is in. |
 | `public/js/i18n.js` | The page's words in Arabic. |
@@ -64,7 +69,7 @@ After changing a secret, run **Put Chief live** again from the **Actions** tab. 
 ## Privacy
 
 - **What stays with you.** Notes he keeps about you, your own word lists and the conversation are saved in your browser, not on the server. A different browser or device starts fresh.
-- **What is sent.** Your messages and those notes go to Claude so he can answer. What he says goes to ElevenLabs or Azure to be spoken. While you talk, your voice goes straight from the page to ElevenLabs, using a pass that works once, so the page never holds the key. If that line fails, the recording goes through the server instead. Silence isn't sent.
+- **What is sent.** Your messages and those notes go to Claude so he can answer, with a word or two on how you sounded. With the camera on, so does one small picture for each thing you say; the site keeps none, and Anthropic may keep what it receives for up to 30 days. If you let him message you first, the server keeps your browser's notification address and time zone until you turn it off, and nothing else. What he says goes to ElevenLabs or Azure to be spoken. While you talk, your voice goes straight from the page to ElevenLabs, using a pass that works once, so the page never holds the key. If that line fails, the recording goes through the server instead. Silence isn't sent.
 - **The microphone** turns off when you press Mute, switch tabs, or say nothing for four minutes.
 - **This repo is public.** Put names and private words in the page's menu, never in `server/words.js`.
 
@@ -76,6 +81,8 @@ Prices as of December 2026. Check them before relying on them.
 |---|---|
 | His voice (ElevenLabs) | 4 cents per 1,000 characters, in every language |
 | Listening (ElevenLabs) | 27 cents per hour of your speech |
+| The camera | About a tenth of a cent for each thing you say while it is on |
+| A message from him | About 1 to 3 cents each, once a day at most. Cloudflare's part fits its free plan. |
 | A web search | 7 cents, in the answer that needs it |
 | His thinking (Claude) | An estimated 1 to 3 cents for the first answer, then about 1. Starting early means an answer is sometimes thrown away. |
 
@@ -106,7 +113,8 @@ node tools/webkit_check.mjs        # by hand, on Linux: records his voice coming
 ## Known limits
 
 - In Safari you press **Cut in** to interrupt him, and he makes no small sounds while you talk. Safari's echo cancelling can silence the Mac's sound, so it is off there. The Safari sound fix was tested in Safari's engine on Linux, not on a Mac.
-- Feelings he shows while you talk come from words he recognises, not from your tone.
+- Tone is measured, not understood: he needs about three turns to learn your usual, and only the words "quieter", "faster" and so on reach him. It works with ElevenLabs listening, not the browser's.
+- His messages need a browser with push notifications. On iPhone, that means adding him to the Home Screen first.
 - With Azure and the Claude voices, lip shapes are estimated from spelling, fitted to the length of the sound. ElevenLabs reports when each letter is said, so its lips are closer.
 - He turns about half as far as his turned photos do; further than that, an ear would have to hide. His shoulders rise with his breath and shrug, but he has no hands.
 - His voice must stay on ElevenLabs' v4 models. Flash, Multilingual v2 and v3 turn the same voice into a different man who doesn't sound Kuwaiti.

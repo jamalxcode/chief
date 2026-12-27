@@ -2,6 +2,9 @@
 // services. On his own site it is our server and the browser's microphone. Both come back
 // in the same shape, so the rest of the page doesn't care which it has.
 
+import {Tone} from './tone.js';
+import {eyes} from './camera.js';
+
 // His voice comes out of one plain audio player, apart from the microphone and the lips, since that
 // is what every browser plays most reliably. Browsers only allow sound after a press, so the player
 // is started with silence on the first one, wherever it lands.
@@ -36,7 +39,7 @@ export async function connect(askForCode) {
   if (!config?.chief) return {brain: null, tts: null, ears: null, voices: [], where: 'nowhere'};
   if (config.missing.length) return {brain: null, tts: null, ears: null, voices: [], where: 'unfinished', missing: config.missing};
   if (!config.open) await askForCode(code => post('api/login', {code}));
-  return {brain: brain(), tts: config.voices.length ? new Speaker(config.voiceId) : null, ears: findEars(), voices: config.voices, where: 'own'};
+  return {brain: brain(), tts: config.voices.length ? new Speaker(config.voiceId) : null, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null};
 }
 
 // ElevenLabs listens if its key allows, since it knows Kuwaiti better; otherwise the browser does.
@@ -55,6 +58,29 @@ async function post(url, body, signal) {
   throw {code: code ?? 'unavailable'};
 }
 
+// Lets him message you first, through the browser's notifications. See public/calls.js.
+function calls() {
+  if (!('serviceWorker' in navigator && 'PushManager' in window)) return null;
+  const now = async () => (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription() ?? null;
+  const tell = (kind, address) => post('api/calls', {kind, address, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone}).then(r => r.json());
+  return {
+    on: async () => Notification.permission === 'granted' && !!await now(),
+    async start() {
+      if (await Notification.requestPermission() !== 'granted') throw {code: 'not_granted'};
+      await navigator.serviceWorker.register('calls.js');
+      const worker = await navigator.serviceWorker.ready, {publicKey} = await tell('badge');
+      const key = Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      const to = await worker.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key});
+      await tell('on', to.endpoint);
+    },
+    async stop() { const to = await now(); if (to) { await tell('off', to.endpoint).catch(() => {}); await to.unsubscribe(); } await caches.delete('chief-calls'); },
+    async tell(kind) { const to = await now(); return to ? tell(kind, to.endpoint) : {ok: false}; },
+    // What he may use when he writes, kept in this browser: his notes and the last few lines.
+    async keep(about) { if (await now()) await (await caches.open('chief-calls')).put('/about', Response.json({...about, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, at: Date.now()})); },
+    // What he sent while you were away.
+    async said() { const box = await caches.open('chief-calls'), r = await box.match('/said'); await box.delete('/said'); return r?.json(); },
+  };
+}
 function brain() {
   const ask = async (messages, {signal, onText, about}) => {
     const r = await post('api/chat', {messages, ...about, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone}, signal);
@@ -290,6 +316,7 @@ const STREAMS = !SAFARI && !!window.MediaSource?.isTypeSupported('audio/mpeg');
 class Listener {
   handsFree = true; canCutIn = !SAFARI;
   constructor() {
+    this.ear = new Tone(); this.tone = [];      // how you sounded, against your usual
     this.language = 'ar-KW'; this.own = [];     // your own names and words to expect
     // breath: you paused, with the words so far. resumed: you went on after it.
     this.on = {level() {}, started() {}, ended() {}, cutIn() {}, lost() {}, breath() {}, resumed() {}};
@@ -362,7 +389,7 @@ class Listener {
       if (this.quiet <= BREATH_MS) this.stream?.send(sound);
       if (this.quiet === BREATH_MS) {
         this.stream?.finish();
-        this.stream?.text().then(text => { if (text && this.talking && this.quiet >= BREATH_MS) this.on.breath(text, this.pieces.length*PIECE_MS); });
+        this.stream?.text().then(text => { if (text && this.talking && this.quiet >= BREATH_MS) { this.tone = this.ear.hear(this.pieces, text, false); this.on.breath(text, this.pieces.length*PIECE_MS); } });
       }
       if (this.quiet >= patience(this.stream?.settled) || this.pieces.length*PIECE_MS >= LONGEST_MS) this.on.ended();
       return;
@@ -384,7 +411,8 @@ class Listener {
     const quick = stream?.text();
     this.watch();
     const text = await Promise.race([quick, new Promise(r => setTimeout(r, 1500, null))]);
-    if (typeof text === 'string') return text;
+    const heard = text => { this.tone = this.ear.hear(pieces, text); return text; };
+    if (typeof text === 'string') return heard(text);
     stream?.close();                 // it isn't answering, so start afresh next time
     const form = new FormData();
     form.set('language', this.language.slice(0, 2)); form.set('sound', wav(pieces), 'speech.wav');
@@ -392,7 +420,7 @@ class Listener {
     const r = await fetch('api/hear', {method: 'POST', body: form});
     const answer = await r.json().catch(() => ({}));
     if (!r.ok) throw {code: answer.code ?? 'unavailable'};
-    return answer.text;
+    return heard(answer.text);
   }
 }
 

@@ -70,6 +70,18 @@ He sits in a diwaniya with red sadu cushions and brass coffee pots, out of focus
 - His hearing is told to expect Kuwaiti words and places (`server/words.js`). Your own names go in the menu.
 - Words he says wrong can be respelled in the menu: the word, an equals sign, then how to say it.
 
+## Your tone
+
+Loudness, pitch, liveliness and pace are measured on your device and compared with your own last dozen turns, so a naturally quiet person isn't taken for sad. He gets only words such as "quieter, slower", as a hint that can be wrong. He lets it shape his answer and doesn't announce it. A low voice also softens his face before he speaks.
+
+## His eyes
+
+The camera is off each time you open the page. While it is on, your own picture stays in the corner with a Stop button, and it goes off when you switch tabs. He mentions what he sees when you ask, when it helps, or when it is worth a smile. He never says who someone is from their face, and never judges looks, weight, health or age.
+
+## When he writes first
+
+Only if you turn it on. One short line, a day or more after your last visit, between 11 in the morning and 8 at night. If you don't come back he waits two days, then four, then stops. He is warm, never needy, and keeps health, money and family trouble out of it, since others may see the screen.
+
 ## Memory
 
 He ends a reply with a silent tag when something is worth knowing next month: a name, family, work, a plan with its date, a running joke. Most replies need none.
@@ -87,6 +99,5 @@ He ends a reply with a silent tag when something is worth knowing next month: a 
 ## Ideas for later
 
 - **Hands.** This needs a new waist-up photo and probably a paid live video service.
-- **Hearing your tone**, not just your words.
 - **Memory that follows you** between your phone and computer. Everyone shares one access code now, so this would need separate sign-ins.
 - **Real mouth positions from Azure.** Its live connection may report them, which would beat the spelling estimate for Fahed.
