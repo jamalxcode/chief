@@ -22,23 +22,23 @@ jobs:
       - name: Check what is ready
         id: ready
         env:
-          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TOKEN: ${{ secrets.CHIEF_CLOUDFLARE_TOKEN }}
           CODE: ${{ secrets.ACCESS_CODE }}
           CLAUDE: ${{ secrets.ANTHROPIC_API_KEY }}
           ELEVEN: ${{ secrets.ELEVENLABS_API_KEY }}
         run: |
           missing=""
           [ -f public/assets/face.json ] || missing="$missing photos"
-          [ -n "$TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$TOKEN" ] || missing="$missing CHIEF_CLOUDFLARE_TOKEN"
           [ -n "$CODE" ] || echo "::notice::ACCESS_CODE is not saved yet, so Chief will stay closed."
           [ -n "$CLAUDE" ] || echo "::notice::ANTHROPIC_API_KEY is not saved yet, so Chief can't think."
           [ -n "$ELEVEN" ] || echo "::notice::ELEVENLABS_API_KEY is not saved yet."
           if [ -n "$missing" ]; then echo "::notice::Not going live yet. Still needed:$missing"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
 
-      - name: Give a new Cloudflare account its web address
+      - name: Find the web address, and make sure nothing else is using it
         if: steps.ready.outputs.go
         env:
-          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TOKEN: ${{ secrets.CHIEF_CLOUDFLARE_TOKEN }}
           NAME: ${{ github.repository_owner }}
         run: |
           api() { curl -sS -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" "https://api.cloudflare.com/client/v4$1" "${@:2}"; }
@@ -51,18 +51,24 @@ jobs:
             sub=$(api "/accounts/$id/workers/subdomain" -X PUT -d "{\"subdomain\":\"${NAME,,}\"}" | jq -r '.result.subdomain // empty')
           fi
           [ -n "$sub" ] || { echo "::error::Could not set the web address. Open Workers & Pages in Cloudflare once, then run this again."; exit 1; }
-          echo "SITE=https://chief.$sub.workers.dev" >> "$GITHUB_ENV"
+          site="https://chief.$sub.workers.dev"
+          echo "SITE=$site" >> "$GITHUB_ENV"
+          # Never replace something else in the account that happens to be called "chief".
+          if [ "$(api "/accounts/$id/workers/scripts/chief/settings" | jq -r .success)" = true ] \
+            && ! curl -sS -m 10 "$site/api/config" | jq -e '.chief == true' > /dev/null; then
+            echo "::error::This Cloudflare account already has a different Worker named chief. Nothing was changed."; exit 1
+          fi
 
       - name: Put the site live
         if: steps.ready.outputs.go
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CHIEF_CLOUDFLARE_TOKEN }}
         run: npx wrangler deploy
 
       - name: Hand over the keys
         if: steps.ready.outputs.go
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CHIEF_CLOUDFLARE_TOKEN }}
           ACCESS_CODE: ${{ secrets.ACCESS_CODE }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
