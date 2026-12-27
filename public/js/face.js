@@ -442,6 +442,7 @@ export class Face {
   }
 
   draw({turn, nod, tilt, breath, shoulders = 0, shutL, shutR, body = {turn: 0, tilt: 0, x: 0}}) {
+    turn = Math.tanh(turn);      // small turns only, until his neck is right in the big ones
     const gl = this.gl, m = this.mesh, s = this.now, n = m.base.length;
     const {base, pos, posed, delta} = this;
     pos.set(base);
@@ -515,6 +516,7 @@ export class Face {
     const [r0, r1] = m.eyeUv, toUv = (x, y) => [r0[0]*x + r0[1]*y + r0[2], r1[0]*x + r1[1]*y + r1[2]], E = m.eyeBox;
     m.eyes.forEach((eye, side) => {
       const dim = 1 - .45*(side ? shutR : shutL);   // the lid's shadow
+      const down = 1 - clamp((side ? shutR : shutL)*1.8, 0, 1);      // eyes come back to the middle under a closing lid, or only white shows
       const rows = [];
       eye.up.forEach((u, k) => {
         const l = eye.low[k], top = m.eyeShape[u][1] + .6, bottom = m.eyeShape[l][1] - .3;
@@ -524,7 +526,7 @@ export class Face {
         rows.push([posed[u*2], posed[u*2+1], ...U, .84*dim], [posed[l*2], posed[l*2+1], ...L, dim]);
       });
       const c = toUv(...eye.iris), keep = far*Math.sign(turn)*.75;    // he keeps looking at you as his head turns
-      this.fill(rows, 'listen', [...c, (clamp(s.gx - keep*.8, -1.4, 1.4))*6.5/E, s.gy*3.8/E], eye.irisR/E);
+      this.fill(rows, 'listen', [...c, clamp(s.gx - keep*.8, -1, 1)*6/E*down, clamp(s.gy, -1, 1)*3/E*down], eye.irisR/E);
     });
 
     const p = this.skin;
