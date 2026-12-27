@@ -30,7 +30,7 @@ test('chat streams words, with the persona added by the server', async () => {
 
 test('chat refuses bad input and reports trouble plainly', async () => {
   const cookie = await enter();
-  for (const messages of [[], [{role: 'system', content: 'x'}], [{role: 'user', content: 'x'.repeat(5000)}], 'x', [null]]) assert.equal((await call('/api/chat', {messages}, {cookie})).status, 400);
+  for (const messages of [[], [{role: 'system', content: 'x'}], [{role: 'user', content: 'x'.repeat(13000)}], 'x', [null]]) assert.equal((await call('/api/chat', {messages}, {cookie})).status, 400);
   for (const notes of ['x', [1], ['x'.repeat(400)], Array(99).fill('x')]) assert.equal((await call('/api/chat', {...hi, notes}, {cookie})).status, 400);
   assert.equal((await call('/api/chat', {...hi, timeZone: 'Nowhere/Bad'}, {cookie})).status, 200);
   seen.fail.claude = 401;
@@ -168,4 +168,31 @@ test('his message is one line, from what he remembers', async () => {
   await call('/api/chat', {messages: [], notes: ['Has a cat'], call: true}, {cookie: await enter()});
   const {system, messages} = seen.claude.at(-1).body;
   assert.match(system[1].text, /notification/); assert.match(messages.at(-1).content, /about to message/);
+});
+
+const post = async (route, body, e = env) => call('/api/' + route, body, {cookie: await enter(), e});
+
+test('he knows an open microphone, your manner, and a dropped line', async () => {
+  const ask = async more => { await post('chat', {messages: [{role: 'user', content: 'هلا'}], ...more}); return seen.claude.at(-1).body; };
+  let body = await ask({open: true, voice: ['pitch', 'farther'], manner: 'brief'});
+  assert.match(body.system[1].text, /open microphone\. The voice differs.*another pitch, farther away/); assert.match(body.system[1].text, /one short sentence/);
+  assert.doesNotMatch((await ask({manner: 'constructor'})).system[1].text, /asked you to be|open microphone/);
+  assert.match((await ask({waited: true})).system[1].text, /Don’t answer \[wait\]/); assert.match((await ask({meant: true})).system[1].text, /were for you/);
+  body = await ask({messages: [{role: 'user', content: 'سولف'}, {role: 'assistant', content: '[soft] كان يا ما كان.'}], resume: true});
+  assert.equal(body.messages.at(-1).role, 'user'); assert.match(body.messages.at(-1).content, /connection dropped/);
+});
+
+test('guesses at a misheard word', async () => {
+  seen.guesses = ['الجمعة', ' الجامعة ', 'الجمعة', 'الجمل'];
+  const r = await post('fix', {text: 'بروح الجمل باچر', at: 1, own: ['ناصر']});
+  assert.deepEqual(await r.json(), {words: ['الجمعة', 'الجامعة']});
+  assert.match(seen.claude.at(-1).body.messages[0].content, /بروح <<الجمل>> باچر[^]*ناصر/);
+  assert.equal((await post('fix', {text: 'هلا', at: 4})).status, 400);
+});
+
+test('characters in a story get their own voices', async () => {
+  await post('speak', {text: 'يدي!', who: 'child', cue: 'haha', voice: 'elevenlabs'}, withEleven);
+  assert.equal(seen.eleven.at(-1).body.text, '[small excited child] [laughs] يدي!');
+  await post('speak', {text: 'هلا', who: 'toString', voice: 'elevenlabs'}, withEleven);
+  assert.equal(seen.eleven.at(-1).body.text, 'هلا');
 });

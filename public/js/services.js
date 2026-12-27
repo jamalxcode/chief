@@ -39,7 +39,7 @@ export async function connect(askForCode) {
   if (!config?.chief) return {brain: null, tts: null, ears: null, voices: [], where: 'nowhere'};
   if (config.missing.length) return {brain: null, tts: null, ears: null, voices: [], where: 'unfinished', missing: config.missing};
   if (!config.open) await askForCode(code => post('api/login', {code}));
-  return {brain: brain(), tts: config.voices.length ? new Speaker(config.voiceId) : null, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null};
+  return {brain: brain(), tts: config.voices.length ? new Speaker(config.voiceId) : null, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null, guesses};
 }
 
 // ElevenLabs listens if its key allows, since it knows Kuwaiti better; otherwise the browser does.
@@ -51,8 +51,37 @@ async function findEars() {
   return Ears.create();
 }
 
+// The way to his server. When it drops, whatever was being asked waits here and goes again once it is back,
+// so nothing you said is lost.
+export const net = {up: true, on() {}};
+const WAIT_FOR_NET = 3*60000;
+let returning = null;
+function back() {
+  if (net.up) { net.up = false; net.on(false); }
+  return returning ??= (async () => {
+    const from = performance.now();
+    for (let pause = 700; performance.now() - from < WAIT_FOR_NET; pause = Math.min(6000, pause*1.5)) {
+      const ok = await fetch('api/config', {cache: 'no-store', signal: AbortSignal.timeout(6000)}).then(r => r.ok, () => false);
+      if (ok) { net.up = true; net.on(true); return; }
+      await new Promise(r => { setTimeout(r, pause); addEventListener('online', r, {once: true}); });
+    }
+    throw {code: 'offline'};
+  })().finally(() => { returning = null; });
+}
+const stopped = signal => new Promise((_, no) => signal?.addEventListener('abort', () => no(signal.reason), {once: true}));
+async function ask(url, init = {}) {
+  for (let tries = 0;; tries++) {
+    try { return await fetch(url, init); }
+    catch (e) {
+      if (init.signal?.aborted) throw e;
+      if (tries > 3) throw {code: 'offline'};
+      await Promise.race([back(), stopped(init.signal)]);
+    }
+  }
+}
+
 async function post(url, body, signal) {
-  const r = await fetch(url, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), signal});
+  const r = await ask(url, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), signal});
   if (r.ok) return r;
   const {code} = await r.json().catch(() => ({}));
   throw {code: code ?? 'unavailable'};
@@ -81,20 +110,38 @@ function calls() {
     async said() { const box = await caches.open('chief-calls'), r = await box.match('/said'); await box.delete('/said'); return r?.json(); },
   };
 }
+const STALLED_MS = 30000;
 function brain() {
-  const ask = async (messages, {signal, onText, about}) => {
-    const r = await post('api/chat', {messages, ...about, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone}, signal);
-    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+  addEventListener('offline', () => back().catch(() => {}));
+  const think = async (messages, {signal, onText, about}) => {
     let text = '';
-    for (;;) {
-      const {value, done} = await reader.read();
-      if (done) return {text};
-      text += value; onText({text});
+    for (let tries = 0;; tries++) {
+      // Cut off in the middle, he carries on from the last sentence that came through whole.
+      const more = tries && text ? {messages: [...messages, {role: 'assistant', content: text}], resume: true} : {messages};
+      const r = await post('api/chat', {...about, ...more, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone}, signal);
+      const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+      try {
+        for (;;) {
+          let stall;
+          const {value, done} = await Promise.race([reader.read(), new Promise((_, no) => { stall = setTimeout(no, STALLED_MS, Error('stalled')); })]).finally(() => clearTimeout(stall));
+          if (done) return {text};
+          text += value; onText({text});
+        }
+      } catch (e) {
+        reader.cancel().catch(() => {});
+        if (signal.aborted) throw e;
+        if (tries > 2) throw {code: 'offline'};
+        text = text.slice(0, [...text.matchAll(/[.!?؟…]["'”’)]*\s/g)].map(m => m.index + m[0].length).at(-1) ?? 0);
+        await Promise.race([back(), stopped(signal)]);
+      }
     }
   };
-  ask.knowsChief = true;
-  return ask;
+  think.knowsChief = true;
+  return think;
 }
+
+// A few guesses at what a misheard word really was.
+const guesses = (text, at, language, own) => post('api/fix', {text, at, language, own}).then(r => r.json()).then(({words}) => words);
 
 // Plays sentences in order, fetching up to two ahead so he doesn't pause between them.
 class Speaker {
@@ -117,7 +164,11 @@ class Speaker {
       const sound = await load.catch(e => { throw gen === this.gen ? e : {code: 'stopped'}; });
       await this.quipping;           // let a small sound finish first
       if (gen !== this.gen) throw {code: 'stopped'};
-      return this.play(sound, id, volume);
+      const {rate} = tone;
+      const end = await this.play(sound, id, volume, rate);
+      // The line dropped in the middle of a sentence, so he says it again.
+      if (!sound.cut || gen !== this.gen) return end;
+      return this.play(await this.load(text, voice, this.stopper?.signal, tone), id, volume, rate);
     });
     this.queue = played.catch(() => {});
     return played;
@@ -152,7 +203,12 @@ class Speaker {
   hush() { aside.pause(); }
 
   async load(text, voice, signal, tone = {}, early = false) {
-    return this.read(await post('api/speak', {text, voice, ...tone}, signal), text, early);
+    const {rate, ...how} = tone;
+    for (let tries = 0;; tries++) {
+      const r = await post('api/speak', {text, voice, ...how}, signal);
+      try { return await this.read(r, text, early); }
+      catch (e) { if (signal?.aborted || tries > 1 || !(e instanceof TypeError)) throw e; await back(); }
+    }
   }
   // Turns an answer into a sound. With early set, and a browser that can play sound while it is
   // still arriving, it comes back as soon as there is enough to start on, and `whole` when it is all in.
@@ -203,12 +259,13 @@ class Speaker {
       sound.ended = true;
       await reading; await listen(); sound.more();
     })();
-    sound.whole.catch(() => { sound.ended = true; sound.more(); });
+    sound.whole.catch(() => { sound.ended = sound.cut = true; sound.more(); });
     await Promise.race([begun, sound.whole]);
     return sound;
   }
 
-  play(sound, id = null, volume = 1) {
+  // At another rate his voice goes higher or lower with it, for the characters in his stories.
+  play(sound, id = null, volume = 1, rate = 1) {
     return new Promise((done, failed) => {
       const off = new AbortController(), {signal} = off, live = !sound.ended;
       let began = false, still = 0, held = false, last = 0, src;
@@ -238,7 +295,7 @@ class Speaker {
       on('ended', () => finish(done, {playedMs: (sound.seconds ?? player.currentTime)*1000}));
       on('error', () => {
         // If it can't be played while arriving, wait for all of it.
-        if (live && !began) return finish(() => sound.whole.then(() => this.play(sound, id, volume)).then(done, failed));
+        if (live && !began) return finish(() => sound.whole.then(() => this.play(sound, id, volume, rate)).then(done, failed));
         finish(failed, {code: 'player', detail: player.error?.message});
       });
       const go = () => player.play().then(() => { unlocked = true; }, e => {
@@ -250,9 +307,11 @@ class Speaker {
       for (const kind of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(kind, () => { if (held) go(); }, {signal, capture: true});
       const watch = setInterval(() => {
         still = player.currentTime > last ? 0 : still + 250; last = player.currentTime;
+        if (still > 4000 && !held && live && !sound.ended) { sound.cut = true; return finish(done, {playedMs: last*1000}); }   // the rest never came
         if (still > (held ? 10000 : 4000)) finish(failed, {code: held ? 'no_gesture' : 'player', detail: 'stuck'});
       }, 250);
       talking = true; player.muted = false; player.volume = volume; player.src = src;
+      player.preservesPitch = rate === 1; player.defaultPlaybackRate = player.playbackRate = rate;
       go();
     });
   }
@@ -304,10 +363,14 @@ function edges(buffer) {
 const PIECE_MS = 50, LEAD = 12, LONGEST_MS = 45000;
 // After this much quiet he looks at what you have said so far. If it sounds finished he answers
 // soon after; if you broke off in the middle he waits longer.
-const BREATH_MS = 300, DONE_MS = 600, UNSURE_MS = 900, MIDWAY_MS = 1500;
-const MIDWAY = /(?:[,،–-]|\.\.\.|…|(?:^|\s)(?:و|أو|بس|لأن|لان|عشان|علشان|يعني|اللي|إذا|لما|في|من|على|عن|مع|حق|и|но|а|что|потому|если|с|на|et|mais|donc|parce|que|de|la|le|dans|და|მაგრამ|რომ|თუ|and|but|or|so|because|if|when|that|the|a|an|to|of|in|with|for|my|like|um|uh)[.…]*)$/i;
-export const unfinished = text => MIDWAY.test(text);
-const patience = text => !text ? UNSURE_MS : unfinished(text) ? MIDWAY_MS : /[.!?؟]["'”’]?$/.test(text) ? DONE_MS : UNSURE_MS;
+const BREATH_MS = 300, DONE_MS = 600, UNSURE_MS = 950, MIDWAY_MS = 2600, SEARCHING_MS = 4000;
+const MIDWAY = /(?:[,،–-]|\.\.\.|…|(?:^|\s)(?:و|أو|بس|لأن|لان|عشان|علشان|يعني|اللي|إذا|لما|في|من|على|عن|مع|حق|إن|إنه|كان|أبي|لو|и|но|а|что|потому|если|с|на|когда|чтобы|et|mais|donc|parce|que|de|la|le|dans|si|avec|და|მაგრამ|რომ|თუ|როცა|and|but|or|so|because|if|when|that|the|a|an|to|of|in|with|for|my|like|was|is|i)[.…]*)$/i;
+// Looking for a word or a thought, which can take a while.
+const SEARCHING = /(?:^|\s)(?:امم+|اه+م*|إ+ه+|شسمه|شاسمه|خل(?:ني)? (?:أشوف|أفكر|أتذكر|اشوف|افكر|اتذكر)|لحظة|u+m+|u+h+|hm+|let me (?:think|see)|how do i say|what's it called|э+|ну|как его|подожди|секунду|euh+|voyons|attends|comment dire|ე+მ*|მოიცა|ჰმ+)[\s.,،…]*$/i;
+export const unfinished = text => MIDWAY.test(text) || SEARCHING.test(text);
+// `slack` grows from 1 when he has been cutting you off, and shrinks again as turns go well. A finished sentence
+// is hardly affected, so quick talk stays quick.
+export const patience = (text, slack = 1) => !text ? UNSURE_MS*slack : SEARCHING.test(text) ? SEARCHING_MS : MIDWAY.test(text) ? MIDWAY_MS*slack : /[.!?؟]["'”’]?$/.test(text) ? DONE_MS*(1 + (slack - 1)*.4) : UNSURE_MS*slack;
 // In Safari, cancelling echo hands the Mac's sound to its phone-call mode, which can turn everything
 // else down to nothing, Chief included. So there the microphone is used plainly, and since it would
 // then hear him, cutting in takes a press.
@@ -315,9 +378,13 @@ const SAFARI = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(na
 const STREAMS = !SAFARI && !!window.MediaSource?.isTypeSupported('audio/mpeg');
 class Listener {
   handsFree = true; canCutIn = !SAFARI;
+  focus = true;                    // let other voices pass
+  deaf = false;                    // not listening just now, while you put a word right
   constructor() {
     this.ear = new Tone(); this.tone = [];      // how you sounded, against your usual
     this.language = 'ar-KW'; this.own = [];     // your own names and words to expect
+    this.slack = 1;                             // see patience
+    this.other = [];                            // signs that the last voice wasn't yours
     this.known = [];                            // the languages you have talked to him in before
     // breath: you paused, with the words so far. resumed: you went on after it.
     this.on = {level() {}, started() {}, ended() {}, cutIn() {}, lost() {}, breath() {}, resumed() {}};
@@ -336,7 +403,7 @@ class Listener {
     if (this.line) return;
     const line = this.line = {context: new AudioContext()};
     try {
-      line.stream = await navigator.mediaDevices.getUserMedia({audio: SAFARI ? {echoCancellation: false} : {echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+      line.stream = await navigator.mediaDevices.getUserMedia({audio: SAFARI ? {echoCancellation: false} : {echoCancellation: true, noiseSuppression: true, autoGainControl: true, voiceIsolation: this.focus}});
       await line.context.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url));
       if (this.line !== line) return this.shut(line);
       const node = new AudioWorkletNode(line.context, 'mic', {numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit'});
@@ -360,6 +427,10 @@ class Listener {
     this.stream = new Stream(this, text => { if (this.talking) this.partial({text}); });
   }
 
+  // He answered while you were still going.
+  rushed() { this.slack = Math.min(1.8, this.slack*1.25); }
+  // That voice was yours after all.
+  learn() { this.ear.learn(); this.other = []; }
   // Keys are loud next to a laptop's microphone, so typing doesn't count as talking.
   typing() { this.deafUntil = performance.now() + 900; }
   // Listening for your turn. What you said while cutting in is kept.
@@ -375,11 +446,12 @@ class Listener {
     if (this.guard) {
       this.guardedFor += PIECE_MS;
       this.echo += (loud - this.echo)*(loud > this.echo ? .06 : .02);
-      bar = Math.max(.025, this.room*4, this.echo*2.2); need = 6;
+      // You are close to the microphone; someone across the room or on the TV is not.
+      bar = Math.max(.025, this.room*4, this.echo*2.2, this.focus ? this.ear.usual*.25 : 0); need = 6;
       // Echo cancelling needs a moment to settle each time he starts.
       if (this.speaking && (!this.canCutIn || this.guardedFor < 700)) bar = Infinity;
     }
-    if (performance.now() < this.deafUntil && !this.talking) bar = Infinity;
+    if ((this.deaf || performance.now() < this.deafUntil) && !this.talking) bar = Infinity;
     if (performance.now() < this.quipUntil) bar = Math.max(bar, .06);
     const heard = loud > (this.talking ? bar*.7 : bar);
     if (this.talking) {
@@ -392,7 +464,7 @@ class Listener {
         this.stream?.finish();
         this.stream?.text().then(text => { if (text && this.talking && this.quiet >= BREATH_MS) { this.tone = this.ear.hear(this.pieces, text, false); this.on.breath(text, this.pieces.length*PIECE_MS); } });
       }
-      if (this.quiet >= patience(this.stream?.settled) || this.pieces.length*PIECE_MS >= LONGEST_MS) this.on.ended();
+      if (this.quiet >= patience(this.stream?.settled, this.slack) || this.pieces.length*PIECE_MS >= LONGEST_MS) this.on.ended();
       return;
     }
     this.hot = heard ? this.hot + 1 : Math.max(0, this.hot - 1);
@@ -407,18 +479,19 @@ class Listener {
   // Sends off what was said and resolves with the words.
   async words() {
     const {pieces, stream} = this;
+    this.spokeMs = (pieces.length - LEAD)*PIECE_MS - this.quiet;
     this.pieces = []; this.talking = false;
     if (stream && this.quiet < BREATH_MS) stream.finish();
     const quick = stream?.text();
     this.watch();
     const text = await Promise.race([quick, new Promise(r => setTimeout(r, 1500, null))]);
-    const heard = text => { this.tone = this.ear.hear(pieces, text); return text; };
+    const heard = text => { this.other = this.focus ? this.ear.stranger(pieces) : []; this.tone = this.ear.hear(pieces, text, !this.other.length); this.slack = Math.max(1, this.slack*.98); return text; };
     if (typeof text === 'string') return heard(text);
     stream?.close();                 // it isn't answering, so start afresh next time
     const form = new FormData();
     form.set('language', this.language.slice(0, 2)); form.set('sound', wav(pieces), 'speech.wav');
     for (const word of this.own) form.append('word', word);
-    const r = await fetch('api/hear', {method: 'POST', body: form});
+    const r = await ask('api/hear', {method: 'POST', body: form});
     const answer = await r.json().catch(() => ({}));
     if (!r.ok) throw {code: answer.code ?? 'unavailable'};
     return heard(answer.text);

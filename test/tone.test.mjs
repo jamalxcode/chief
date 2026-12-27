@@ -26,3 +26,12 @@ test('a turn is compared with your own usual', () => {
   assert.deepEqual(t.hear(voice({loud: .5, hz: 160, seconds: 1.2, sway: 1.5}), TEXT, false).slice(0, 2), ['louder', 'higher']);
   assert.deepEqual(t.hear(voice({seconds: .4}), 'إي', false), []);
 });
+
+test('another voice is noticed once yours is known', () => {
+  const t = new Tone(), mine = i => voice({hz: 115 + i});
+  assert.deepEqual(t.stranger(voice({hz: 230})), []);
+  for (let i = 0; i < 4; i++) t.hear(mine(i), TEXT);
+  assert.deepEqual(t.stranger(mine(5)), []);
+  assert.ok(t.stranger(voice({hz: 230})).includes('pitch')); assert.ok(t.stranger(voice({loud: .02})).includes('farther'));
+  assert.ok(Math.abs(t.usual - .13) < .08, `${t.usual}`);
+});

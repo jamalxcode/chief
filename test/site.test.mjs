@@ -8,13 +8,15 @@ const seen = install();
 const {default: chief} = await import('../server/index.js');
 
 const types = {html:'text/html', css:'text/css', js:'text/javascript', json:'application/json', jpg:'image/jpeg', webp:'image/webp'};
-let settings = env;
+let settings = env, down = false, cut = 0;     // the internet: gone, or cut in the middle of the next reply
 const http = createServer(async (q, r) => {
+  if (down) return q.socket.destroy();
   if (q.url.startsWith('/api/')) {
     const body = await new Promise(d => { const c = []; q.on('data', x => c.push(x)).on('end', () => d(Buffer.concat(c))); });
     const a = await chief.fetch(new Request('http://localhost' + q.url, {method: q.method, headers: q.headers, body: body.length ? body : undefined}), settings);
     r.writeHead(a.status, Object.fromEntries(a.headers));
-    for await (const c of a.body) r.write(c);
+    let sent = 0;
+    for await (const c of a.body) { r.write(c); sent += c.length; if (cut && q.url === '/api/chat' && sent > cut) { cut = 0; down = true; await new Promise(d => setTimeout(d, 500)); return q.socket.destroy(); } }
     return r.end();
   }
   const path = q.url === '/' ? 'index.html' : q.url.slice(1);
@@ -150,6 +152,47 @@ try {
   assert.equal(await p.evaluate(() => waited), 'listening');
   await state(p, 'speaking'); assert.equal(seen.claude.at(-1).body.messages.at(-1).content, 'أبي أسافر بس محتار وين.');
   await state(p, 'listening');
+  const signed = is => p.waitForFunction(is => document.querySelector('#sign').dataset.is === is, is, {timeout: 25000});
+  const lastAsked = () => seen.claude.at(-1).body, open = () => p.evaluate(() => document.querySelector('#sign').textContent);
+  // He says what he is doing, and says so when he heard a voice but no words.
+  assert.equal(await open(), 'Listening');
+  await p.evaluate(() => { wire.says = ''; talk(1300); }); await signed('hearing'); await signed('missed');
+  assert.equal(await open(), 'Didn’t catch that'); assert.match(await p.textContent('#caption'), /Say it again/);
+  if (process.argv[2]) await p.screenshot({path: process.argv[2] + '/missed.png'});
+  // Words that stop halfway get more time, and are answered as they are if nothing follows.
+  seen.replies = ['[wait]']; await p.evaluate(() => { wire.says = 'أمس رحت حق الدكتور'; talk(900); });
+  await signed('waiting'); const held = replies(); await p.waitForTimeout(3000); assert.equal(replies(), held);
+  await state(p, 'speaking'); assert.match(lastAsked().system[1].text, /said nothing more/); assert.equal(lastAsked().messages.at(-1).content, 'أمس رحت حق الدكتور');
+  await state(p, 'listening');
+  // Talk that isn't for him is let pass, unless you say it was.
+  seen.replies = ['[ignore]']; await p.evaluate(() => { wire.says = 'حط الأكل على الطاولة.'; talk(900); });
+  await signed('passed'); await p.click('#heard .plain'); await state(p, 'speaking');
+  assert.match(lastAsked().system[1].text, /were for you/); assert.equal(lastAsked().messages.filter(m => m.content === 'حط الأكل على الطاولة.').length, 1);
+  await state(p, 'listening');
+  // A wrong word is put right with a tap: the message goes again, and the word is remembered.
+  seen.guesses = ['الجمعة', 'الجامعة']; await p.evaluate(() => { wire.says = 'بروح الجمل باچر.'; talk(900); });
+  await state(p, 'speaking'); await p.click('.word:has-text("الجمل")'); await p.waitForSelector('#guesses button');
+  if (process.argv[2]) await p.screenshot({path: process.argv[2] + '/fix.png'});
+  await p.click('#guesses button:has-text("الجمعة")'); await p.waitForFunction(() => /الجمعة/.test(document.querySelector('#heard').textContent));
+  await state(p, 'speaking'); assert.equal(lastAsked().messages.at(-1).content, 'بروح الجمعة باچر.'); assert.ok(!JSON.stringify(lastAsked().messages).includes('الجمل'));
+  assert.equal(await p.inputValue('#my-words'), 'الجمعة'); await state(p, 'listening'); await p.evaluate(() => { localStorage.removeItem('chief.my-words'); });
+  // The internet drops in the middle of an answer: he says so, then carries on from the last whole sentence.
+  seen.replies = [REPLY, '[curious] وبعدين؟']; cut = 40; await p.evaluate(() => { wire.says = 'تدري شصار؟'; talk(900); });
+  await signed('offline'); if (process.argv[2]) await p.screenshot({path: process.argv[2] + '/offline.png'});
+  await p.waitForTimeout(1500); down = false;
+  await p.waitForFunction(() => captions.at(-1) === 'وبعدين؟', null, {timeout: 25000}); assert.match(lastAsked().messages.at(-1).content, /connection dropped/);
+  assert.equal(lastAsked().messages.at(-2).content, '[surprised] Wait, really? '); await state(p, 'listening');
+  // Dropped while you talk: what you said waits, and is answered once it is back.
+  down = true; await p.evaluate(() => { wire.says = 'شلونك يا چيف؟'; talk(900); }); await signed('offline'); await p.waitForTimeout(800); down = false;
+  await state(p, 'speaking'); await state(p, 'listening');
+  // A story: characters in their own voices, and cut off he knows where he was. Asked to, he turns brief.
+  seen.reply = '[neutral] وقف الولد عند الباب. [surprised child] يدي! أكو ضو بالبحر! [soft old] لا تطالعه يا وليدي، هذا مو ضو. [manner: brief]';
+  await p.evaluate(() => { talk(900); }); await p.waitForFunction(() => /أكو ضو/.test(captions.at(-1)), null, {timeout: 25000});
+  assert.ok(await p.evaluate(() => { const a = chiefFace; return !!a; })); assert.ok(seen.eleven.some(e => e.body.text.startsWith('[small excited child] ')));
+  await p.waitForTimeout(100); await p.click('#mic'); await state(p, 'listening'); delete seen.reply;
+  await p.evaluate(() => { talk(900); }); await state(p, 'speaking');
+  assert.match(lastAsked().messages.at(-2).content, /أكو ضو بالبحر! \[stopped\]$/); assert.match(lastAsked().system[1].text, /asked you to be brief/);
+  await state(p, 'listening'); assert.equal(await p.getAttribute('#manners button:has-text("Brief")', 'aria-pressed'), 'true');
   // Told to talk Russian, he hears Russian from then on, and laughing aloud doesn't upset his lips.
   seen.reply = '[laugh haha strong] Давай по-русски! [hear: ru]';
   await p.evaluate(() => { talk(900); }); await state(p, 'speaking'); await state(p, 'listening');

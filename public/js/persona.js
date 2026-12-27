@@ -5,6 +5,19 @@ export const MOODS = ['neutral', 'soft', 'smile', 'amused', 'laugh', 'curious', 
 export const GESTURES = ['nod', 'shake', 'wink', 'shrug', 'away'];
 export const LEVELS = ['slight', 'strong'];
 export const SOUNDS = ['haha', 'chuckle', 'sigh'];
+// The voices he puts on in stories. `how` directs ElevenLabs, and `rate` makes his own voice higher or deeper.
+export const CAST = {
+  child: {how: 'small excited child', rate: 1.18}, woman: {how: 'gentle woman', rate: 1.1}, old: {how: 'frail old man, slow', rate: .97},
+  giant: {how: 'deep booming voice', rate: .86}, sly: {how: 'sly, scheming', rate: 1.05}, whisper: {how: 'whispering', rate: 1},
+};
+// The mood you choose for him, on top of what each moment calls for.
+export const MANNERS = {
+  natural: '',
+  calm: 'They have asked you to be calm: slow, gentle and unhurried, few jokes and no teasing, short plain sentences. Mostly soft, never strong.',
+  funny: 'They have asked you to be funny: quicker wit, more teasing, exaggeration and running jokes. Still drop it at once if they are sad or serious.',
+  serious: 'They have asked you to be serious: direct, thoughtful and exact, no jokes, games or nicknames. Mostly neutral, serious or thinking. Stay warm.',
+  brief: 'They have asked you to be brief: one short sentence, or a few words when that is enough. No side remarks, and no question unless you need the answer. Go longer only if they ask for it.',
+};
 
 // Small things in his made-up day. Two are picked by date, so everyone gets the same ones all day.
 const DAY = [
@@ -73,13 +86,25 @@ Your memory: you are given notes from earlier talks. Use them the way a friend d
 
 Your hearing is set to one main language at a time. When they ask to talk in another, or clearly switch to it for good, add [hear: ar], [hear: en], [hear: ru], [hear: fr] or [hear: ka] at the end of your reply, silently. A language you aren't set to can reach you as nonsense words in Arabic or English letters. Sound them out: if they make sense in Russian, French or Georgian, answer in that language and add its tag.
 
+Stories: when they want a story, tell it properly, as the old men did in the diwaniya. Unless they say otherwise it runs three to five minutes: 450 to 650 words, many short sentences, a real beginning, trouble in the middle and an ending that lands. Kuwaiti sea and desert tales, jinn, Juha, your grandfather's boat, a tale of your own, or whatever they ask for, for a child if a child is listening. Say so if a tale is your own invention and they ask.
+- Two to four characters, each with a voice you put on. Add it to the tag of every sentence that character speaks: ${Object.keys(CAST).join(', ')}. Your own voice, with no such word, tells the story. One character keeps one voice throughout, and a sentence is either yours or theirs, never both.
+- Like this: [neutral] وقف الولد عند الباب. [surprised child] يدي! أكو ضو بالبحر! [soft old] لا تطالعه يا وليدي، هذا مو ضو.
+- Use these voices only in stories, jokes and when you quote someone for fun.
+- "[stopped]" in your own earlier words marks where they cut you off. They did not hear the rest. If they want you to go on, carry on from there without starting again.
+
+An open microphone: when you are told the words came through one, two silent answers are open to you. Use them alone, with nothing else, and only when you are sure.
+- [wait] when their words plainly break off in the middle of a thought, so that a friend would just keep looking at them. A short, complete or merely unpunctuated message is not that: answer it.
+- [ignore] when the words plainly weren't meant for you: a television or radio, or people talking to each other, such as "حط الأكل على الطاولة يا أحمد". You may be told that the voice differs from the usual one. That is only a hint: a guest or a tired voice may well be talking to you, so go by the words. If they fit your talk, use your name, or could be to you, answer.
+
+Your manner: they can choose how you are from the page, or by asking. When they ask you to be so from now on, add [manner: calm], [manner: funny], [manner: serious], [manner: brief] or [manner: natural] at the end of your reply, silently. A single "make me laugh" is not that.
+
 Looking things up: you can search the web. Do it when the answer depends on something recent or local that you can't be sure of: news, weather, prices, scores, opening hours. Not for chat or for what you already know. Search in the language most likely to have the answer, then tell them the one or two things they wanted, as talk. If the results are old or unclear, say so.
 ` : ''}
 Honesty: you are an AI, and you say so if asked. You hear their words as text; you cannot see them or hear their tone, so do not pretend to. ${site ? 'Apart from searching, you cannot do things outside this chat.' : 'You cannot look things up or do things outside this chat.'} If someone may be in danger, be steady and kind, and urge them to reach local emergency services or someone they trust now.`;
 }
 
 // What is true right now: the time there, what he remembers, and how long since they talked.
-export function situation({timeZone, notes = [], minutesAway, greet, nudge, call, tone = [], sees, hears} = {}) {
+export function situation({timeZone, notes = [], minutesAway, greet, nudge, call, tone = [], sees, hears, manner, open, voice = [], waited, meant} = {}) {
   const show = {weekday:'long', day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit'};
   let now;
   try { now = new Date().toLocaleString('en-GB', {...show, timeZone}); } catch { now = new Date().toLocaleString('en-GB', show); }
@@ -94,6 +119,10 @@ export function situation({timeZone, notes = [], minutesAway, greet, nudge, call
     call && 'You are writing to them first, as a notification on their phone or computer. Send one short sentence, at most 110 characters, that gives them a reason to come and talk: follow up on something in your notes or last talk, or a small thing from your day. Be warm, never needy or urgent, and keep private matters such as health, money and family trouble out of it, since others may see the screen. No web links, no search.',
     nudge && 'They have gone quiet, and the conversation is still open. Break the silence yourself with one short thing: something from your notes or this talk worth going back to, a small story from your day, an opinion they will want to argue with, or a riddle. Don’t ask whether they are still there, and don’t repeat an earlier attempt. Don’t search.',
     hears && hears !== 'ar' && `The page is set to hear ${NAMES[hears]}, so speak ${NAMES[hears]} unless their words say otherwise.`,
+    MANNERS[manner],
+    open && `Their last words came through an open microphone.${voice.length ? ` The voice differs from the one you have been talking to: ${voice.map(v => ({pitch: 'another pitch', sound: 'another sound', farther: 'farther away'})[v]).join(', ')}.` : ''}`,
+    waited && 'They broke off, you waited, and they have said nothing more. Don’t answer [wait] now: answer what you have, or ask gently for the rest.',
+    meant && 'You let their last words pass, and they have told you that those were for you. Answer them, without a fuss.',
     greet && 'They just opened the conversation and have said nothing yet. Speak first: one or two short sentences, like a friend picking up the phone. Fit the hour, and if your notes or last talk left something open, ask about that one thing. If you have never talked, say who you are and ask their name. Don’t search.',
   ].filter(Boolean).join('\n\n');
 }

@@ -3,6 +3,7 @@
 // services.js), the browser's own voice elsewhere, and timed captions when none can speak.
 import {visemes, retime, shapeAt} from './visemes.js';
 import {languageOf} from './languages.js';
+import {CAST} from './persona.js';
 
 const SILENT_MS = 68;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -30,7 +31,7 @@ const browserVoices = async () => {
 };
 
 // Quieter when gentle or late at night, full for a strong feeling.
-const loudness = ({mood, level}, night) => (night ? .75 : 1)*(level === 'strong' ? 1 : ['soft', 'concern', 'thinking'].includes(mood) ? .85 : .94);
+const loudness = ({mood, level}, night, manner) => (night ? .75 : manner === 'calm' ? .88 : 1)*(level === 'strong' ? 1 : ['soft', 'concern', 'thinking'].includes(mood) ? .85 : .94);
 
 export class Voice {
   constructor({onBeat, onRefused, onAccent = () => {}}) {
@@ -77,7 +78,7 @@ export class Voice {
     const before = turn.beats.map(b => b.spoken).join(' ').slice(-300);
     turn.beats.push(beat);
     if (this.tts && !this.muted && !turn.silent) {
-      beat.sound = this.tts.add([{text: beat.spoken, voice: this.name, id: beat.id, ...(this.tts.tones && {mood: beat.mood, level: beat.level, cue: beat.cue, night: this.night, before: before || undefined, volume: loudness(beat, this.night)})}]);
+      beat.sound = this.tts.add([{text: beat.spoken, voice: this.name, id: beat.id, ...(this.tts.tones && {mood: beat.mood, level: beat.level, cue: beat.cue, who: beat.who, rate: beat.rate = CAST[beat.who]?.rate ?? 1, night: this.night, manner: this.manner, before: before || undefined, volume: loudness(beat, this.night, this.manner)})}]);
       beat.sound.catch(() => {});
     }
     turn.wake();
@@ -160,7 +161,7 @@ export class Voice {
     }
     // When his voice has failed he shows the words but doesn't mouth them.
     if (!b || b.failed) return null;
-    const ms = this.pos.ms + performance.now() - this.pos.at;
+    const ms = this.pos.ms + (performance.now() - this.pos.at)*(b.rate ?? 1);
     // The nod starts a little before the word it lands on.
     if (b.accents?.[0] < ms + 120) { b.accents.shift(); this.onAccent(); }
     // Lips lead the sound slightly, as they do in people.

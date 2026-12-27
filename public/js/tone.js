@@ -1,6 +1,7 @@
 // How you sound, worked out on your own device from the microphone's sound: loudness, pitch and
 // pace, each against your own usual in this conversation. The sound itself is not kept, and only
 // words such as "quieter" go to Chief.
+export const SIGNS = ['pitch', 'sound', 'farther'];
 export const TONES = ['louder', 'quieter', 'higher', 'lower', 'livelier', 'flatter', 'faster', 'slower'];
 const RATE = 16000, SKIP = 2, WINDOW = 400, LEAST = 3;   // turns to hear before saying anything
 
@@ -36,7 +37,23 @@ export function measure(pieces, text) {
 }
 
 export class Tone {
-  turns = [];
+  turns = []; last = null;
+  // How loud you usually are, 0 to 1, or 0 until that is known.
+  get usual() { return this.turns.length < LEAST ? 0 : 10**(median(this.turns.map(t => t.loud))/20); }
+  // Signs that this isn't the voice he has been talking to. Call it before hear().
+  stranger(pieces) {
+    const {turns} = this, now = turns.length >= LEAST && measure(pieces, 'x'.repeat(40)), spread = now && colour(pieces);
+    if (!spread) return [];
+    const usual = spread.map((_, b) => median(turns.map(t => t.spread[b])));
+    const far = Math.sqrt(spread.reduce((sum, v, b) => sum + (v - usual[b])**2, 0)/spread.length);
+    const signs = [];
+    if (Math.abs(now.pitch - median(turns.map(t => t.pitch))) > 5) signs.push('pitch');
+    if (far > 5.5) signs.push('sound');
+    if (now.loud < median(turns.map(t => t.loud)) - 12) signs.push('farther');
+    return signs;
+  }
+  // The last voice was yours after all.
+  learn() { if (this.last) this.turns.push(this.last); this.last = null; if (this.turns.length > 12) this.turns.shift(); }
   // What stands out in this turn. With keep, it also counts towards your usual.
   hear(pieces, text, keep = true) {
     const now = measure(pieces, text), {turns} = this;
@@ -47,7 +64,33 @@ export class Tone {
       say(off('loud'), 5, 'louder', 'quieter'); say(off('pitch'), 2.2, 'higher', 'lower');
       say(off('sway'), .75, 'livelier', 'flatter'); say(off('pace'), .42, 'faster', 'slower');
     }
-    if (keep) { turns.push(now); if (turns.length > 12) turns.shift(); }
+    const spread = colour(pieces);
+    this.last = spread && {...now, spread};
+    if (keep) this.learn();
     return words;
   }
+}
+
+// Whether a voice is yours, as well as a few numbers can tell: how its sound is spread from low to high, its
+// pitch, and how near it is. It is a hint for Chief, never a lock, and stays on this device.
+const BANDS = [200, 350, 500, 700, 950, 1250, 1600, 2000, 2500, 3100, 3800];
+function colour(pieces) {
+  const N = 512, sums = BANDS.slice(1).map(() => 0), cos = [], sin = [];
+  const voiced = pieces.filter(pitch), step = Math.max(1, voiced.length/24);
+  if (voiced.length < 6) return null;
+  // Only the frequencies that are needed, one in every two.
+  const bins = []; for (let k = 13; k*RATE/N < BANDS.at(-1); k += 2) bins.push([k, BANDS.findLastIndex(b => b <= k*RATE/N)]);
+  for (let i = 0; i < N; i++) { cos.push(Math.cos(2*Math.PI*i/N)); sin.push(Math.sin(2*Math.PI*i/N)); }
+  let n = 0;
+  for (let j = 0; j < voiced.length; j += step) {
+    const p = voiced[j | 0], power = sums.map(() => 1);
+    for (const [k, band] of bins) {
+      let re = 0, im = 0;
+      for (let i = 0; i < N; i++) { const v = p[i + 100]*(.5 - .5*cos[i]), a = k*i % N; re += v*cos[a]; im += v*sin[a]; }
+      power[band] += re*re + im*im;
+    }
+    const logs = power.map(v => 10*Math.log10(v)), middle = logs.reduce((a, b) => a + b)/logs.length;
+    logs.forEach((v, b) => { sums[b] += v - middle; }); n++;
+  }
+  return sums.map(v => v/n);
 }

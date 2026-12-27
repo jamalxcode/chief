@@ -23,7 +23,26 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #stage canvas{display:block;width:100%;height:100%}
 .still{display:block;margin:auto;height:113%}
 #talk{flex:none;background:var(--panel);color:var(--on-panel);padding:18px max(16px,calc(50vw - 380px)) 12px;display:grid;gap:10px}
-#heard{font-size:15px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#now{display:flex;align-items:start;gap:12px;min-height:29px}#now:not(:has(#sign:not([hidden]),#heard:not(:empty))){display:none}
+#heard span{unicode-bidi:isolate}
+#heard{font-size:15px;line-height:29px;color:#f4f1ecc4;max-height:58px;overflow:auto}
+.word{min-height:0;padding:0 1px;border-radius:4px;font-weight:400;white-space:normal;text-decoration:underline dotted #f4f1ec66;text-underline-offset:4px}
+.word[aria-expanded]{background:#ffd166;color:#17161b;text-decoration:none}
+#heard .plain{min-height:0;padding:0;margin-inline-start:6px;color:#fff}
+#fix{position:absolute;bottom:calc(100% + 8px);inset-inline-start:clamp(16px,4vw,60px);width:min(720px,calc(100% - 32px));background:var(--panel);flex-wrap:wrap;align-items:center;padding:12px;border:2px solid var(--line);border-radius:18px}
+#fix-hint{flex:1 0 100%}
+#fix-word{flex:1 1 140px;height:44px;border:2px solid var(--line);border-radius:22px;background:none;padding:0 16px}
+#fix-send{background:var(--solid);color:var(--on-solid)}
+/* What he is doing, where the eye goes first. */
+#talk{position:relative}
+#sign{flex:none;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;line-height:1;padding:7px 14px 7px 11px;border-radius:15px;background:#f4f1ec1f}
+#sign::before{content:"";width:10px;height:10px;border-radius:50%;background:#8b8a92}
+#sign[data-is=listening]::before,#sign[data-is=waiting]::before{background:#6fd39a}
+#sign[data-is=hearing]{background:#6fd39a;color:#17161b}#sign[data-is=hearing]::before{background:#17161b;animation:on .7s ease-in-out infinite}
+#sign[data-is=thinking]::before{background:#8ab8ff;animation:on 1.1s ease-in-out infinite}
+#sign[data-is=speaking]::before{background:#f4f1ec}
+#sign[data-is=missed],#sign[data-is=offline]{background:#ffd166;color:#17161b}#sign[data-is=missed]::before,#sign[data-is=offline]::before{background:#17161b}
+@media(prefers-reduced-motion:reduce){#sign::before{animation:none!important}}
 #heard:empty{display:none}
 #caption{font-size:clamp(20px,2.6vw,27px);line-height:1.25;font-weight:600;min-height:2.5em;max-height:5em;overflow:auto;text-wrap:pretty}
 #no-sound{justify-self:start;white-space:normal;text-align:start;padding:8px 18px;background:#ffd166;color:#17161b}
@@ -72,6 +91,7 @@ textarea{font:inherit;color:inherit;background:none;border:2px solid var(--line)
   body{background:var(--panel)}
   main{position:relative}
   #stage{position:absolute;inset:0;bottom:150px}
+  #fix{bottom:calc(100% - 44px)}
   #talk{margin-top:auto;position:relative;padding-top:56px;background:linear-gradient(#24232a00,#24232ae6 56px,var(--panel) 110px);pointer-events:none}
   #talk>*{pointer-events:auto}
   #caption{max-height:5em;min-height:1.25em}

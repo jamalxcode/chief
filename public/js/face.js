@@ -413,7 +413,7 @@ export class Face {
       const w = Math.sin(p*Math.PI);
       if (m.kind === 'nod') nod += w*Math.sin(p*Math.PI*3)*7*(m.size ?? 1);
       if (m.kind === 'beat') { nod += w*w*4.5*m.size; turn += w*w*m.side*.5; }
-      if (m.kind === 'shake') turn += w*Math.sin(p*Math.PI*5)*1.7;
+      if (m.kind === 'shake') turn += w*Math.sin(p*Math.PI*4)*1.1;
       if (m.kind === 'wink') wink = w;
       if (m.kind === 'swallow') nod += w*w*3 - Math.sin(p*Math.PI*2)*1.2;
       return true;

@@ -1,5 +1,12 @@
 // The page in Arabic. English text is its own key, so anything missing here still shows in English.
 const AR = {
+  'Listening': 'أسمعك', 'Hearing you': 'قاعد أسمع كلامك', 'Take your time': 'خذ راحتك', 'Thinking': 'أفكر', 'Talking': 'أتكلم', 'Didn’t catch that': 'ما لقطتها', 'Let that pass': 'مو حقي، عديتها', 'Connection lost': 'انقطع النت',
+  'Back online.': 'رجع النت.', 'The internet dropped. He’ll carry on by himself when it’s back.': 'انقطع النت. بيكمّل بروحه أول ما يرجع.', 'Still no internet. Your words are kept in the box, ready to send.': 'للحين ماكو نت. كلامك محفوظ بالمربع، جاهز للإرسال.',
+  'I didn’t catch that. Say it again?': 'ما لقطتها. قولها مرة ثانية؟', 'That was for you': 'كنت أكلمك إنت', 'Not what you said? Tap to fix it.': 'مو هذا اللي قلته؟ اضغط وصلّحها.',
+  'Looking for what you meant…': 'أدوّر شنو قصدك…', 'Pick what you said, or type it.': 'اختر اللي قلته، أو اكتبه.', 'Type what you said.': 'اكتب اللي قلته.', 'What you said': 'اللي قلته', 'Fix it': 'صلّحها', 'Cancel': 'إلغاء',
+  'His mood': 'مزاجه', 'Or just ask him: “be funny”, “keep it short”.': 'أو قول له: «خلك مضحك»، «اختصر».', 'Natural': 'طبيعي', 'Calm': 'هادي', 'Funny': 'مضحك', 'Serious': 'جاد', 'Brief': 'مختصر',
+  'Ignore other people and the TV': 'تجاهل باقي الناس والتلفزيون', 'Yes': 'إي', 'No, answer everyone': 'لا، رد على الكل',
+  'He goes by the words, and by whether the voice sounds like yours. That is worked out on this device and forgotten when you close the page. If he lets something of yours pass, press “That was for you”.': 'يعتمد على الكلام، وإذا الصوت يشبه صوتك. هذا ينحسب على جهازك وينمسح لما تسكّر الصفحة. وإذا عدّى شي قلته له، اضغط «كنت أكلمك إنت».',
   'Sound on': 'الصوت شغال', 'Sound off': 'الصوت مطفي', 'Conversation': 'السوالف', 'Menu': 'القائمة', 'Close': 'سكّر', 'Send': 'أرسل', 'Enter': 'دخول', 'Access code': 'رمز الدخول',
   'Type to Chief': 'اكتب حق چيف', 'Message to Chief': 'رسالة إلى چيف', 'Test sound': 'جرّب الصوت', 'Nothing said yet.': 'ما سولفنا للحين.', 'Clear conversation': 'امسح السوالف',
   'I speak to him in': 'أكلمه بـ', 'Voice': 'الصوت', 'Expressions': 'تعابير الوجه', 'Page language': 'لغة الصفحة', 'Settings': 'الإعدادات', 'Talk to Chief': 'سولف مع چيف',
