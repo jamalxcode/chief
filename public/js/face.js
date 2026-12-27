@@ -111,9 +111,11 @@ void main(){
   // Light from the window drifts as if leaves moved outside it, less towards the far wall.
   c*=1.+still*(noise(vec2(p.x*2.2-t*.05,p.y*1.6+t*.03))-.5)*.16*(1.1-p.x);
   // Steam from the karak on the table.
-  float up=(.86-p.y)/.34; vec2 q=vec2((p.x-.118-sin(up*5.-t*.7)*.006*up)*(1.6-.7*up),p.y);
-  float plume=exp(-q.x*q.x*2600.)*smoothstep(0.,.12,up)*smoothstep(1.,.25,up);
-  c+=still*vec3(1.,.96,.9)*plume*noise(vec2(q.x*60.,p.y*13.+t*.55))*noise(vec2(q.x*25.+3.,p.y*6.+t*.35))*.42*(.35+dot(c,vec3(.4)));
+  float up=(.89-p.y)/.46, curl=(noise(vec2(p.y*9.+t*.4,t*.12))-.5)*.05*up;
+  vec2 q=vec2((p.x-.122-curl)/(.013+.03*up),p.y);
+  float plume=exp(-q.x*q.x)*smoothstep(0.,.1,up)*smoothstep(1.,.15,up);
+  float wisp=smoothstep(.25,.8,noise(vec2(q.x*1.3+noise(vec2(p.y*16.+t*.7,1.))*1.6,p.y*15.+t*.8)));
+  c=mix(c,vec3(1.,.94,.86)*(.42+.62*smoothstep(.1,.6,c.r)),still*plume*wisp*.7);
   gl_FragColor=vec4(c,1.);}`;
 
 export class Face {
