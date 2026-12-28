@@ -1,6 +1,6 @@
 # Started by hand: tries how Chief behaves with the real Claude, before going live. Costs about 10 to 20 cents.
 name: Try how he behaves
-on: {workflow_dispatch: {}}
+on: {workflow_dispatch: {inputs: {only: {description: "Part of a name, to try only those", default: ""}}}}
 permissions: {contents: read}
 jobs:
   try:
@@ -10,5 +10,5 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm}
       - run: npm ci
-      - run: node tools/try.mjs
-        env: {ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"}
+      - run: node tools/try.mjs "$ONLY"
+        env: {ONLY: "${{ inputs.only }}", ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"}

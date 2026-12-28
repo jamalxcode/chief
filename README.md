@@ -9,11 +9,11 @@ What he can do:
 - **Call from an iPhone, the foldable Duo included.** The call fits it folded and open, and goes on when you fold it. For a full screen, open him in Safari, press Share, then Add to Home Screen.
 - **Show what he's doing.** A sign says whether he is listening, hearing you, thinking or talking, and turns yellow when he didn't catch you.
 - **Be put right.** Tap a word he misheard, pick what you said or type it, and he answers again and listens for that word from then on.
-- **Wait and ignore.** He gives you longer when you stop mid-thought, and lets the TV and other people's talk pass. **That was for you** brings him back.
+- **Wait and ignore.** He gives you longer when you stop mid-thought, and lets the TV and other people's talk pass. With a TV that never stops he picks your question out of the middle of it. **That was for you** brings him back.
 - **Survive a dropped connection.** He carries on from the sentence where it broke, and answers what you said meanwhile.
 - **Tell long stories,** putting on a voice for each character.
 - **Take a mood:** natural, calm, funny, serious or brief, from the menu or by asking.
-- **Speak first.** He greets you the first time, and again after half an hour or more away. If you go quiet he brings something up, twice at most.
+- **Speak first.** He greets you the first time, and again after half an hour or more away. If you go quiet for 40 seconds he brings something up once, then keeps you company without a word.
 - **Sit in his diwaniya,** and now and then in a parked car, a café or on a balcony, in light that matches the hour where you are. The menu can keep him in one place.
 - **Ring you at a time you set,** from the menu or by asking him.
 - **Laugh with you** when you laugh.
@@ -89,11 +89,11 @@ After changing a secret, run **Put Chief live** again from the **Actions** tab. 
 ## Privacy
 
 - **What stays with you.** Notes he keeps about you, your own word lists and the conversation are saved in your browser. If you turn on **One memory on all your devices** (Menu, What he knows about you) they are also kept in a Cloudflare Durable Object, which only devices you add with a code can open, until you erase it or a year passes unused. Nothing of it is ever in this repository.
-- **What is sent.** While you talk, your words so far go to a small Claude model every few words, so his face can follow. Your messages and those notes go to Claude so he can answer, with a word or two on how you sounded. With the camera on, so does one small picture for each thing you say; the site keeps none, and Anthropic may keep what it receives for up to 30 days. If you let him message you first, the server keeps your browser's notification address and time zone until you turn it off, and nothing else. For calls at a time you set it keeps those times as well, but not what they are about. What he says goes to ElevenLabs or Azure to be spoken. While you talk, your voice goes straight from the page to ElevenLabs, using a pass that works once, so the page never holds the key. If that line fails, the recording goes through the server instead. Silence isn't sent.
+- **What is sent.** While you talk, your words so far go to a small Claude model every few words, so his face can follow, and to tell your words from a TV's when talk goes on without a gap. Your messages and those notes go to Claude so he can answer, with a word or two on how you sounded. With the camera on, so does one small picture for each thing you say; the site keeps none, and Anthropic may keep what it receives for up to 30 days. If you let him message you first, the server keeps your browser's notification address and time zone until you turn it off, and nothing else. For calls at a time you set it keeps those times as well, but not what they are about. What he says goes to ElevenLabs or Azure to be spoken. While you talk, your voice goes straight from the page to ElevenLabs, using a pass that works once, so the page never holds the key. If that line fails, the recording goes through the server instead. Silence isn't sent.
 - **Your voice.** To tell you from others he compares pitch, sound and loudness on your device, for as long as the page is open. Only hints such as "another pitch" go to Claude.
 - **Your camera.** Your smile, waves and movement are read on your device and never sent.
 - **The microphone** turns off when you press Mute, switch tabs, or say nothing for four minutes.
-- **This repo is private, but write it as if it weren't.** It was public until 28 December 2026 and may be again. Put names and private words in the page's menu, never in `server/words.js`. The site doesn't need the repo to be public: his address works for anyone who has the access code.
+- **Write this repo as if anyone can read it,** whether it is public or private just now. Put names and private words in the page's menu, never in `server/words.js`. The site doesn't need the repo to be public: his address works for anyone who has the access code.
 
 ## What he costs to run
 

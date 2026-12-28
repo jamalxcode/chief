@@ -25,11 +25,11 @@ let state = 'idle', job = null, calmDown = 0, shownUntil = 0;
 
 // On his own site one press opens a conversation that keeps going: he listens, answers and
 // listens again. `live` is true while it is open, which is also when the microphone is on.
-let live = false;
+let live = false, stirred = 0, passes = 0;
 const LABELS = {idle:'Talk', listening:'Done', thinking:'Talk', speaking:'Talk'};
 const LIVE_LABELS = {idle:'Mute', listening:'Mute', thinking:'Mute', speaking:'Cut in'};
 function setState(s) {
-  state = document.body.dataset.state = face.mode = s;
+  state = document.body.dataset.state = face.mode = s; stir();
   document.body.dataset.live = live;
   $('mic-label').textContent = t((live ? LIVE_LABELS : LABELS)[s]);
   if (phone?.on) room.loud(s === 'speaking');
@@ -47,7 +47,7 @@ function sign(kind = shown) {
   clearTimeout(longer); if (kind === 'thinking') longer = setTimeout(() => { if (shown === 'thinking' && net.up) $('sign').textContent = t('Still thinking'); }, 2500);
   if (!phone?.on) return;
   // On a call he shows it in his face, so only trouble is written.
-  phone.clear(net.up); phone.note({missed: SIGNS.missed, offline: 'Reconnecting…'}[kind] ?? (held ? 'You’re muted' : ''), kind === 'offline' || held);
+  phone.clear(net.up); phone.note({missed: SIGNS.missed, offline: 'Reconnecting…', passed: passes <= 2 && 'I let that pass. If it was for me, say my name.'}[kind] ?? (held ? 'You’re muted' : ''), kind === 'offline' || held);
 }
 net.on = up => { sign(); if (!phone?.on) status(up ? 'Back online.' : 'The internet dropped. He’ll carry on by himself when it’s back.'); };
 const status = (text, usual = false) => { $('status').textContent = t(text); if (text && !usual && phone?.on) phone.note(text); };
@@ -63,6 +63,7 @@ function setMood(mood, gesture, level, asked) {
 
 const voice = new Voice({
   onBeat(b) {
+    stir(b.silent ? b.text.length*90 : 0); uttered(b.text);
     b.begun = true; timed();
     setState('speaking'); setMood(b.mood, b.gesture, b.level, b.asked); if (b.asked) shownUntil = performance.now() + 3200;
     if (b.cue === 'sigh') face.sigh(); else if (b.cue && b.lead) face.chuckle(b.lead + 500);
@@ -129,7 +130,7 @@ services.then(async s => {
   ears = d;
   if (s.where === 'own') drawLanguages();
   d.focus = store.get('focus', true);
-  if (d.words) d.onPartial(({text}) => { if (state === 'listening') react(text); });
+  if (d.words) d.onPartial(({text}) => { if (state !== 'listening') return; react(text); calledOn(text); });
   else d.onPartial(({text}) => hear(text, false));
   tune();
   d.onFinal(({text}) => hear(text, true));
@@ -139,7 +140,8 @@ services.then(async s => {
     laughed,
     started() { if (state !== 'listening') return; cutOff = false; clearTimeout(waiting); lastWords = performance.now(); sign('hearing'); caption(GO_ON[ears.language]); },
     ended: finishListening,
-    cutIn() { if (state === 'thinking') ears.rushed(); interrupt(); startListening(); cutOff = true; sign('hearing'); caption(GO_ON[ears.language]); },
+    running,
+    cutIn() { if (state === 'thinking' && !ears.crowded) ears.rushed(); setAside(); interrupt(); startListening(); cutOff = true; sign('hearing'); caption(GO_ON[ears.language]); },
     lost() { mute('The microphone was disconnected. Press Talk to start again.'); },
   });
   d.onState(({state: s, reason}) => {
@@ -203,12 +205,79 @@ function interrupt() {
   voice.stop();
 }
 
+// Something cut in on him. If it turns out to be a TV, a cough or his own voice coming back, he goes on from the
+// sentence he was in, or answers the question he was still thinking about.
+const CARRY_MS = 20000;
+let aside = null;
+function setAside() {
+  const said = job?.said, last = said?.beats.findLastIndex(b => b.begun) ?? -1;
+  if (last >= 0) { const from = said.beats.length - 1 === last && voice.left < 900 ? last + 1 : last; aside = {beats: said.beats, from, at: performance.now()}; }
+  // In the middle of thinking there is nothing said yet. What you had asked is what counts.
+  else if (job && state === 'thinking' && history.at(-1)?.role === 'user' && !aside) aside = {ask: history.at(-1).content, at: performance.now()};
+}
+function carryOn(what = aside) {
+  aside = null; if (!what || !live || performance.now() - what.at > CARRY_MS) return false;
+  if (what.ask) {
+    const i = history.findLastIndex(m => m.role === 'user' && m.content === what.ask); if (i < 0 || i < history.length - 1) return false;
+    history.pop(); send(what.ask, {aloud: true, meant: true}); return true;
+  }
+  const rest = what.beats.slice(what.from); if (!rest.length) return false;
+  if (history.at(-1)?.content.endsWith(' [stopped]')) history.pop();
+  const again = rest.map(({text, mood, gesture, level, cue, who, asked}) => ({text, mood, gesture, level, cue, who, asked})), beats = [...what.beats.slice(0, what.from), ...again];
+  const me = job = new AbortController(); save(beats); me.said = {beats, saved: true};
+  setState('thinking'); const turn = voice.open(); again.forEach(b => voice.say(turn, b)); voice.end(turn);
+  turn.done.then(() => { if (me === job) { job = null; settle(); } });
+  return true;
+}
+
+// Talk that goes on without a gap. A TV does that, and waiting for it to stop would leave you unanswered, so a quick
+// look at the words tells whether they are yours, theirs, or yours in the middle of theirs.
+let looking = false, named = 0;
+// His name in the middle of it all: he doesn't wait for a gap that may not come, only for you to finish asking.
+const NAME = /[چجشت]ي+ف(?!\p{L})|شريف|\bchief\b|\bsherif\b|шеф|шериф|ჩიფ|შერიფ/giu;
+function calledOn(text) {
+  const names = text.match(NAME)?.length ?? 0;
+  if (names > named && (ears.crowded || text.split(/\s+/).length > 12)) setTimeout(() => { if (state === 'listening') ears.check?.(); }, 1500);
+  named = names;
+}
+async function running(text) {
+  if (looking || state !== 'listening' || !live) return;
+  looking = true;
+  const now = round, {whose} = await services, found = await whose?.(text.slice(-2500), recently()).catch(() => null); looking = false;
+  if (!found?.who || found.who === 'them' || state !== 'listening' || now !== round || !ears.talking) return;
+  // Loud and close as you are, and no TV known of: better to hear it out than to drop your story.
+  if (found.who === 'others' && !ears.crowded && ears.sureOf()) return;
+  forgetEarly(); carried = '';
+  const kept = aside; aside = null; ears.skip(); ears.passed();
+  if (found.words && !isEcho(found.words)) return send(found.words, {aloud: true, meant: true});
+  // Asked, but it isn't clear in which words, or his name is in there: he looks through all of it himself.
+  if (found.who === 'asked' || text.match(NAME)) return send(text.slice(-1500), {aloud: true});
+  if (!carryOn(kept)) letPass(text, false);
+}
+
+// The last things he said, to know them again if the microphone brings them back.
+let utterances = [];
+function uttered(text) { utterances = [...utterances, {text, at: performance.now()}].slice(-12); }
+const recently = () => utterances.slice(-4).map(u => u.text).join(' ').slice(-900);
+
+// Nothing should keep him from you for good. If an answer never comes, his voice never starts or the microphone goes
+// dead, he drops it and listens again.
+function stir(more = 0) { stirred = performance.now() + more; }
+setInterval(() => {
+  if (!live || document.hidden || !net.up) return stir();
+  if (ears?.dead) { ears.revive().catch(e => { console.error(e); ears.on.lost(); }); return; }
+  const still = performance.now() - Math.max(stirred, voice.pos.at);
+  if (still < (state === 'thinking' ? 32000 : state === 'speaking' ? 15000 : Infinity)) return;
+  console.warn('stuck:', state); interrupt(); round++; aside = null;
+  setMood('curious'); settle(); sign('missed'); if (phone?.on) phone.note('Sorry, say that again?');
+}, 1000);
+
 // What he should know before answering: his notes, and how long it has been.
 let away = minutesSince(), spot = 'diwaniya', dates = null, promise = '';
 function minutesSince() { const last = store.get('last', 0); return last ? Math.floor((Date.now() - last)/60000) : 0; }
 let spoken = false, eyes = null;
 const about = () => ({notes: notes.map(n => n.text), minutesAway: away, hears: ears?.language, sight: eyes?.look(), manner, place: spot, rings: dates?.can, dates: dates?.told(), phone: phone?.on ? 'on' : undefined,
-  ...(spoken && {tone: ears?.tone, open: live && ears?.focus, voice: ears?.other})});
+  ...(spoken && {tone: ears?.tone, open: live && ears?.focus, voice: ears?.other, crowd: !!ears?.crowded})});
 const late = () => { const h = new Date().getHours(); return h >= 23 || h < 5; };
 
 // While you pause he already starts on his answer. If you go on, it is thrown away.
@@ -237,6 +306,7 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
   text = text.trim();
   const first = greet || nudge || picked;     // he speaks without being asked
   if (!text && !first) return settle();
+  const kept = aside, unasked = nudges; aside = null;
   interrupt(); closeFix(); cutOff = false;
   const laughs = text === LAUGHED;
   const ready = made && !made.failed ? made : !first && early?.text === text ? early : null;
@@ -282,7 +352,9 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
     if (!beats.length && instead && aloud) {
       job = null; voice.stop(); clearTimeout(filler);
       history.pop(); keepTalk(); drawLog();
-      return instead === 'wait' ? waitForRest(text) : letPass(text);
+      if (instead === 'wait') return waitForRest(text);
+      nudges = unasked; ears.passed?.();
+      return carryOn(kept) || letPass(text);
     }
     if (!beats.length) throw {code: 'empty'};
     voice.end(turn);
@@ -343,9 +415,9 @@ function waitForRest(text) {
   waiting = setTimeout(() => { if (!live || state !== 'listening' || carried !== text) return; carried = ''; send(text, {aloud: true, waited: true}); }, REST_MS);
 }
 // It wasn't meant for him. You can say that it was.
-function letPass(text) {
-  setMood('soft'); setState('idle'); if (live) startListening();
-  sign('passed'); caption('I’m listening.');
+function letPass(text, tell = true) {
+  passes++; setMood('soft'); setState('idle'); if (live) startListening();
+  if (tell) sign('passed'); caption('I’m listening.');
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'plain'; b.textContent = t('That was for you');
   b.onclick = () => { ears?.learn?.(); send(text, {aloud: true, meant: true}); };
@@ -422,7 +494,7 @@ let filler = 0, quipAt = 0;
 function quip(kind, volume) {
   const choices = QUIPS[ears?.language]?.[kind];
   if (!choices) return 0;
-  const text = fresh(choices), ms = voice.quip({text}, volume);
+  const text = fresh(choices), ms = voice.quip({text}, volume); if (ms) uttered(text);
   if (ms) { quipAt = performance.now(); ears.quip?.(ms); }
   return ms;
 }
@@ -437,7 +509,8 @@ function breath(text, ms) {
   if (state !== 'listening') return;
   react(text);
   if (unfinished(text)) sign('waiting');
-  if (!unfinished(text)) { if (!carried && !isEcho(text)) startEarly(text); }
+  // With a TV on, most of it won't be for him, so he waits to be sure.
+  if (!unfinished(text)) { if (!carried && !ears.crowded && !isEcho(text)) startEarly(text); }
   else if (ears.canCutIn) {
     // Mid-story, a sound that fits it: "no!" or "oof" at something strong, otherwise a quiet "mm".
     const since = performance.now() - quipAt, kind = performance.now() - feltAt < 4000 && feltHard && {surprised: 'wow', concern: 'sad'}[face.name];
@@ -640,7 +713,7 @@ function startListening() {
 
 // Closes the conversation and the microphone.
 function mute(why = 'Microphone off. Press Talk to start again.') {
-  round++; live = false; setHeld(false); carried = ''; forgetEarly(); clearTimeout(waiting);
+  round++; live = false; setHeld(false); carried = ''; aside = null; forgetEarly(); clearTimeout(waiting);
   clearTimeout(quiet);
   if (ears?.close) ears.close(); else ears?.cancel?.();
   if (state === 'listening' || state === 'idle') { setState('idle'); setMood('soft'); caption('I’m here when you want me.'); }
@@ -661,7 +734,7 @@ async function finishListening() {
     // You carried on after a pause, so this is only the first half.
     if (me !== round || state !== 'thinking') { if (live && state === 'listening') carried = (carried + ' ' + said).trim(); return; }
     if (trouble === 'locked') return location.reload();
-    if (isEcho(said)) { ears.canCutIn = false; said = ''; echo = true; }
+    if (isEcho(said)) { said = ''; echo = true; ears.wary = Math.min(4, ears.wary*1.6); }
   } else {
     // Nothing said yet: the browser just stopped waiting, so carry on quietly.
     if (live && !(finals + partial).trim()) return stillThere() && setTimeout(() => { if (me === round && live && state === 'listening') startListening(); }, 250);
@@ -673,24 +746,34 @@ async function finishListening() {
     if (state !== 'thinking') return;
     said = finals + ' ' + partial;
   }
-  if (ears.laughed && !said || ONLY_LAUGH.test(said)) { if (live) return laughed(); }
+  if (!echo && (ears.laughed && !said || ONLY_LAUGH.test(said))) { aside = null; if (live) return laughed(); }
   said = (carried + ' ' + said).trim(); carried = '';
   if (said) { misses = 0; lastWords = gap.sent = performance.now(); return send(said, {aloud: true}); }
   if (trouble) {
     if (trouble === 'no_ears' || ++misses > 2) return mute('I’m having trouble hearing. Press Talk to try again, or type.');
     caption('Sorry, I missed that. Say it again?'); setMood('concern'); settle(); return sign('missed');
   }
+  if (carryOn()) return;
   // You did say something, but no words came through: he says so. Less than that is a cough or a door.
   const missed = live && ears.words && !echo && ears.spokeMs > 800;
   if (live) { setMood(missed ? 'curious' : 'soft'); caption(missed ? 'I didn’t catch that. Say it again?' : 'I’m listening.'); settle(); if (missed) sign('missed'); return; }
   caption('I didn’t catch anything. Try again?'); status(''); setMood('curious'); settle();
 }
 
-// Whether the microphone picked up Chief himself rather than you.
+// Whether the microphone picked up Chief himself rather than you. Hearing is never exact, so words that are nearly
+// the same count too. If you began while he talked, or just after, a single word can be his: the last ones he said.
 function isEcho(said) {
-  const plain = t => t.toLowerCase().replace(/\[[^\]]*\]/g, ' ').replace(/[\u064B-\u0652\u0640]/g, '').match(/[\p{L}\p{N}]+/gu) ?? [];
-  const mine = new Set(plain(history.findLast(m => m.role === 'assistant')?.content ?? '')), theirs = plain(said);
-  return theirs.length >= 3 && theirs.filter(w => mine.has(w)).length/theirs.length > .75;
+  const plain = t => t.toLowerCase().replace(/\[[^\]]*\]/g, ' ').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/چ/g, 'ج').replace(/گ/g, 'ق').match(/[\p{L}\p{N}]+/gu) ?? [];
+  const now = performance.now(), lines = utterances.filter(u => now - u.at < 30000).map(u => u.text), theirs = plain(said);
+  const mine = [...new Set(plain([history.findLast(m => m.role === 'assistant')?.content ?? '', ...lines].join(' ')))];
+  const pairs = w => { const p = []; for (let i = 0; i < w.length - 1; i++) p.push(w.slice(i, i + 2)); return p; };
+  const near = (a, b) => { if (a === b) return true; const x = pairs(a), y = pairs(b); return a.length > 3 && b.length > 3 && 2*x.filter(p => y.includes(p)).length/(x.length + y.length) >= .6; };
+  const share = theirs.filter(w => mine.some(m => near(w, m))).length/theirs.length;
+  // As loud and close as you are, it is his only if it is his to the word.
+  const yours = ears?.sureOf?.(ears.last);
+  if (theirs.length >= 3) return share > (yours ? .95 : .75);
+  if (!theirs.length || yours || !ears?.over) return false;
+  const end = plain(lines.at(-1) ?? '').slice(-3); return theirs.every(w => end.includes(w));
 }
 
 // After a few minutes without a word he stops listening, so a forgotten tab costs nothing.
@@ -702,12 +785,12 @@ function stillThere() {
 }
 setInterval(() => { if (live && state === 'listening' && !ears.talking) stillThere(); }, 5000);
 
-// When you go quiet he starts something himself, twice at most, then lets you be.
-let quietSince = 0, nudges = 0;
+// When you go quiet he starts something himself, once in five minutes at most, then keeps you
+// company quietly. With a TV on you are busy, so he doesn't.
+let quietSince = 0, nudges = 0, nudgedAt = -Infinity;
 setInterval(() => {
-  const long = [24, 65][nudges];
-  if (!long || !live || held || seer?.noticer.away != null || carried || !$('fix').hidden || !net.up || state !== 'listening' || ears.talking || (finals + partial).trim() || $('message').value || !history.length || performance.now() - quietSince < long*1000) return;
-  nudges++;
+  if (nudges || ears?.crowded || !live || held || seer?.noticer.away != null || carried || !$('fix').hidden || !net.up || state !== 'listening' || ears.talking || (finals + partial).trim() || $('message').value || !history.length || performance.now() - quietSince < 40000 || performance.now() - nudgedAt < 5*60000) return;
+  nudges++; nudgedAt = performance.now();
   services.then(({where}) => { if (where === 'own' && live && state === 'listening' && !ears.talking) send('', {nudge: true}); });
 }, 1000);
 
@@ -897,8 +980,11 @@ function fresh(lines) {
 }
 let seer = null, wondered = -Infinity;
 const free = () => live && !held && state === 'listening' && !ears.talking && !carried && !(finals + partial).trim() && $('fix').hidden && net.up;
+// Said unasked, and nobody answered: he doesn't add another. Coming back is something you did, so that is answered.
 function remark(kind, mood, seen) {
-  if (!free()) return false;
+  const unasked = kind === 'left' || kind === 'hold';
+  if (!free() || unasked && (nudges || ears.crowded)) return false;
+  if (unasked) nudges++;
   const text = fresh(REMARKS[kind][ears.language]);
   round++; if (!ears.words) ears.cancel();
   remember('user', seen); remember('assistant', `[${mood}] ${text}`);
@@ -1009,7 +1095,7 @@ services.then(async s => {
     },
     answered(camera, how) {
       openPanel(false); closeFix(); phone.captions(voice.muted); steps.did('call'); called = how === 'dialled' ? 'you' : 'him'; owes = 0; store.set('owes', 0);
-      const words = made; made = null;
+      const words = made; made = null; passes = 0; nudges = 0;
       if (how === 'dialled') setHeld(false); else { if (live) mute(); if (how !== 'date') promise = ''; begin(how); }
       const picked = Promise.all([camera && eyes && openEyes(), new Promise(r => setTimeout(r, how === 'dialled' ? 600 : 900))]).then(() => { if (start === 'laughing' && phone.on) { setMood('laugh'); face.chuckle(1100); } });
       room.start(spot); s.tts?.call?.(true); lately = performance.now(); stepped = false;

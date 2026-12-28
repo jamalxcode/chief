@@ -24,7 +24,10 @@ He has a made-up story, as any character does: a Salmiya boy in spirit, raised b
 | He talks | Starts on the first finished sentence while the rest is still being written. Each sentence carries its own mood, in his face and his voice. His head dips on the words he stresses, and now and then his brows lift. |
 | You cut in | Just talk, and he stops and listens. In Safari, or with the browser listening, press Cut in. |
 | He finishes | Holds the last expression for a moment, relaxes, and listens again. |
-| You go quiet | After 24 seconds he starts something himself: his day, a question, a game. After another 65 he tries once more, then lets you be. |
+| You go quiet | After 40 seconds he starts something himself, once: his day, a question, a game. Then he stays with you quietly, and for at least five minutes he starts nothing more. With a TV on he starts nothing at all, since you are busy. |
+| A TV talks without a gap | He doesn't wait for it to end. Every few seconds a small model looks at whose words they are. A question to him is picked out and answered; the rest is dropped. His name makes him look sooner. |
+| Something cuts in on him that wasn't you | He goes on from the sentence he was in, or answers what you had asked. |
+| Anything gets stuck | An answer that doesn't begin is asked for again after 9 seconds. A dead microphone is opened again after 4. After 32 seconds of thinking or 15 of silence in his speech he lets go, says so and listens. |
 | Silence | Never sent anywhere. After four minutes without a word, or when you switch tabs, the microphone turns off. |
 
 Small sounds are kept rare on purpose. Every turn would make them a tic.

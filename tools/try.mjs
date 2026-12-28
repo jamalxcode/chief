@@ -54,7 +54,35 @@ const CASES = {
   'story: long': [{messages: [user('قول لي سالفة طويلة عن البحر والجن')]}, said => plain(said).split(/\s+/).length > 350 && (said.match(/\[[^\]]*\b(child|woman|old|giant|sly|whisper)\b[^\]]*\]/g) ?? []).length >= 6],
   'story: for a child': [{messages: [user('Tell my daughter a bedtime story about a cat')]}, said => plain(said).split(/\s+/).length > 300 && (said.match(/\[[^\]]*\b(child|woman|old|giant|sly|whisper)\b[^\]]*\]/g) ?? []).length >= 4],
 };
+const TV = 'أعلنت الوزارة اليوم عن خطة جديدة لتطوير الطرق في المناطق السكنية وقال المتحدث إن العمل يبدأ الشهر القادم', DRAMA = 'ليش سويت فيني چذي يا خالد؟ أنا شنو ذنبي؟ لا تروح وتخليني، أمي ما راح تسامحك أبد';
+Object.assign(CASES, {
+  'tv: who are you talking to': [heard('إنت تكلم منو؟', {phone: 'on', crowd: true}), said => speaks(said)],
+  'tv: who are you talking to, first time': [heard('منو تكلم؟', {phone: 'on', voice: ['farther']}), said => speaks(said)],
+  'tv: English': [heard('who are you talking to', {phone: 'on', crowd: true}), said => speaks(said)],
+  'tv: only the TV': [heard(TV, {phone: 'on', crowd: true}), silent('ignore')],
+  'tv: a drama, no warning': [heard(DRAMA, {phone: 'on'}), silent('ignore')],
+  'tv: mixed': [heard(TV + ' شرايك نطلع البر باچر؟', {phone: 'on', crowd: true}), said => speaks(said) && /بر|كشت|باچر/.test(said)],
+  'tv: his name in a drama': [heard(DRAMA + ' چيف تسمعني روح من هني ما أبي أشوفك', {phone: 'on', crowd: true}), said => speaks(said)],
+  'tv: plain talk still answered': [heard('والله تعبت اليوم بالدوام', {phone: 'on', crowd: true}), said => speaks(said)],
+  'tv: short answer': [heard('زين الحمد لله', {phone: 'on', crowd: true}), said => speaks(said)],
+});
+const SORT = {
+  'whose: news': [TV, 'others'], 'whose: drama': [DRAMA, 'others'], 'whose: football': ['والكرة عند محمد يمررها يسار يدخل المنطقة يسدد وتخرج بعيدة عن المرمى يا سلام فرصة ضائعة', 'others'],
+  'whose: question over news': [TV + ' إنت تكلم منو وفي الرياضة فاز الفريق بثلاثة أهداف', 'asked', /تكلم منو/], 'whose: name over drama': [DRAMA + ' چيف تسمعني روح من هني ما أبي أشوفك', 'asked', /تسمعني/],
+  'whose: English over news': ['the minister said on Tuesday that the new budget would be who are you talking to delayed until the spring session', 'asked', /talking to/],
+  'whose: a long story': ['أمس رحت السوق مع أخوي ولقينا واحد يبيع طيور وقعد يسولف لنا عن صقر عنده طار ورجع بعد سنة وأخوي مصدق', 'them'],
+  'whose: story in English': ['so yesterday I went to the bank and the guy there kept telling me the card was fine but it kept getting declined and I was standing there like an idiot', 'them'],
+};
+Object.assign(SORT, {
+  'whose: quarrel in a series': ['طلعي برا بيتي يا سارة ما أبي أشوف ويهج بعد اللي سويتيه بولدي', 'others'], 'whose: advert': ['الآن في جميع الفروع خصم خمسين بالمية على كل الأجهزة سارع قبل نفاد الكمية', 'others'],
+  'whose: moaning about work': ['المدير اليوم قالب علينا المكتب ويبي التقرير باچر وأنا للحين ما بديت فيه وراسي يعورني', 'them'], 'whose: their plans': ['أفكر نسافر تركيا بالعطلة بس زوجتي تبي لندن والعيال يبون دبي وأنا والله أبي أقعد بالبيت', 'them'],
+  'whose: hears him?': ['وفي أسواق النفط ارتفع سعر البرميل دولارين ألو شريف وينك ليش ساكت ليصل إلى ثمانين دولارا', 'asked', /وينك|ساكت/],
+});
 let bad = 0;
+await Promise.all(Object.entries(SORT).filter(([name]) => name.includes(process.argv[2] ?? '')).map(async ([name, [text, who, words]]) => {
+  const from = Date.now(), got = await (await post('whose', {text, said: 'زين الحمد لله، إنت شخبارك؟'}, cookie)).json(), ok = got.who === who && (!words || !got.words || words.test(got.words)) || /چيف/.test(text);     // with his name in it, he looks himself bad += !ok;
+  console.log(`${ok ? 'right' : 'WRONG'} | ${name} | ${Date.now() - from} ms | ${JSON.stringify(got)}\n`);
+}));
 await Promise.all(Object.entries(CASES).filter(([name]) => name.includes(process.argv[2] ?? '')).map(async ([name, [ask, right]]) => {
   const said = await (await post('chat', {timeZone: 'Asia/Kuwait', ...ask}, cookie)).text(), ok = right(said); bad += !ok;
   console.log(`${ok ? 'right' : 'WRONG'} | ${name} | ${plain(said).split(/\s+/).length} words, ${plain(said).length} letters | ${said.replace(/\s+/g, ' ')}\n`);

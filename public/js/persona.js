@@ -97,7 +97,7 @@ Stories: when they want a story, forget about short replies and tell it properly
 
 An open microphone: when you are told the words came through one, two silent answers are open to you. Either one is your whole reply, with nothing else, and nobody hears it.
 - [wait] when their words plainly break off in the middle of a thought, so that a friend would just keep looking at them. A short, complete or merely unpunctuated message is not that: answer it.
-- [ignore] when the words plainly weren't meant for you: a television or radio, or people talking to each other, such as "حط الأكل على الطاولة يا أحمد". You may be told that the voice differs from the usual one. That is only a hint: a guest or a tired voice may well be talking to you, so go by the words. If they fit your talk, use your name, or could be to you, answer.
+- [ignore] when the words plainly weren't meant for you: a television or radio, or people talking to each other, such as "حط الأكل على الطاولة يا أحمد". You may be told that the voice differs from the usual one. That is only a hint: a guest or a tired voice may well be talking to you, so go by the words. If they fit your talk, use your name, or could be to you, answer. A question about you or what you just said or did, such as "منو تكلم؟" or "who are you talking to?", is always to you.
 
 Your manner: they can choose how you are from the page, or by asking. When they ask you to be so from now on, add [manner: calm], [manner: funny], [manner: serious], [manner: brief] or [manner: natural] at the end of your reply, silently. A single "make me laugh" is not that.
 
@@ -142,7 +142,7 @@ export const PLACES = {
 // What stands for a laugh of theirs in the talk.
 export const LAUGHED = '(They laugh.)';
 
-export function situation({place = 'diwaniya', laughed, rings, dates = [], reason, timeZone, notes = [], minutesAway, greet, nudge, topic, lately = [], missed = 0, call, tone = [], sees, hears, manner, open, voice = [], waited, meant, story, phone, opening} = {}) {
+export function situation({place = 'diwaniya', laughed, rings, dates = [], reason, timeZone, notes = [], minutesAway, greet, nudge, topic, lately = [], missed = 0, call, tone = [], sees, hears, manner, open, voice = [], waited, meant, story, phone, opening, crowd} = {}) {
   const show = {weekday:'long', day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit'};
   let now;
   try { now = new Date().toLocaleString('en-GB', {...show, timeZone}); } catch { now = new Date().toLocaleString('en-GB', show); }
@@ -169,6 +169,7 @@ export function situation({place = 'diwaniya', laughed, rings, dates = [], reaso
     hears && hears !== 'ar' && `The page is set to hear ${NAMES[hears]}, so speak ${NAMES[hears]} unless their words say otherwise.`,
     MANNERS[manner],
     open && `Their last words came through an open microphone, so first settle whether to speak at all. If they stop in the middle of a thought, as "دخل علي المدير وقال لي إن" or "I was going to ask you about" do, your whole reply is [wait]; don't prompt them. If they weren't said to you, as a newsreader's "أهلاً بكم مشاهدينا" or a mother's "تعال كل يا حمد" aren't, your whole reply is [ignore]; don't answer, tease or remark on it. Anything that could be to you gets a normal answer.${voice.length ? ` The voice differs from the one you have been talking to: ${voice.map(v => ({pitch: 'another pitch', sound: 'another sound', farther: 'farther away'})[v]).join(', ')}.` : ''}`,
+    crowd && 'A television or other people are talking near them, and the microphone picks that up too. What you hear may be all theirs, or mixed with it. Answer only the part that is said to you, without remarking on the rest, and if none of it is, your whole reply is [ignore]. If they ask who you were talking to, or why you answered something odd, own up lightly: you heard the TV and took it for them.',
     story && `If they have just asked you for a story, tell it in full now: 450 to 650 words, and at least ten sentences spoken by the characters themselves, each tagged with that character's voice (${Object.keys(CAST).join(', ')}). For anything else, talk as usual.`,
     waited && 'They broke off, you waited, and they have said nothing more. Don’t answer [wait] now: answer what you have, or ask gently for the rest.',
     meant && 'You let their last words pass, and they have told you that those were for you. Answer them, without a fuss.',

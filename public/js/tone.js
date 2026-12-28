@@ -53,10 +53,12 @@ export class Tone {
     return signs;
   }
   // The last voice was yours after all.
-  learn() { if (this.last) this.turns.push(this.last); this.last = null; if (this.turns.length > 12) this.turns.shift(); }
+  learn() { this.learnt = this.last; if (this.last) this.turns.push(this.last); this.last = null; if (this.turns.length > 12) this.turns.shift(); }
+  // It wasn't yours after all.
+  unlearn() { if (this.learnt && this.turns.at(-1) === this.learnt) this.turns.pop(); this.learnt = null; }
   // What stands out in this turn. With keep, it also counts towards your usual.
   hear(pieces, text, keep = true) {
-    const now = measure(pieces, text), {turns} = this;
+    const now = measure(pieces, text), {turns} = this; this.learnt = null;
     if (!now) return [];
     const words = [];
     if (turns.length >= LEAST) {

@@ -19,9 +19,10 @@ export function install() {
     if (url.startsWith('https://api.anthropic.com/')) {
       seen.claude.push({url, headers, body: JSON.parse(init.body)});
       if (seen.fail.claude) return Response.json({type: 'error', error: {type: 'x', message: 'no'}}, {status: seen.fail.claude});
+      if (/haiku/.test(seen.claude.at(-1).body.model) && /Picked up:/.test(seen.claude.at(-1).body.messages[0].content)) return Response.json({id: 'm', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', content: [{type: 'text', text: JSON.stringify(seen.whose?.(seen.claude.at(-1).body.messages[0].content.split('Picked up: ')[1]) ?? {who: 'them', words: ''})}], stop_reason: 'end_turn', stop_sequence: null, usage: {input_tokens: 9, output_tokens: 9}});
       if (/haiku/.test(seen.claude.at(-1).body.model)) return Response.json({id: 'm', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', content: [{type: 'text', text: seen.feels ?? 'soft'}], stop_reason: 'end_turn', stop_sequence: null, usage: {input_tokens: 9, output_tokens: 2}});
       if (!seen.claude.at(-1).body.stream) return Response.json({id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [{type: 'text', text: JSON.stringify({words: seen.guesses ?? []})}], stop_reason: 'end_turn', stop_sequence: null, usage: {input_tokens: 9, output_tokens: 9}});
-      const parts = (seen.replies?.shift() ?? seen.reply ?? REPLY).match(/.{1,9}/gsu);
+      const parts = (seen.replies?.shift() ?? (typeof seen.reply === 'function' ? seen.reply(seen.claude.at(-1).body) : seen.reply) ?? REPLY).match(/.{1,9}/gsu);
       const events = [
         {type: 'message_start', message: {id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [], stop_reason: null, stop_sequence: null, usage: {input_tokens: 9, output_tokens: 0}}},
         ...(seen.search ? [{type: 'content_block_start', index: 0, content_block: {type: 'server_tool_use', id: 's', name: 'web_search', input: {}}}, {type: 'content_block_stop', index: 0}] : []),

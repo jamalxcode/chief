@@ -91,3 +91,14 @@ New: a call at a time you set, three more places, laughing with you.
 | 4.1 | Turning the notification on shows a sign while it works |
 | 5.1 | Setting a call is folded away until opened, and is then three choices. Where he sits has five; the plain studio made way for the new places |
 | 5.3 | The time is filled in already, and he picks where he sits by himself |
+
+### 28 December 2026, fourth release
+
+Fixed after the first real call, with a TV on and the phone on loudspeaker: he talked to the TV and to himself, then no longer answered.
+
+| Rule | What was checked |
+|---|---|
+| 1.1 | Letting something pass is now said on a call too, at most twice in one |
+| 2.2 | A new line says he can tell you from the TV and stays quiet while you are busy |
+| 4.1 | Nothing leaves him stuck: every wait has an end, and he says so and listens again |
+| 5.1 | No new choices on any screen |
