@@ -136,6 +136,15 @@ try {
   await plain.fill('#message', ''); await plain.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await plain.waitForFunction(() => !window.same && document.body.dataset.state === 'idle');
 
+  // The pitch of his voice is followed up and down, and a sentence that has only begun gets a little more time.
+  const heard = await plain.evaluate(async () => {
+    const {tune, patience} = await import('/js/services.js'), s = new Float32Array(48000*2); let at = 0;
+    for (let i = 0; i < s.length; i++) { at += (120 + 40*Math.sin(i/s.length*2*Math.PI))/48000*2*Math.PI; s[i] = .3*(Math.sin(at) + .5*Math.sin(2*at)); }
+    const {pitch, swell} = tune(s, 48000, Array(50).fill(1)), quiet = tune(new Float32Array(48000), 48000, Array(25).fill(0));
+    return {up: pitch[12], down: pitch[36], swell: swell[20], quiet: Math.max(...quiet.pitch.map(Math.abs)), waits: ['لما وصلت البيت', 'إذا تبي', 'ولدي نجح بالمدرسة', 'When I got home', 'If you want.'].map(text => patience(text))};
+  });
+  assert.ok(heard.up > .3 && heard.down < -.3 && heard.swell === 1 && heard.quiet === 0, JSON.stringify(heard)); assert.deepEqual(heard.waits, [1500, 950, 950, 1500, 600]);
+
   assert.deepEqual(errors, []);
   console.log('All page checks passed.');
 } finally { await browser.close(); server.close(); }

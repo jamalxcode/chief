@@ -437,7 +437,33 @@ function edges(buffer) {
     const near = all.slice(Math.max(0, i - 5), i + 6);
     if (f > .82 && f === Math.max(...near) && Math.min(...near) < f*.5 && i*40 - (sound.accents.at(-1) ?? -900) > 700) sound.accents.push(i*40);
   });
+  sound.tune = tune(s, buffer.sampleRate, sound.force);
   return a === b ? {...sound, from: 0, to: buffer.duration*1000} : {...sound, from: a/buffer.sampleRate*1000, to: b/buffer.sampleRate*1000};
+}
+
+// How his voice rises, falls and swells, for his head to go along with. Every 40 ms it gives the pitch against his usual
+// in this line, and how strongly he speaks, each smoothed over the third of a second on either side, so a movement knows
+// what is coming. Where there is no pitch, as in "s" or a pause, it goes evenly from the last to the next.
+export function tune(s, rate, force) {
+  const skip = Math.max(1, Math.round(rate/8000)), r = rate/skip, step = Math.round(rate*.04), size = Math.round(r*.032), low = Math.floor(r/300), high = Math.ceil(r/70), pitch = [];
+  const at = new Float32Array(size + high);
+  for (let k = 0; k < force.length; k++) {
+    pitch.push(null); if (force[k] < .15 || k*step + (size + high)*skip >= s.length) continue;
+    for (let i = 0; i < at.length; i++) { let sum = 0; for (let j = 0; j < skip; j++) sum += s[k*step + i*skip + j]; at[i] = sum/skip; }
+    let best = 0, lag = 0;
+    for (let l = low; l <= high; l++) { let xy = 0, xx = 1e-9, yy = 1e-9; for (let i = 0; i < size; i += 2) { const x = at[i], y = at[i + l]; xy += x*y; xx += x*x; yy += y*y; } const like = xy/Math.sqrt(xx*yy) - l/high*.05; if (like > best) { best = like; lag = l; } }
+    if (best > .6) pitch[k] = Math.log2(r/lag);
+  }
+  const heard = pitch.filter(p => p !== null).sort((x, y) => x - y), usual = heard[heard.length >> 1];
+  let last = 0; const line = [];
+  pitch.forEach((p, k) => {
+    if (p === null || Math.abs(p - usual) > .8) return;       // an octave off is a slip of the measuring
+    const now = p - usual; for (let i = line.length; i <= k; i++) line[i] = last + (now - last)*(line.length ? (i - line.length + 1)/(k - line.length + 1) : 1);
+    last = now;
+  });
+  while (line.length < force.length) line.push(last);
+  const smooth = all => all.map((_, k) => { let sum = 0, of = 0; for (let d = -8; d <= 8; d++) if (all[k + d] !== undefined) { const w = 1 + Math.cos(d/9*Math.PI); sum += all[k + d]*w; of += w; } return sum/of; });
+  return {pitch: smooth(line).map(p => Math.tanh(p*1.7)), swell: smooth(force).map(f => Math.min(1, f*1.9))};
 }
 
 // Keeps the microphone open through a whole conversation. It works out on this device when you
@@ -451,14 +477,16 @@ const TAIL_MS = 700;
 // After this much quiet he looks at what you have said so far. If it sounds finished he answers
 // soon after; if you broke off in the middle he waits longer.
 // Sooner still, he starts on the words heard until then, and starts over only if the settled ones turn out different.
-const LULL_MS = 150, BREATH_MS = 300, ASKED_MS = 450, DONE_MS = 600, UNSURE_MS = 950, MIDWAY_MS = 2600, SEARCHING_MS = 4000;
-const MIDWAY = /(?:[,،–-]|\.\.\.|…|(?:^|\s)(?:و|أو|بس|لأن|لان|عشان|علشان|يعني|اللي|إذا|لما|في|من|على|عن|مع|حق|إن|إنه|كان|أبي|لو|и|но|а|что|потому|если|с|на|когда|чтобы|et|mais|donc|parce|que|de|la|le|dans|si|avec|და|მაგრამ|რომ|თუ|როცა|and|but|or|so|because|if|when|that|the|a|an|to|of|in|with|for|my|like|was|is|i)[.…]*)$/i;
+const LULL_MS = 150, BREATH_MS = 300, ASKED_MS = 450, DONE_MS = 600, UNSURE_MS = 950, MIDWAY_MS = 2600, BEGUN_MS = 1500, SEARCHING_MS = 4000;
+const MIDWAY = /(?:[,،–-]|\.\.\.|…|(?:^|\s)(?:و|أو|بس|لأن|لان|عشان|علشان|يعني|اللي|إذا|لما|في|من|على|عن|مع|حق|إن|أن|إنه|كان|أبي|لازم|لو|и|но|а|что|потому|если|с|на|когда|чтобы|et|mais|donc|parce|que|de|la|le|dans|si|avec|და|მაგრამ|რომ|თუ|როცა|and|but|or|so|because|if|when|that|the|a|an|to|of|in|with|for|my|like|was|is|i)[.…]*)$/i;
 // Looking for a word or a thought, which can take a while.
 const SEARCHING = /(?:^|\s)(?:امم+|اه+م*|إ+ه+|شسمه|شاسمه|خل(?:ني)? (?:أشوف|أفكر|أتذكر|اشوف|افكر|اتذكر)|لحظة|u+m+|u+h+|hm+|let me (?:think|see)|how do i say|what's it called|э+|ну|как его|подожди|секунду|euh+|voyons|attends|comment dire|ე+მ*|მოიცა|ჰმ+)[\s.,،…]*$/i;
+// "When I got home", "before I sleep": a beginning that promises more, though "إذا وصلت كلمني" may be all of it, so he waits only a little longer. "إذا تبي" is a whole answer.
+const BEGUN = /^(?:(?:و|بس |يعني )?(?:إذا|اذا|لما|لمن|من يوم|قبل لا|قبل ما|بعد ما|كل ما|يوم إن|يوم اني)|(?:and |but |so )?(?:if|when|before|after|since|while|as soon as|every time)|если|когда|quand|si) (?!(?:تبي|تبين|تحب|ممكن|عادي|حبيت|تقدر|ما عليك|you (?:want|like|say))(?:\s|[.,،]|$))(?:[^\s.!?؟]+\s*){1,4}$/i;
 export const unfinished = text => MIDWAY.test(text) || SEARCHING.test(text);
 // `slack` grows from 1 when he has been cutting you off, and shrinks again as turns go well. A finished sentence
 // is hardly affected, so quick talk stays quick.
-export const patience = (text, slack = 1) => !text ? UNSURE_MS*slack : SEARCHING.test(text) ? SEARCHING_MS : MIDWAY.test(text) ? MIDWAY_MS*slack : /[?؟]["'”’]?$/.test(text) ? ASKED_MS*(1 + (slack - 1)*.4) : /[.!]["'”’]?$/.test(text) ? DONE_MS*(1 + (slack - 1)*.4) : UNSURE_MS*slack;
+export const patience = (text, slack = 1) => !text ? UNSURE_MS*slack : SEARCHING.test(text) ? SEARCHING_MS : MIDWAY.test(text) ? MIDWAY_MS*slack : BEGUN.test(text) ? BEGUN_MS*slack : /[?؟]["'”’]?$/.test(text) ? ASKED_MS*(1 + (slack - 1)*.4) : /[.!]["'”’]?$/.test(text) ? DONE_MS*(1 + (slack - 1)*.4) : UNSURE_MS*slack;
 // In Safari, cancelling echo hands the Mac's sound to its phone-call mode, which can turn everything
 // else down to nothing, Chief included. So there the microphone is used plainly, and since it would
 // then hear him, cutting in takes a press.

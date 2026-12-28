@@ -165,3 +165,13 @@ He keeps his eyes on you, and an open page moves to a new version by itself.
 | 2.2 | A new line says what changed, in English and Arabic |
 | 3.1 | The page never reloads during a call, a conversation, an open menu or a half-written message |
 | 5.1 | No new choices on any screen |
+
+### 28 December 2026, twelfth release
+
+His head goes with his voice, and his eyes are measured against real people's.
+
+| Rule | What was checked |
+|---|---|
+| 1.1 | His head moves with what is heard, never against it |
+| 2.2 | A new line says what changed, in English and Arabic |
+| 5.1 | No new choices on any screen |

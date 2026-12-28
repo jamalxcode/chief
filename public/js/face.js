@@ -208,7 +208,9 @@ export class Face {
   // Looks aside for a moment, then back at you, and stays with you a while.
   glance(ms) {
     const t = performance.now(), side = Math.random() < .5 ? -1 : 1;
-    this.gaze = {x: side*(.35 + Math.random()*.25), y: -.12 - Math.random()*.25, next: t + ms, back: true};
+    // Down as well as up. A blink often covers the change.
+    this.gaze = {x: side*(.35 + Math.random()*.25), y: Math.random() < .4 ? .2 + Math.random()*.25 : -.12 - Math.random()*.25, next: t + ms, back: true};
+    if (Math.random() < .35 && t - this.blink0 > 700) this.blink();
   }
   // One of these, though not one of the last two, or the last one if there are few.
   other(what, all, fits = () => true) {
@@ -229,6 +231,8 @@ export class Face {
     if (kind === 'down') { this.look(around(.5), 1, 1500); this.point.far = 2; this.moves.push({kind, size, at: t}); return true; }
     if (LOOKS[kind]) { this.look(...LOOKS[kind], 1500); this.point.far = 2.4; return true; }
     if (kind === 'away') return this.glance(900 + Math.random()*500);
+    // A nod while listening often comes with a longer blink, which reads as "I've got it".
+    if (kind === 'nod' && this.mode === 'listening' && Math.random() < .5) { this.agrees = true; this.blink(120); }
     this.moves.push({kind, size: asked ? Math.max(size, 1.25) : size, at: t, ...(asked && kind === 'wink' && {ms: 700})}); return true;
   }
   // He leans on a word: a small dip of the head, and now and then the brows go up with it.
@@ -424,6 +428,7 @@ export class Face {
     }
 
     this.brows = (this.brows ?? 0)*Math.exp(-dt*4.5);
+    if (talk?.sway && !['concern', 'serious'].includes(this.name)) up.surprised = (up.surprised ?? 0) + clamp((this.voiced?.pitch ?? 0) - .35, 0, .5)*.5;     // brows rise with the pitch
     if (this.brows > .02 && !['concern', 'serious'].includes(this.name)) up.surprised = (up.surprised ?? 0) + this.brows*.5;
 
     // His brows, eyes and cheeks change with each phrase, and more so when he is loud.
@@ -454,11 +459,16 @@ export class Face {
     for (const k of ['x', 'low', 'size', 'tilt']) this.sat[k] = seat.from ? seat.from[k] + (seat[k] - seat.from[k])*smooth(moved) : seat[k];
     this.rising = Math.sin(moved*Math.PI)*still;
 
+    // When he has said his piece he is looking at you: it's your turn.
+    if (this.mode === 'listening' && this.was === 'speaking' && this.gaze.back) this.gaze = {x: 0, y: 0, next: t + 900 + Math.random()*900};
+    this.was = this.mode;
     // Small eye movements, so he never stares. He looks at you while listening.
-    if (t > this.gaze.next && this.gaze.back) { this.gaze = {x: 0, y: 0, next: t + 1500 + Math.random()*900}; if (Math.random() < .6) this.blink(); }
+    if (t > this.gaze.next && this.gaze.back) { this.gaze = {x: 0, y: 0, next: t + 1500 + Math.random()*900}; if (Math.random() < .35 && t - this.blink0 > 700) this.blink(); }
     if (t > this.gaze.next) {
       // People look away about a third of the time they talk, to find the next words.
-      if (talk && Math.random() < .3) this.glance(500 + Math.random()*700);
+      if (talk && Math.random() < .3) this.glance(500 + Math.random()*800);
+      // Listening, they hardly leave the other person, and only for a moment.
+      else if (this.mode === 'listening' && Math.random() < .09) this.glance(280 + Math.random()*350);
       // Looking at someone, eyes hop between theirs and their mouth, once or twice a second. Held still, they look dead.
       else this.gaze = {x: around(habit.eyes + .1), y: around(habit.eyes*.5 + .07), next: t + 280 + Math.random()*Math.random()*2200};
     }
@@ -496,11 +506,12 @@ export class Face {
 
     // Blinks, sway and gestures sit on top of the eased pose.
     // One quick blink every few seconds, never evenly, and now and then two together.
-    if (t > this.blinkAt) { this.blink0 = t; this.blinkAt = t + (Math.random() < .05 ? 420 : 2600 + Math.random()*4400); }
-    // Shut in 90 ms and a moment closed. Then it flies open and settles, as a person's does: a lid that lingers just
-    // above the lower one looks like a lizard's.
+    if (t > this.blinkAt) { this.blink0 = t; this.blinkAt = t + (Math.random() < (talk ? .26 : .24) ? 700 + Math.random()*800 : 2500 - Math.log(1 - Math.random()*.95)*(talk ? 5600 : 3000)); this.lazy = .9 + Math.random()*.25; this.held = this.agrees ? 170 : 0; this.agrees = false; }
+    // As measured in people: shut in under 80 ms, closed for about 50, most of the way open in the next 140, and the last
+    // bit slowly. A lid that lingers just above the lower one looks like a lizard's. People blink more while they talk,
+    // and unevenly: two or three close together, then none for a while.
     // Tired, his lids are heavier and slower.
-    const b = (t - this.blink0)/(1 + this.tired*.7), blink = b < 90 ? smooth(b/90) : b < 125 ? 1 : b < 335 ? Math.pow(1 - (b - 125)/210, 2.4) : 0;
+    const shutting = (t - this.blink0)/(1 + this.tired*.7)/(this.lazy ?? 1), b = shutting < 100 ? shutting : Math.max(100, shutting - (this.held ?? 0)), blink = b < 78 ? smooth(b/78) : b < 126 ? 1 : b < 266 ? 1 - .88*Math.sin((b - 126)/140*Math.PI/2) : b < 440 ? .12*(1 - (b - 266)/174)**2 : 0;
     let nod = 0, turn = 0, wink = 0, closed = 0, lids = 0;
     this.moves = this.moves.filter(m => {
       const p = (t - m.at)/(m.ms ?? LASTS[m.kind] ?? 950); if (p > 1) return false;
@@ -515,6 +526,11 @@ export class Face {
       if (m.kind === 'swallow') nod += w*w*3 - Math.sin(p*Math.PI*2)*1.2;
       return true;
     });
+    // The upper lids go down with his eyes.
+    lids = Math.max(lids, clamp(s.gy, 0, 1)*.45);
+    // While he talks his head mostly keeps moving a little; listening, it calms down.
+    this.roams = ease(this.roams ?? 0, talk ? 1 : this.mode === 'listening' ? .62 : .3, talk ? 3 : 1.2); this.roamed = (this.roamed ?? 0) + dt*1000*(.4 + this.roams*.6);
+    const roam = seed => drift(this.roamed*4.4, seed)*this.roams*still;
     // Breathing: slow at rest, a breath in before he talks, let out as he goes.
     const grave = GRAVE.includes(this.name), air = this.air, since = t - air.at;
     this.breathing += dt*2*Math.PI/(grave ? 5.6 : this.mode === 'thinking' ? 3.6 : 4.4);
@@ -532,11 +548,18 @@ export class Face {
     const body = this.follow, goal = this.settled;
     body.turn = ease(body.turn, (s.turn + turn*.3)*still, 2.1); body.tilt = ease(body.tilt, (s.tilt*.5 + goal.tilt + (this.near ? this.sat.tilt*1.3 : 0))*still, 1.8);
     body.x = ease(body.x ?? 0, goal.x*still, 2.2);
+    // His head goes with his voice through the whole sentence: chin up as it rises, down and forward as it swells or falls
+    // away at the end. Each phrase leans to one side, seldom the same way as the last.
+    const heard = talk?.sway, v = this.voiced ??= {pitch: 0, swell: 0, side: 1, tip: 1, low: true, turn: 0, tilt: 0};
+    v.pitch = ease(v.pitch, heard?.pitch ?? 0, heard ? 16 : 5); v.swell = ease(v.swell, heard?.swell ?? 0, heard ? 16 : 5);
+    if (v.swell < .3) v.low = true;
+    else if (v.low && v.swell > .45) { v.low = false; v.side = (Math.random() < .7 ? -Math.sign(v.side) : Math.sign(v.side))*(.4 + Math.random()*.6); v.tip = around(1); }
+    v.turn = ease(v.turn, v.side*v.swell*1.1, 4); v.tilt = ease(v.tilt, v.tip*v.swell*1.5, 3.2);
     this.draw({
       body, shoulders: lift + shake*5 + this.rising*7,
-      turn: s.turn + turn + drift(t, 1)*.8*still,
-      nod: s.nod + nod + shake*2 + (t < air.until && air.kind === 'sigh' && since > 600 ? Math.sin(Math.min(1, (since - 600)/1500)*Math.PI)*5 : 0) + s.gy*2 + s.energy*3*still + drift(t, 2)*1.8*still,
-      tilt: s.tilt + (this.near ? this.sat.tilt*.9 + this.rising*(this.chair.x - (this.chair.from?.x ?? this.chair.x))*2 : 0)*still + drift(t, 3)*1.1*still + Math.sin(t/900)*s.energy*.6*still,
+      turn: s.turn + turn + v.turn*still + drift(t, 1)*.8*still + roam(5),
+      nod: s.nod + nod + shake*2 + (t < air.until && air.kind === 'sigh' && since > 600 ? Math.sin(Math.min(1, (since - 600)/1500)*Math.PI)*5 : 0) + s.gy*2 + (s.energy*(heard ? .8 : 3) + (v.swell*.8 - v.pitch)*5.5)*still + drift(t, 2)*1.8*still + roam(6)*7.5,
+      tilt: s.tilt + v.tilt*still + roam(8)*3 + (this.near ? this.sat.tilt*.9 + this.rising*(this.chair.x - (this.chair.from?.x ?? this.chair.x))*2 : 0)*still + drift(t, 3)*1.1*still + Math.sin(t/900)*s.energy*.6*still,
       breath: this.lungs*2.2,
       shutL: clamp(Math.max(s.shut + lids + blink, wink, closed), 0, 1), shutR: clamp(Math.max(s.shut + lids + blink, closed), 0, 1),
     });

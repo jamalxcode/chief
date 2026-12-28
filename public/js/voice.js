@@ -34,6 +34,8 @@ const browserVoices = async () => {
 // Quieter when gentle or late at night, full for a strong feeling.
 const loudness = ({mood, level}, night, manner) => (night ? .75 : manner === 'calm' ? .88 : 1)*(level === 'strong' ? 1 : ['soft', 'concern', 'thinking'].includes(mood) ? .85 : .94);
 
+// Where his head is going with his voice. It leads the sound by a little, as a head does.
+const swayAt = (tune, ms) => { const k = Math.floor((ms + 160)/40); return tune ? {sway: {pitch: tune.pitch[k] ?? 0, swell: tune.swell[k] ?? 0}} : {}; };
 export class Voice {
   constructor({onBeat, onRefused, onAccent = () => {}}) {
     this.onBeat = onBeat; this.onRefused = onRefused; this.onAccent = onAccent;
@@ -51,7 +53,7 @@ export class Voice {
       if (beat && sound) {
         // This can come more than once for a line, as the rest of its sound arrives.
         const past = beat === this.current ? this.pos.ms + performance.now() - this.pos.at : 0;
-        beat.track = retime(beat.plain, sound); beat.force = sound.force; beat.lead = sound.lead;
+        beat.track = retime(beat.plain, sound); beat.force = sound.force; beat.tune = sound.tune; beat.lead = sound.lead;
         beat.accents = (sound.accents ?? []).filter(a => a > past && a > (sound.lead ?? 0));
       }
       this.begin(beat);
@@ -104,7 +106,7 @@ export class Voice {
     if (this.muted || !this.tts?.quip || this.current) return 0;
     const sound = this.tts.quip(text, this.name, volume);
     if (!sound) return 0;
-    this.aside = {track: retime(visemes(text), sound), force: sound.force.map(f => f*volume), at: performance.now()};
+    this.aside = {track: retime(visemes(text), sound), force: sound.force.map(f => f*volume), tune: sound.tune, at: performance.now()};
     return sound.to;
   }
   // How much of the line he is on is still to come, where its length is known.
@@ -173,8 +175,8 @@ export class Voice {
   mouth() {
     const b = this.current;
     if (!b && this.aside) {
-      const {track, force, at} = this.aside, ms = performance.now() - at + 45;
-      if (ms < track.total) return {...shapeAt(track, ms), force: force[Math.floor(ms/40)] ?? 0};
+      const {track, force, tune, at} = this.aside, ms = performance.now() - at + 45;
+      if (ms < track.total) return {...shapeAt(track, ms), force: force[Math.floor(ms/40)] ?? 0, ...swayAt(tune, ms)};
       this.aside = null;
     }
     // When his voice has failed he shows the words but doesn't mouth them.
@@ -185,6 +187,6 @@ export class Voice {
     // Lips lead the sound slightly, as they do in people.
     const shape = shapeAt(b.track, (ms + 45) / (b.track.ms ? 1 : b.silent ? SILENT_MS : this.msPerUnit));
     // The real sound says how much force each moment has, 0 to 1. Without it, he speaks evenly.
-    return b.force ? {...shape, force: b.force[Math.floor((ms + 45)/40)] ?? 0} : shape;
+    return b.force ? {...shape, force: b.force[Math.floor((ms + 45)/40)] ?? 0, ...swayAt(b.tune, ms)} : shape;
   }
 }

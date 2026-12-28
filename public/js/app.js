@@ -73,7 +73,7 @@ const voice = new Voice({
     // Mostly a blink marks a new thought. In a longer line he looks aside at first, then at you for the point.
     if (Math.random() < .5) face.blink();
     const long = b.text.length*65;
-    if (long > 2600 && b.mood !== 'thinking' && b.gesture !== 'away' && Math.random() < .5) setTimeout(() => { if (state === 'speaking') face.glance(Math.min(1300, long*.33)); }, 200);
+    if (long > 2600 && b.mood !== 'thinking' && b.gesture !== 'away' && Math.random() < .6) face.glance(600 + Math.random()*300);
     $('caption').textContent = b.text;
   },
   onAccent() { face.accent(); },

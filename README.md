@@ -56,6 +56,7 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | `public/js/app.js` | The conversation: listening, thinking, speaking, interrupting, small sounds, memory and the menu. |
 | `server/index.js` | The server for his own site, a Cloudflare Worker. Holds the keys, checks the access code, calls Claude, ElevenLabs and Azure, and sets how each mood sounds. |
 | `.github/workflows/voice-check.yml` | Started by hand: says a line in each of his story voices and checks that it is understood. |
+| `tools/eye_check.mjs` | Measures his eyes and head against published numbers for real people. Runs before every release. |
 | `.github/workflows/try.yml`, `tools/try.mjs` | Started by hand: 15 real replies that show whether he waits, lets the TV pass, keeps it brief and tells full stories. About 10 to 20 cents. |
 | `tools/face_check.mjs` | Watches his face through a scripted conversation of about 4,000 moments, and fails if skin folds, his head jumps, his eyes stop matching or his outline breaks. Runs before every update, and a failure keeps it from going live. |
 | `tools/turns.py` | Cuts him out of the ten turned photos, matches their colour to the straight ones, and works out how his outline changes on the way there. |

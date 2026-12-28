@@ -122,7 +122,9 @@ What made him slow was mostly distance: he ran near you, while Claude and the vo
 
 Menu, Settings, Test sound shows the times on your own device. The "Time his replies" workflow times the parts without the trips.
 
-Tried and left out: other models. On 28 December 2026 Opus 5.5 in fast mode had its first sentence ready about 0.45 seconds sooner, but costs twice as much. Sonnet 5.6 gained about 0.15.
+Tried and left out: hearing from the tone alone that you have finished. On 28 December 2026 Smart Turn 3.2 was right on 90% of 270 Arabic clips, but of 40 Kuwaiti sentences that stop half way (made with two Kuwaiti ElevenLabs voices, so not real talk) it took 22 to 26 for finished. Instead he waits a little longer when all you have said is a beginning, such as "لما وصلت البيت".
+
+Also left out: other models. On 28 December 2026 Opus 5.5 in fast mode had its first sentence ready about 0.45 seconds sooner, but costs twice as much. Sonnet 5.6 gained about 0.15.
 
 ## One memory on every device
 
@@ -174,7 +176,10 @@ He is told what he said just before, so his tone carries on from one sentence to
 - **His face goes first.** The feeling shows as soon as his first words are written, a moment before he says them.
 - **Late at night** his lids are a little heavier and his blinks slower.
 - **Light.** It falls on him as on something round, from where each place has its window or lamp, and one side of his face is darker. At night the phone in his hand lights him from the front.
-- **Blink.** The upper lid slides down over the eye; it never fades. It keeps its curve on the way down, closing from the corners inwards, and carries its lashes. It shuts in 90 ms, then flies open and settles, about 0.3 seconds in all, every 3 to 7 seconds. Lingering just above the lower lid, as a flat slit without lashes, made him look like a lizard.
+- **Blink.** The upper lid slides down over the eye; it never fades. It keeps its curve on the way down, closing from the corners inwards, and carries its lashes. It shuts in under 80 ms, stays closed for 50, is mostly open 140 later and settles slowly, about 20 times a minute, in uneven bunches. Some blinks cover a change of look, a nod while listening may bring a longer one, and his lids come down when he looks down. Lingering just above the lower lid, as a flat slit without lashes, made him look like a lizard.
+- **His head goes with his voice.** Chin up as the pitch rises, down and forward as it swells or falls away at the end, a little ahead of the sound. Each phrase leans to one side.
+- **Mostly moving while he talks.** Slow small turns, tilts and nods, much calmer while he listens.
+- **Measured against people.** `tools/eye_check.mjs` compares his blinks, glances, eye jumps and head with published numbers for real people, and stops an update that leaves them.
 - **Where he looks.** At you: his eyes hop a little between yours and your mouth, once or twice a second, and hold steady while his head sways. As you move about, mostly his head follows, since eyes that follow the camera picture seem to look past you. He looks aside for about a second at most. In a blink his pupils stay where they are until the lid hides them.
 - **Where he sits on a call.** Nobody holds a phone dead centre, so each call he is somewhere else in the picture, a little nearer or further. Every two to five minutes, while listening, he lifts himself and settles in another place. Held upright he moves less, so his shoulders go on filling the picture.
 
