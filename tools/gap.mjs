@@ -17,9 +17,9 @@ const CALL = {
   life: {date: day, made: Date.now(), today: ['طلعت السوق مع أمي ونسيت الخبز', 'ضاري اخترع قانون جديد بالورق'], stories: [{title: 'بيت بو ناصر', since: '2026-12-10', soFar: 'المقاول غيّر لون الصالة مرة ثالثة وبو ناصر ساكت.'}], goal: 'لقى طعم جديد', mood: 'رايق', opinion: 'الكرك بالزعفران غلط', football: '', ask: '', surprise: ''},
 };
 const TALK = [user('هلا'), chief('[smile] هلا والله! شخبارك؟'), user('زين الحمد لله، توني راد من الدوام'), chief('[soft] الله يعطيك العافية. [curious] شلون كان الدوام اليوم؟'), user('عادي، بس زحمة'), chief('[amused] زحمة الفحيحيل؟ [skeptical] هذي مو زحمة، هذي عقوبة.')];
-const WAYS = {plain: {more: {}, talk: [user('هلا'), chief('[smile] هلا والله!')]}, 'a call': {more: CALL, talk: TALK}, 'a call, camera on': {more: {...CALL, sight: readFileSync(new URL('./you.jpg', import.meta.url)).toString('base64')}, talk: TALK}, 'a call, his first reaction already said': {more: {...CALL, opened: true}, talk: TALK}};
+const WAYS = {plain: {more: {}, talk: [user('هلا'), chief('[smile] هلا والله!')]}, 'a call, unhurried': {more: CALL, talk: TALK}, 'a call': {more: CALL, talk: TALK}, 'a call, camera on': {more: {...CALL, sight: readFileSync(new URL('./you.jpg', import.meta.url)).toString('base64')}, talk: TALK}, 'a call, his first reaction already said': {more: {...CALL, opened: true}, talk: TALK}};
 for (const [kind, {more, talk}] of Object.entries(WAYS)) {
-const rows = [];
+const rows = []; globalThis.UNHURRIED = /unhurried/.test(kind);
 for (const text of SAID) {
   const t0 = performance.now(), r = await post('chat', {messages: [...talk, user(text)], ...more, timeZone: 'Asia/Kuwait', open: true, phone: 'on', say: {soon: true}}, cookie);
   const row = {}, now = () => performance.now() - t0; let rest = '', size = 0, said = '';
@@ -41,10 +41,10 @@ console.log('GAP medians, ms:', kind, JSON.stringify(Object.fromEntries(Object.k
 }
 
 // The first reaction: which one, and how soon.
-const {OPENERS} = await import('../public/js/openers.js'), {languageOf} = await import('../public/js/languages.js'), quick = [];
+const quick = [];
 for (const [text, said = 'زين الحمد لله، إنت شخبارك؟'] of [...SAID.map(s => [s]), ['أمي دخلت المستشفى اليوم'], ['جدي توفى أمس'], ['الساعة كم الحين؟'], ['إي'], ['لا، غلطان، مو چذي', 'عاصمة أستراليا سيدني.'], ['مع السلامة چيف'], ['قول لي سالفة طويلة'], ['وطحت بالماي بثيابي والكل يضحك'], ['I got the job!'], ['My flight got cancelled again'], ['شرايك بالقهوة التركية؟'], ['طردوني من الشغل'], ['هلا چيف'], ['مشكور على النصيحة'], ['أمس كنت بالبيت وبعدين رحت'], ['عندي حرارة من أمس'], ['السعر صار ثلاث آلاف دينار تخيل!']]) {
-  const language = languageOf(text), from = performance.now(), {n} = await (await post('open', {text, said, language, can: OPENERS[language].map((_, i) => i)}, cookie)).json(); quick.push(performance.now() - from);
-  console.log(`OPEN ${Math.round(quick.at(-1))} ms | ${text} | ${OPENERS[language][n]?.[0] ?? '(nothing)'}`);
+  const from = performance.now(), {kind} = await (await post('open', {text, said}, cookie)).json(); quick.push(performance.now() - from);
+  console.log(`OPEN ${Math.round(quick.at(-1))} ms | ${text} | ${kind ?? 'none'}`);
 }
 console.log('OPEN median, ms:', middle(quick));
 

@@ -1,23 +1,22 @@
 // His first reactions, said the moment you stop, while the rest of his answer is on its way. Their sound is made once
-// and kept on your device. A small, quick model picks the one that fits; see /api/open. None of them answers a
+// and kept on your device. A small, quick model says what kind of moment it is; see /api/open. None of them answers a
 // question or promises anything, since what follows is written without knowing which it was.
+export const MOMENTS = {
+  good: {mood: 'smile', when: 'good news or a success of theirs'}, bad: {mood: 'concern', when: 'trouble, bad news, a loss of a job or money, sadness'}, ill: {mood: 'concern', when: 'they or someone close is ill or hurt'},
+  tired: {mood: 'soft', when: 'tired, busy, fed up with something ordinary such as work or traffic'}, shock: {mood: 'surprised', when: 'something really surprising, neither good nor bad'}, funny: {mood: 'laugh', when: 'a joke or a funny mishap'},
+  opinion: {mood: 'thinking', when: 'they ask what he thinks, prefers or would advise'}, self: {mood: 'smile', when: 'they ask how he is'}, hello: {mood: 'smile', when: 'a greeting and nothing else'}, thanks: {mood: 'soft', when: 'they thank him'},
+  pleasant: {mood: 'smile', when: 'they tell of something pleasant or everyday they did or plan'},
+};
 export const OPENERS = {
-  ar: [
-    ['يا سلام، خوش خبر!', 'smile'], ['لا عاد! والله فرحتني.', 'smile'], ['كفو والله، تستاهل!', 'smile'], ['الله الله، شهالأخبار الحلوة!', 'smile'],
-    ['أوف... الله يعينك.', 'concern'], ['لا حول... والله ما تستاهل.', 'concern'], ['يا ربي، شهالحالة.', 'concern'], ['سلامات، ما تشوف شر.', 'concern'], ['إي والله، حاس فيك.', 'soft'],
-    ['لا عاد! صج والله؟', 'surprised'], ['لا تقول!', 'surprised'], ['شنو شنو؟ يا معوّد!', 'surprised'],
-    ['هههه، لا هذي قوية!', 'laugh'], ['هههه، مو صاحين والله!', 'laugh'], ['يا حليلك والله.', 'amused'], ['عاد إنت، ما تخلص سوالفك.', 'amused'],
-    ['والله شوف...', 'thinking'], ['اممم، خل أفكر فيها...', 'thinking'], ['هذي يبيلها تفكير...', 'thinking'], ['بصراحة؟', 'skeptical'], ['أقول لك شي...', 'curious'],
-    ['والله الحمد لله، ماشي الحال.', 'smile'], ['هلا والله، هلا!', 'smile'], ['أفا عليك، ولو.', 'soft'],
-    ['إي، فاهم عليك.', 'soft'], ['أحلى شي والله.', 'smile'], ['ذبحونا والله!', 'amused'], ['إي والله، صج.', 'soft'], ['أها، زين زين.', 'curious'],
-  ],
-  en: [
-    ['Oh, that’s great news!', 'smile'], ['No way, good for you!', 'smile'], ['Ah, I love that.', 'smile'],
-    ['Oof... that’s rough.', 'concern'], ['Oh no. I’m sorry.', 'concern'], ['Ah, I hear you.', 'soft'],
-    ['Wait, seriously?', 'surprised'], ['No! You’re kidding.', 'surprised'],
-    ['Haha, oh that’s good.', 'laugh'], ['Haha, unbelievable!', 'laugh'], ['You’re something else.', 'amused'],
-    ['Well, look...', 'thinking'], ['Hmm, let me think...', 'thinking'], ['Okay, that’s a tricky one...', 'thinking'], ['Honestly?', 'skeptical'], ['You know what...', 'curious'],
-    ['I’m good, thank God.', 'smile'], ['Hey, hey!', 'smile'], ['Ah, come on, anytime.', 'soft'],
-    ['Yeah, I get that.', 'soft'], ['Right, right.', 'curious'], ['Ah, nice.', 'smile'],
-  ],
+  ar: {
+    good: ['يا سلام، خوش خبر!', 'لا عاد! والله فرحتني.', 'كفو والله، تستاهل!', 'الله الله، شهالأخبار الحلوة!'], bad: ['أوف... الله يعينك.', 'لا حول... والله ما تستاهل.', 'يا ربي، شهالحالة.'], ill: ['سلامات، ما تشوف شر.', 'لا، سلامات والله.'],
+    tired: ['إي والله، حاس فيك.', 'أوف، الله يعطيك العافية.', 'ذبحونا والله!'], shock: ['لا عاد! صج والله؟', 'لا تقول!', 'شنو شنو؟ يا معوّد!'], funny: ['هههه، لا هذي قوية!', 'هههه، مو صاحين والله!', 'هههه، يا حليلك والله.'],
+    opinion: ['والله شوف...', 'اممم، خل أفكر فيها...', 'هذي يبيلها تفكير...', 'بصراحة؟'], self: ['والله الحمد لله، ماشي الحال.', 'الحمد لله، بخير والله.'], hello: ['هلا والله، هلا!', 'يا هلا ومرحبا!'], thanks: ['أفا عليك، ولو.', 'ولو، ما بينا هالكلام.'],
+    pleasant: ['أحلى شي والله.', 'يا سلام عليك.', 'أها، زين زين.'],
+  },
+  en: {
+    good: ['Oh, that’s great news!', 'No way, good for you!', 'Ah, I love that.'], bad: ['Oof... that’s rough.', 'Oh no. I’m sorry.'], ill: ['Oh no, get well soon.', 'Ah, that’s no fun.'], tired: ['Ah, I hear you.', 'Yeah, I get that.'],
+    shock: ['Wait, seriously?', 'No! You’re kidding.'], funny: ['Haha, oh that’s good.', 'Haha, unbelievable!'], opinion: ['Well, look...', 'Hmm, let me think...', 'Honestly?'], self: ['I’m good, thank God.', 'Can’t complain.'], hello: ['Hey, hey!', 'Hey, there you are.'], thanks: ['Ah, come on, anytime.'],
+    pleasant: ['Ah, nice.', 'Oh, lovely.'],
+  },
 };

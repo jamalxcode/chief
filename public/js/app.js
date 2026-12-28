@@ -1,7 +1,7 @@
 import {Face, EXPRESSIONS} from './face.js';
 import {Voice} from './voice.js';
 import {reply, parseTag} from './brain.js';
-import {OPENERS} from './openers.js';
+import {OPENERS, MOMENTS} from './openers.js';
 import {connect, unfinished, net} from './services.js';
 import {MANNERS, TOPICS, PLACES, LAUGHED} from './persona.js';
 import {rings, dateFrom} from './rings.js';
@@ -545,17 +545,18 @@ function openTo(text) {
   const language = languageOf(text), all = OPENERS[language], tts = voice.tts;
   opener = null;
   if (!live || !all || voice.muted || ears.crowded || !tts?.has || unfinished(text) || text.length > 1500) return;
-  const can = all.flatMap(([words], n) => !lately1st.includes(words) && tts.has(words, voice.name) ? [n] : []);
-  if (can.length < 8) return;
-  const me = opener = {text, pick: null};
-  me.got = services.then(({opening}) => opening({text, language, can, said: history.findLast(m => m.role === 'assistant')?.content.replace(/\[[^\]]*\]\s*/g, '').slice(-600) || ''})).then(n => (me.pick = all[n] ?? null));
+  const ready = Object.entries(all).flatMap(([kind, lines]) => lines.filter(words => tts.has(words, voice.name)).map(words => [words, MOMENTS[kind].mood, kind]));
+  if (ready.length < 12) return;
+  const me = opener = {text};
+  me.got = services.then(({opening}) => opening({text, said: history.findLast(m => m.role === 'assistant')?.content.replace(/\[[^\]]*\]\s*/g, '').slice(-600) || ''}))
+    .then(kind => { const fit = ready.filter(([words, , k]) => k === kind && !lately1st.includes(words)); return fit[Math.random()*fit.length | 0] ?? null; });
 }
 async function react1st() {
   const me = opener, mine = job; if (!me) return false;
   const pick = await Promise.race([me.got, new Promise(r => setTimeout(r, 700, null))]);
   if (!pick || opener !== me || job !== mine || state !== 'thinking' || job?.signal?.aborted) return false;
   const ms = voice.quip({text: pick[0]}, .94); if (!ms) return false;
-  const [text, mood] = pick; quipAt = performance.now(); ears.quip?.(ms); uttered(text); lately1st = [...lately1st, text].slice(-9); filled = false;
+  const [text, mood] = pick; quipAt = performance.now(); ears.quip?.(ms); uttered(text); lately1st = [...lately1st, text].slice(-8); filled = false;
   me.said = {text, mood}; const [b] = job?.said?.beats ?? []; if (b) b.after = me.said;
   setMood(mood); if (mood === 'laugh') face.chuckle(ms); gap.opened = performance.now();
   return true;
@@ -572,7 +573,7 @@ function hum(text) {
   filled = true;
   filler = setTimeout(() => { if (state === 'thinking' && !job?.said?.beats.length) quip(kind && feltHard ? kind : 'think', .9); }, 120);
 }
-const prepareQuips = () => services.then(s => s.tts).then(async tts => { const q = QUIPS[ears?.language]; if (q) await tts?.prepare?.([...q.think.map(text => ({text, mood: 'thinking'})), ...q.hear.map(text => ({text, mood: 'soft'})), ...q.laugh.map(text => ({text, mood: 'laugh', cue: 'haha'})), ...q.yes.map(text => ({text, mood: 'smile'})), ...q.wow.map(text => ({text, mood: 'surprised'})), ...q.sad.map(text => ({text, mood: 'concern'}))], voice.name);  const first = ears?.language === 'en-US' ? ['en', 'ar'] : ears?.language === 'ar-KW' ? ['ar', 'en'] : []; for (const l of first) await tts?.prepare?.(OPENERS[l].map(([text, mood]) => ({text, mood})), voice.name); });
+const prepareQuips = () => services.then(s => s.tts).then(async tts => { const q = QUIPS[ears?.language]; if (q) await tts?.prepare?.([...q.think.map(text => ({text, mood: 'thinking'})), ...q.hear.map(text => ({text, mood: 'soft'})), ...q.laugh.map(text => ({text, mood: 'laugh', cue: 'haha'})), ...q.yes.map(text => ({text, mood: 'smile'})), ...q.wow.map(text => ({text, mood: 'surprised'})), ...q.sad.map(text => ({text, mood: 'concern'}))], voice.name);  const first = ears?.language === 'en-US' ? ['en', 'ar'] : ears?.language === 'ar-KW' ? ['ar', 'en'] : []; for (const l of first) await tts?.prepare?.(Object.entries(OPENERS[l]).flatMap(([kind, lines]) => lines.map(text => ({text, mood: MOMENTS[kind].mood}))), voice.name); });
 
 function ahead(text) { if (state === 'listening' && !unfinished(text) && !carried && (!ears.crowded || ears.sureOf()) && !isEcho(text)) startEarly(text); }
 // You paused for breath, and these are the words so far.

@@ -191,8 +191,8 @@ const guesses = (text, at, language, own) => post('api/fix', {text, at, language
 // How what you are saying feels, in a word for his face. It is late or it isn't there; nothing waits for it.
 const feel = text => fetch('api/feel', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text}), signal: AbortSignal.timeout(2500)}).then(r => r.ok ? r.json() : null);
 
-// Which first reaction fits what you said, by its number, or -1. Late is no use, so it isn't waited for long.
-const opening = ask => fetch('api/open', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(ask), signal: AbortSignal.timeout(2500)}).then(r => r.ok ? r.json() : null).then(r => r?.n ?? -1, () => -1);
+// What kind of moment your words make, for his first reaction, or null. Late is no use, so it isn't waited for long.
+const opening = ask => fetch('api/open', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(ask), signal: AbortSignal.timeout(2500)}).then(r => r.ok ? r.json() : null).then(r => r?.kind ?? null, () => null);
 
 // Whose words these are, in talk that goes on without a gap, as a TV does. Answers {who: 'them', 'others' or 'asked', words}.
 const whose = (text, said) => fetch('api/whose', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text, said}), signal: AbortSignal.timeout(4000)}).then(r => r.ok ? r.json() : null);
