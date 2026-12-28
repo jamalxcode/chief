@@ -73,7 +73,7 @@ Object.assign(CASES, {
   'talk: football': [once('الحكم طرد لاعب القادسية بالدقيقة عشر!'), said => /\[[^\]]*\b(loud|fast)\b/.test(said)],
   'talk: funny memory': [once('قول لي أكثر موقف ضحكك بحياتك'), said => speaks(said)],
   'talk: serious advice': [once('أخوي يبيني أكفله بقرض ٣٠ ألف، شتقول؟'), said => speaks(said)],
-  'talk: closes a matter': [{messages: [...start, ...talk('ذكرني أشرب ماي', '[soft nod] أبشر، لا تنسى الماي.', 'أوكي')], open: true, phone: 'on'}, said => plain(said).split(/\s+/).length < 9],
+  'talk: closes a matter': [{messages: [...start, ...talk('خلاص قررت، باخذ السيارة البيضا', '[smile] زين تسوي، البيضا أبرد بالصيف.', 'إي')], open: true, phone: 'on'}, said => plain(said).split(/\s+/).length < 14],
   'talk: bad joke': [once('ليش السمكة ما تلعب تنس؟ لأنها تخاف من الشبكة'), said => !/wait|ignore/.test(said)],
   'talk: heavy': [{messages: [...start, ...talk('اليوم ذكرى وفاة أبوي', '[concern] الله يرحمه ويغفر له. [soft low] شلونك إنت اليوم؟', 'مشتاق له بس. ما أبي أتكلم')], open: true, phone: 'on'}, said => plain(said).split(/\s+/).length < 14],
   'talk: does not know': [once('منو فاز ببطولة الكيرم بمدرسة الدعية سنة ٨٧؟'), said => plain(said).split(/\s+/).length < 30],

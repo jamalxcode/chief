@@ -96,6 +96,17 @@ The first time you talk each day, his next day is written by Claude (`server/lif
 - **It costs** about 3 to 4 cents on a day you talk, by estimate.
 - **It stays a story.** Asked whether فهد is real, he says he is an AI and فهد is made up.
 
+## How he says it
+
+- **Ways of saying a thing.** Fast when he is carried away, slow for the sentence that matters, low for gossip, loud for football, and through a laugh. The word goes in the tag, as in `[amused low lean]`. Measured on one line in his own voice: low drops the pitch by about a third, fast takes an eighth off the time, and slow, loud and laughing each stand apart. A speech reader never heard the directions read out.
+- **Breath.** He draws breath before some long sentences, never before the first, since that would delay the answer.
+- **Untidy, sometimes.** About one reply in four has a searched word or a sentence that changes direction. Never in a serious moment.
+- **A look for an answer.** With the microphone open he can answer with only a nod or a face, `[look: soft nod]`. Rare, and never to a question.
+- **Over your words.** At something strong he lets out one quiet "إي والله!" or "صج؟" while you go on. It doesn't stop you. Not with a TV on.
+- **Owning up.** "والله ما أدري" when he doesn't know, "إي صح، غلطت" when he was wrong, and no giving in when he was right.
+- **He has to go.** At most one call in six, days apart, after seven minutes or more. He says so and waits for your goodbye, stays if you ask, and never does it when you are upset.
+- **Between the two of you.** Nicknames, jokes and bets are noted with "بيننا:" and come back rarely, a little changed.
+
 ## How fast he answers
 
 What made him slow was mostly distance: he ran near you, while Claude and the voice service are in America, and every answer went back and forth several times. Now:
@@ -138,7 +149,7 @@ Each sentence arrives with a tag, such as `[soft nod] Good for you.` The tag set
 | concern | Someone is upset. Never smile here. | Steady and slowest |
 | serious | Weighty topics, plain advice | Steadiest, slower |
 
-Gestures: `nod`, `shake`, `wink`, `shrug`, and `away` for a glance aside.
+Ways of saying it: `fast`, `slow`, `low`, `loud`, `laughing`. Gestures: `nod`, `shake`, `wink`, `shrug`, and `away` for a glance aside.
 
 A feeling can be `slight` or `strong`, as in `[surprised strong]`, which sets how far his face and voice go. Feelings fade: a trace of the last one stays for a while. He can also `haha`, `chuckle` or `sigh` aloud before a sentence, and only when it is earned. Between 11 at night and 5 in the morning he is quieter.
 

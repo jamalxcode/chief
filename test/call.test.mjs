@@ -78,6 +78,10 @@ try {
   assert.equal(talks(seen).length, before);
   // Talking still works, and he knows what went on.
   await p.evaluate(() => { talk(900, 'شفتك!'); }); await state('speaking'); assert.match(JSON.stringify(asked().messages), /gone out of the picture[^]*come back after/); assert.match(asked().system[1].text, /on a video call/); await state('listening');
+  // A look can be the whole answer: nothing is said, and he listens on.
+  const looked = talks(seen).length; seen.reply = '[look: soft shake]'; await p.evaluate(() => { been.length = 0; talk(900, 'خلاص عيل'); });
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem('chief.history') ?? '[]').at(-1)?.content === '[look: soft shake]', null, {timeout: 15000});
+  delete seen.reply; await state('listening'); assert.equal(talks(seen).length, looked + 1); assert.equal(await p.evaluate(() => been.includes('speaking')), false);
   // On mute he hears nothing, and the microphone itself is off.
   const n = talks(seen).length; await press(p, '#call-mic'); assert.equal(await p.evaluate(() => line.getAudioTracks()[0].enabled), false);
   await p.evaluate(() => talk(900, 'سر')); await p.waitForTimeout(1500); assert.equal(talks(seen).length, n); assert.match(await p.textContent('#call-note'), /muted/); await press(p, '#call-mic');

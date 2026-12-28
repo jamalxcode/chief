@@ -70,6 +70,7 @@ test('he speaks and hears five languages, and laughs aloud', async () => {
   const [r, body] = await say({text: 'والله ضحكتني', cue: 'haha', mood: 'laugh', level: 'strong'});
   assert.equal(body.text, '[laughs] والله ضحكتني'); assert.equal(r.headers.get('x-chief-lead'), '9');
   assert.equal((await say({text: 'هلا', cue: 'anything'}))[1].text, 'هلا');
+  assert.match((await say({text: 'سر', way: 'low'}))[1].text, /^\[lowering his voice[^\]]*\] سر$/); assert.equal((await say({text: 'طويلة', cue: 'breath'}))[1].text, '[inhales] طويلة'); assert.equal((await say({text: 'هلا', way: 'toString'}))[1].text, 'هلا');
 });
 
 test('when you go quiet he can start something', async () => {
