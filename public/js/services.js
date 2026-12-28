@@ -53,7 +53,8 @@ export async function connect(askForCode) {
   if (!config?.chief) return {brain: null, tts: null, ears: null, voices: [], where: 'nowhere'};
   if (config.missing.length) return {brain: null, tts: null, ears: null, voices: [], where: 'unfinished', missing: config.missing};
   if (!config.open) await askForCode(code => post('api/login', {code}));
-  return {brain: brain(), tts: config.voices.length ? new Speaker(config.voiceId) : null, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null, guesses, feel, whose, memory: config.memory ? body => post('api/memory', body).then(r => r.json()) : null};
+  const tts = config.voices.length ? new Speaker(config.voiceId) : null;
+  return {brain: brain(tts), tts, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null, guesses, feel, whose, memory: config.memory ? body => post('api/memory', body).then(r => r.json()) : null};
 }
 
 // ElevenLabs listens if its key allows, since it knows Kuwaiti better; otherwise the browser does.
@@ -128,7 +129,7 @@ function calls() {
     async said() { const box = await caches.open('chief-calls'), r = await box.match('/said'); await box.delete('/said'); return r?.json(); },
   };
 }
-const STALLED_MS = 30000, SPEAK_MS = 8000, FIRST_MS = 9000;
+const encoder = new TextEncoder(), STALLED_MS = 30000, SPEAK_MS = 8000, FIRST_MS = 9000;
 // An answer that doesn't even begin is asked for once more.
 async function inTime(go, signal) {
   for (let tries = 0;; tries++) {
@@ -138,24 +139,41 @@ async function inTime(go, signal) {
     finally { clearTimeout(timer); }
   }
 }
-function brain() {
+function brain(tts) {
   addEventListener('offline', () => back().catch(() => {}));
-  const think = async (messages, {signal, onText, about}) => {
+  const think = async (messages, {signal, onText, about: {say, ...about}}) => {
     let text = '';
     for (let tries = 0;; tries++) {
       // Cut off in the middle, he carries on from the last sentence that came through whole.
       const more = tries && text ? {messages: [...messages, {role: 'assistant', content: text}], resume: true} : {messages};
-      const r = await inTime(either => post('api/chat', {...about, ...more, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone}, either), signal);
+      const r = await inTime(either => post('api/chat', {...about, ...more, ...(!text && say && {say}), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone}, either), signal);
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+      // With say, each line is a bit of his words {t}, or of the sound of his first sentence: which one it is {v},
+      // the sound {a}, and its end {z}. {e} ends the words, and the sound may go on after it.
+      const lines = r.headers.get('content-type')?.includes('json'); let rest = '', sound = null, over = false;
+      const take = line => {
+        const {t, v, a, z, e} = JSON.parse(line);
+        if (v) { const {text: said, lead, ...how} = v; tts.give(said, say, how, new Response(new ReadableStream({start(c) { sound = c; }}), {headers: {'content-type': 'application/x-ndjson', 'x-chief-lead': String(lead)}})); }
+        if (a) sound?.enqueue(encoder.encode(a + '\n'));
+        if (z !== undefined) { if (z) sound?.close(); else sound?.error(Error('no sound')); sound = null; }
+        if (t) { text += t; onText({text}); }
+        if (e) over = true;
+      };
+      const pump = value => { const all = (rest + value).split('\n'); rest = all.pop(); all.filter(Boolean).forEach(take); };
       try {
         for (;;) {
           let stall;
           const {value, done} = await Promise.race([reader.read(), new Promise((_, no) => { stall = setTimeout(no, STALLED_MS, Error('stalled')); })]).finally(() => clearTimeout(stall));
-          if (done) return {text};
-          text += value; onText({text});
+          if (done) { if (lines && !over) throw Error('cut off'); return {text}; }
+          if (!lines) { text += value; onText({text}); continue; }
+          pump(value);
+          if (!over) continue;
+          // His words are all here. The rest of the sound comes in by itself.
+          if (sound) (async () => { try { for (;;) { const {value, done} = await reader.read(); if (done) break; pump(value); } } catch {} sound?.error(Error('cut off')); })();
+          return {text};
         }
       } catch (e) {
-        reader.cancel().catch(() => {});
+        reader.cancel().catch(() => {}); sound?.error(e);
         if (signal.aborted) throw e;
         if (tries > 2) throw {code: 'offline'};
         text = text.slice(0, [...text.matchAll(/[.!?؟…]["'”’)]*\s/g)].map(m => m.index + m[0].length).at(-1) ?? 0);
@@ -217,6 +235,12 @@ class Speaker {
   warm({text, voice, ...tone}) {
     const key = keyOf(text, voice, tone); if (this.warmed?.key === key) return;
     this.warmed = {key, load: this.load(text, voice, undefined, tone, true)}; this.warmed.load.catch(() => {});
+  }
+
+  // The sound of his first sentence, which came along with the words. warm() and add() find it by what it says.
+  give(text, {voice, night, manner}, how, answer) {
+    const load = Promise.race([this.read(answer, text, true).then(s => this.shape(s)), new Promise((_, no) => setTimeout(no, SPEAK_MS, Error('late')))]);
+    load.catch(() => {}); this.warmed = {key: keyOf(text, voice, {...how, night, manner}), load};
   }
 
   // Small sounds are made once per browser and kept, so they are ready the moment they fit.
@@ -421,7 +445,8 @@ const RUN_MS = 5000, RUN_AGAIN_MS = 3000, CROWD_MS = 2*60000;
 const TAIL_MS = 700;
 // After this much quiet he looks at what you have said so far. If it sounds finished he answers
 // soon after; if you broke off in the middle he waits longer.
-const BREATH_MS = 300, ASKED_MS = 450, DONE_MS = 600, UNSURE_MS = 950, MIDWAY_MS = 2600, SEARCHING_MS = 4000;
+// Sooner still, he starts on the words heard until then, and starts over only if the settled ones turn out different.
+const LULL_MS = 150, BREATH_MS = 300, ASKED_MS = 450, DONE_MS = 600, UNSURE_MS = 950, MIDWAY_MS = 2600, SEARCHING_MS = 4000;
 const MIDWAY = /(?:[,،–-]|\.\.\.|…|(?:^|\s)(?:و|أو|بس|لأن|لان|عشان|علشان|يعني|اللي|إذا|لما|في|من|على|عن|مع|حق|إن|إنه|كان|أبي|لو|и|но|а|что|потому|если|с|на|когда|чтобы|et|mais|donc|parce|que|de|la|le|dans|si|avec|და|მაგრამ|რომ|თუ|როცა|and|but|or|so|because|if|when|that|the|a|an|to|of|in|with|for|my|like|was|is|i)[.…]*)$/i;
 // Looking for a word or a thought, which can take a while.
 const SEARCHING = /(?:^|\s)(?:امم+|اه+م*|إ+ه+|شسمه|شاسمه|خل(?:ني)? (?:أشوف|أفكر|أتذكر|اشوف|افكر|اتذكر)|لحظة|u+m+|u+h+|hm+|let me (?:think|see)|how do i say|what's it called|э+|ну|как его|подожди|секунду|euh+|voyons|attends|comment dire|ე+მ*|მოიცა|ჰმ+)[\s.,،…]*$/i;
@@ -453,7 +478,7 @@ class Listener {
     this.tail = 0; this.alive = performance.now();
     // breath: you paused, with the words so far. resumed: you went on after it. laughed: you did, with no words in
     // it; `going` is true if you are already talking again.
-    this.on = {level() {}, started() {}, ended() {}, cutIn() {}, lost() {}, breath() {}, resumed() {}, laughed() {}, running() {}};
+    this.on = {level() {}, started() {}, ended() {}, cutIn() {}, lull() {}, lost() {}, breath() {}, resumed() {}, laughed() {}, running() {}};
     this.partial = () => {}; this.stream = null; this.quipUntil = 0; this.nextSniff = 0;
     this.reset(); this.guard = true; this.deafUntil = 0;
   }
@@ -580,6 +605,8 @@ class Listener {
       if (this.run >= RUN_MS && this.quiet < BREATH_MS) this.check();
       if (heard) this.on.level(Math.min(1, loud*8));
       if (this.quiet <= BREATH_MS) this.stream?.send(sound);
+      // Only words that came in after your last sound are likely to be all of them.
+      if (this.quiet === LULL_MS && this.stream?.latest && this.alive - this.stream.latestAt < LULL_MS) this.on.lull(this.stream.latest);
       if (this.quiet === BREATH_MS) {
         this.stream?.finish();
         this.stream?.text().then(text => { if (text && this.talking && this.quiet >= BREATH_MS) { this.tone = this.ear.hear(this.pieces, text, false); this.on.breath(text, this.pieces.length*PIECE_MS); } else if (text === '' && this.talking && this.quiet >= BREATH_MS) this.sniff(); });
@@ -659,7 +686,7 @@ class Stream {
     this.opening = this.open(language.slice(0, 2), own, known).catch(() => this.close());
   }
   fits({language, own, known}) { return !this.closed && this.key === JSON.stringify([language, own, known]) && performance.now() - this.last < 10*60000; }
-  clear() { this.settled = ''; this.answered = false; this.fresh = 0; this.asked = null; this.live = false; }
+  clear() { this.settled = this.latest = ''; this.answered = false; this.fresh = 0; this.asked = null; this.live = false; }
 
   async open(language, own, known) {
     const {token, expected} = await post('api/pass', {}).then(r => r.json());
@@ -675,7 +702,7 @@ class Stream {
         this.write({message_type: 'update_keyterms', keyterms: fit([...own, ...(others.length > 1 ? [] : expected)])});
         this.ready = true; for (const w of this.waiting.splice(0)) this.write(w);
       }
-      else if (m.message_type === 'partial_transcript') { if (this.live && m.text) this.partial(join(this.settled, m.text)); }
+      else if (m.message_type === 'partial_transcript') { if (this.live && m.text) { this.latestAt = performance.now(); this.partial(this.latest = join(this.settled, m.text)); } }
       else if (m.message_type === 'committed_transcript') {
         if (this.asked) { this.answered = true; this.settled = join(this.settled, m.text); this.asked.done(this.settled); this.asked = null; }
       }

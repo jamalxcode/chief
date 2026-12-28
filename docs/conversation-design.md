@@ -16,10 +16,10 @@ He has a made-up story, as any character does: a Salmiya boy in spirit, raised b
 | Greeting | The first time, he says who he is and asks your name. After half an hour or more away he greets you to fit the hour, and picks up one thing left open. |
 | Waiting | Breathes, blinks every few seconds at uneven times, glances around, settles into a new pose, follows your pointer. |
 | You talk | Leans in, holds eye contact and nods. Your words appear as you say them, and his face answers their feeling. |
-| You pause | At 0.3 seconds he starts on an answer in private. If you go on, it is thrown away. |
+| You pause | At 0.15 seconds he starts on an answer in private. If you go on, it is thrown away. |
 | You break off midway | He waits longer. In a long story he may say a quiet "إي" or "أها". |
 | You finish | He takes the turn after 0.6 seconds if you sounded finished, 0.9 if he isn't sure, and 2.6 if you stopped on a word such as "بس" or "and". |
-| He thinks | Looks up and away with one brow raised. If the answer takes more than half a second he sometimes says "إي", "زين" or "امم", never the same one twice running. |
+| He thinks | Looks up and away with one brow raised. If the answer isn't there yet he often says "إي", "زين" or "امم", never the same one twice running. |
 | He looks something up | Says so first: "لحظة، خل أشوف لك". Then he gives the one or two things you wanted, as talk. |
 | He talks | Starts on the first finished sentence while the rest is still being written. Each sentence carries its own mood, in his face and his voice. His head dips on the words he stresses, and now and then his brows lift. |
 | You cut in | Just talk, and he stops and listens. In Safari, or with the browser listening, press Cut in. |
@@ -89,7 +89,18 @@ It works folded and open, upright and on its side, and folding in the middle of 
 
 ## How fast he answers
 
-Timed with the real services on 28 December 2026, from the pause that sets him off: about 0.7 seconds to the first word, 1.0 to a whole sentence, then 0.35 for its sound to start arriving or 0.6 for all of it. iPhones and Safari need all of it, so there he starts at the first comma of a long sentence, which saves up to half a second. A question is answered 0.15 seconds sooner than before. Menu, Settings, Test sound shows the times on your own device.
+What made him slow was mostly distance: he ran near you, while Claude and the voice service are in America, and every answer went back and forth several times. Now:
+
+- He runs next to them (`placement` in wrangler.jsonc), so only one trip is long.
+- The server asks for the sound of his first sentence itself, the moment it is written, and sends it along with the words.
+- He starts on an answer 0.15 seconds into your pause, from the words heard so far. Only if the settled words turn out different does he start over.
+- He opens with a few words of their own, "لا عاد!" or "Oh, nice.", as people do. iPhones need a whole sentence's sound before they can play it, so a short one starts sooner.
+- If nothing is ready when your turn ends, he often makes a small sound at once: "اممم", "والله", or "أوف" after bad news. Less often right after he has just done so.
+- With a TV on he still starts early, if the voice is as loud as yours.
+
+Menu, Settings, Test sound shows the times on your own device. The "Time his replies" workflow times the parts without the trips.
+
+Tried and left out: other models. On 28 December 2026 Opus 5.5 in fast mode had its first sentence ready about 0.45 seconds sooner, but costs twice as much. Sonnet 5.6 gained about 0.15.
 
 ## One memory on every device
 

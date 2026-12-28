@@ -232,3 +232,13 @@ test('on a video call he picks up, knows if he can see, and can hang up', async 
   assert.match(body.system[1].text, /\[hangup\]/); assert.match(body.system[1].text, /camera is off/); assert.doesNotMatch(body.system[1].text, /just picked up/);
   await post('chat', {messages: [{role: 'user', content: 'هلا'}], phone: 'x'}); assert.doesNotMatch(seen.claude.at(-1).body.system[1].text, /video call/);
 });
+
+test('the sound of his first sentence comes with the words', async () => {
+  const cookie = await enter(), post = body => call('/api/chat', body, {e: withEleven, cookie}), said = seen.eleven.length; seen.reply = '[smile] هلا بوعلي! [curious] شخبارك؟';
+  const r = await post({messages: [{role: 'user', content: 'hi'}], say: {fixes: [['بوعلي', 'بو علي']], soon: true}}), lines = (await r.text()).trim().split('\n').map(l => JSON.parse(l));
+  assert.match(r.headers.get('content-type'), /ndjson/);
+  assert.equal(lines.map(l => l.t ?? '').join(''), seen.reply);
+  assert.equal(lines.find(l => l.v).v.text, 'هلا بو علي!'); assert.ok(lines.some(l => l.a)); assert.equal(lines.filter(l => l.z).length, 1); assert.equal(seen.eleven.length, said + 1);
+  seen.fail.eleven = 500; const lost = await (await post({messages: [{role: 'user', content: 'hi'}], say: {}})).text(); assert.match(lost, /"z":0/); assert.match(lost, /"e":1/); delete seen.fail.eleven; seen.reply = undefined;
+  assert.equal((await post({messages: [{role: 'user', content: 'hi'}], say: {fixes: [['']]}})).status, 400);
+});

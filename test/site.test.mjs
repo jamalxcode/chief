@@ -61,7 +61,7 @@ try {
         if (m.message_type === 'update_keyterms') { wire.words = m.keyterms; return; }
         if (wire.broken) return;
         if (m.commit) setTimeout(() => this.tell({message_type: 'committed_transcript', text: wire.says}), 60);
-        else if (++wire.sent % 8 === 0) this.tell({message_type: 'partial_transcript', text: wire.says.slice(0, 6)});
+        else if (++wire.sent % 8 === 0) this.tell({message_type: 'partial_transcript', text: wire.says.replace(/[؟.]$/, '')});
       }
       close() { this.readyState = 3; this.onclose?.({}); }
     };
@@ -139,7 +139,7 @@ try {
   assert.ok(await p.evaluate(() => wire.words.includes('ديوانية')));
   await p.evaluate(() => { talk(900); }); await p.waitForFunction(() => document.querySelector('#caption').textContent.startsWith('شلونك'));
   await state(p, 'speaking');
-  assert.equal(talks(seen).at(-1).body.messages.at(-1).content, 'شلونك يا چيف؟');
+  assert.match(talks(seen).at(-1).body.messages.at(-1).content, /^شلونك يا چيف؟?$/);
   // The words came while he listened, so no recording was sent, and one answer was asked for.
   assert.equal(seen.heard.length, 0); assert.equal(replies(), start + 1); assert.equal(await p.evaluate(() => wire.opened), 1);
   // His own voice, faint in the microphone, doesn't stop him; yours does, and nothing needs pressing.
@@ -151,7 +151,7 @@ try {
   // Breaking off in the middle makes him wait, and the two halves become one message.
   await p.evaluate(async () => { wire.says = 'أبي أسافر بس'; await talk(700); await new Promise(r => setTimeout(r, 900)); window.waited = document.body.dataset.state; wire.says = 'محتار وين.'; await talk(700); });
   assert.equal(await p.evaluate(() => waited), 'listening');
-  await state(p, 'speaking'); assert.equal(talks(seen).at(-1).body.messages.at(-1).content, 'أبي أسافر بس محتار وين.');
+  await state(p, 'speaking'); assert.match(talks(seen).at(-1).body.messages.at(-1).content, /^أبي أسافر بس محتار وين\.?$/);
   await state(p, 'listening');
   const signed = is => p.waitForFunction(is => document.querySelector('#sign').dataset.is === is, is, {timeout: 25000});
   const lastAsked = () => talks(seen).at(-1).body, open = () => p.evaluate(() => document.querySelector('#sign').textContent);
@@ -180,7 +180,7 @@ try {
   await state(p, 'speaking'); assert.equal(lastAsked().messages.at(-1).content, 'بروح الجمعة باچر.'); assert.ok(!JSON.stringify(lastAsked().messages).includes('الجمل'));
   assert.equal(await p.inputValue('#my-words'), 'الجمعة'); await state(p, 'listening'); await p.evaluate(() => { localStorage.removeItem('chief.my-words'); });
   // The internet drops in the middle of an answer: he says so, then carries on from the last whole sentence.
-  seen.replies = [REPLY, '[curious] وبعدين؟']; cut = 40; await p.evaluate(() => { wire.says = 'تدري شصار؟'; talk(900); });
+  seen.replies = [REPLY, '[curious] وبعدين؟']; cut = 140; await p.evaluate(() => { wire.says = 'تدري شصار؟'; talk(900); });
   await signed('offline'); if (process.argv[2]) await p.screenshot({path: process.argv[2] + '/offline.png'});
   await p.waitForTimeout(1500); down = false;
   await p.waitForFunction(() => captions.at(-1) === 'وبعدين؟', null, {timeout: 25000}); assert.match(lastAsked().messages.at(-1).content, /connection dropped/);

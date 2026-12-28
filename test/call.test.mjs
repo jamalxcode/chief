@@ -25,6 +25,7 @@ try {
   const p = await (await browser.newContext({viewport: {width: 1280, height: 720}, locale: 'en-US'})).newPage(), errors = [], out = [];
   p.on('pageerror', e => errors.push(e.message)); p.on('request', q => { if (!q.url().startsWith(url) && !/^(blob|data):|fonts\.g/.test(q.url())) out.push(q.url()); });
   const pretend = () => {
+    window.been = []; addEventListener('DOMContentLoaded', () => new MutationObserver(() => { const s = document.body.dataset.state; if (been.at(-1) !== s) been.push(s); }).observe(document.body, {attributes: true, attributeFilter: ['data-state']}));
     window.wire = {says: 'شلونك؟'};
     window.WebSocket = class {
       constructor() { setTimeout(() => { this.readyState = 1; this.tell({message_type: 'session_started'}); }, 30); }
@@ -47,7 +48,8 @@ try {
   await p.addInitScript(pretend);
   // The buttons fade away in a call, so they are brought back first, as a tap would.
   const show = page => page.evaluate(() => { if (document.body.hasAttribute('data-bare')) document.querySelector('#stage').click(); }), press = async (page, what) => { await show(page); await page.click(what); };
-  const state = s => p.waitForFunction(s => document.body.dataset.state === s, s, {timeout: 30000}), call = () => p.evaluate(() => document.body.dataset.call);
+  // A short answer can come and go between two looks at a busy page, so what he has been since the last look counts too.
+  const state = s => p.waitForFunction(s => { const now = document.body.dataset.state, i = been.lastIndexOf(s); if (now !== s && i < 0) return false; been.splice(0, now === s ? been.length : i + 1); return true; }, s, {timeout: 30000}), call = () => p.evaluate(() => document.body.dataset.call);
   const shot = async name => { if (shots) await p.screenshot({path: `${shots}/${name}.png`}); }, asked = () => talks(seen).at(-1).body;
   await p.goto(url); await p.fill('#code', withEleven.ACCESS_CODE); await p.press('#code', 'Enter'); await p.waitForSelector('#form:not([hidden])');
   await state('listening'); await p.click('#mic'); await state('idle');
@@ -95,7 +97,7 @@ try {
   await p.waitForFunction(() => document.body.dataset.call === 'on', null, {timeout: 20000}); await state('speaking'); assert.equal(talks(seen).length, asks + 1); assert.match(asked().system[1].text, /They rang you, and you have just picked up/); assert.equal(typeof asked().messages.at(-1).content, 'string');
   await state('listening'); assert.ok((await p.locator('#sight').boundingBox()).width < 220);
   // What you ask his face to do, he does, even if he did it a moment ago.
-  seen.reply = '[smile wink asked] چذي؟'; for (let i = 0; i < 2; i++) { await p.evaluate(() => { talk(900, 'اغمز لي.'); }); await state('speaking'); assert.ok(await p.evaluate(() => chiefFace.moves.some(m => m.kind === 'wink' && m.size > 1.2))); await state('listening'); }
+  seen.reply = '[smile wink asked] چذي؟ شرايك فيها، زينة ولا أعيدها لك مرة ثانية؟'; for (let i = 0; i < 2; i++) { await p.evaluate(() => { talk(900, 'اغمز لي.'); }); await state('speaking'); assert.ok(await p.evaluate(() => chiefFace.moves.some(m => m.kind === 'wink' && m.size > 1.2))); await state('listening'); }
   // You laugh: he laughs with you, asks Claude nothing, and goes on listening.
   const laughAt = talks(seen).length; seen.words = '[يضحك]'; await p.evaluate(() => { document.querySelector('#stage').dataset.was = ''; window.aside = 0; const q = Audio.prototype.play ?? HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { aside++; return q.call(this); }; talk(1200, ''); });
   await p.waitForFunction(() => chiefFace.name === 'laugh', null, {timeout: 9000}); assert.equal(await p.evaluate(() => document.body.dataset.state), 'listening'); await shot('laugh'); await p.waitForTimeout(1200);
@@ -118,7 +120,7 @@ try {
   // Asked to ring at a time, he does, and knows what it was about.
   seen.reply = '[smile] تم، أدق عليك! [ring: ' + await p.evaluate(() => { const d = new Date(Date.now() + 65000), n = v => String(v).padStart(2, '0'); return `${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())} ${n(d.getHours())}:${n(d.getMinutes())}`; }) + ', دوا يدتي]';
   await p.fill('#message', 'دق علي بعد دقيقة عشان دوا يدتي'); await p.press('#message', 'Enter'); await p.waitForFunction(() => JSON.parse(localStorage['chief.dates'] ?? '[]').length === 1); assert.match(asked().system[1].text, /You can ring them later/);
-  await p.waitForFunction(() => document.body.dataset.call === 'ringing', null, {timeout: 75000}); seen.reply = '[smile] هلا، على الموعد!'; await p.click('#ring-voice'); await state('speaking'); assert.match(asked().system[1].text, /at the time you had agreed on[^]*دوا يدتي/); assert.equal(await p.evaluate(() => localStorage['chief.dates']), '[]'); await state('listening'); await press(p, '#call-end');
+  await p.waitForFunction(() => document.body.dataset.call === 'ringing', null, {timeout: 75000}); seen.reply = '[smile] هلا، على الموعد!'; await p.evaluate(() => { been.length = 0; }); await p.click('#ring-voice'); await state('speaking'); assert.match(asked().system[1].text, /at the time you had agreed on[^]*دوا يدتي/); assert.equal(await p.evaluate(() => localStorage['chief.dates']), '[]'); await state('listening'); await press(p, '#call-end');
   assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage['chief.calls']).map(c => `${c.from} ${c.how}`)), ['him declined', 'him answered', 'you answered', 'you cancelled', 'you cancelled', 'you cancelled', 'you busy', 'him answered', 'him answered']);
   await p.close();
 

@@ -8,6 +8,7 @@ import {EXPECTED} from './words.js';
 import {TONES, SIGNS} from '../public/js/tone.js';
 import {calls} from './calls.js';
 export {Caller} from './calls.js';
+import {BeatParser, respell} from '../public/js/brain.js';
 import {memory} from './memory.js';
 export {Memory} from './memory.js';
 
@@ -53,14 +54,15 @@ async function login(request, env) {
 
 const PICKING_UP = {picked: '(They picked up your video call.)', dialled: '(They are ringing you on video, and you pick up.)', back: '(You rang them back, and they picked up.)', date: '(You rang them at the time you agreed, and they picked up.)'};
 const STORY = /سالف|سولف|قص[ةه]|حكاي|حزاو|خراف|كمّ?ل|stor(?:y|ies)|tale|go on|histoire|conte|raconte|сказк|истори|расскаж|ზღაპ|ამბავ|მოყევი/i;
+const sayable = ({voice, manner, fixes = []}) => [voice, manner].every(s => s == null || typeof s === 'string' && s.length < 40) && Array.isArray(fixes) && fixes.length <= 60 && fixes.every(f => Array.isArray(f) && f.length === 2 && f.every(s => typeof s === 'string' && s && s.length <= 200));
 async function chat(request, env) {
   if (!env.ANTHROPIC_API_KEY) return fail('not_set_up', 503);
-  const {messages, timeZone, notes = [], minutesAway, greet = false, nudge = false, call = false, hears, tone = [], sight, manner, open = false, voice = [], waited = false, meant = false, resume = false, phone, opening, topic, lately = [], missed = 0, place, rings, dates = [], reason, crowd = false} = await request.json();
+  const {messages, timeZone, notes = [], minutesAway, greet = false, nudge = false, call = false, hears, tone = [], sight, manner, open = false, voice = [], waited = false, meant = false, resume = false, phone, opening, topic, lately = [], missed = 0, place, rings, dates = [], reason, crowd = false, say} = await request.json();
   const text = (s, most) => typeof s === 'string' && s.length > 0 && s.length <= most;
   const fine = Array.isArray(messages) && messages.length <= 40 && (greet || nudge || call || resume || Object.hasOwn(PICKING_UP, phone) || messages.at(-1)?.role === 'user')
     && messages.every(m => (m.role === 'user' || m.role === 'assistant') && text(m.content, 12000))
     && Array.isArray(notes) && notes.length <= 80 && notes.every(n => text(n, 300))
-    && (reason === undefined || text(reason, 200)) && Array.isArray(dates) && dates.length <= 5 && dates.every(d => text(d, 260))
+    && (say === undefined || sayable(say)) && (reason === undefined || text(reason, 200)) && Array.isArray(dates) && dates.length <= 5 && dates.every(d => text(d, 260))
     && Array.isArray(lately) && lately.length <= 12 && lately.every(l => text(l, 300)) && Array.isArray(tone) && tone.every(w => TONES.includes(w)) && Array.isArray(voice) && voice.every(w => SIGNS.includes(w)) && (sight === undefined || text(sight, 250_000) && /^[A-Za-z0-9+/]+=*$/.test(sight));
   if (!fine) return fail('invalid', 400);
   const turns = messages.map(({role, content}) => ({role, content}));
@@ -119,6 +121,33 @@ async function chat(request, env) {
   }
   if (next.done) return fail('no_answer', 502);
   const encoder = new TextEncoder();
+  if (say && voices(env)[0] === 'elevenlabs' && say.voice !== 'azure') return new Response(new ReadableStream({
+    async start(c) {
+      const put = o => { try { c.enqueue(encoder.encode(JSON.stringify(o) + '\n')); } catch {} };
+      let all = '', sound = null;
+      // The sound of his first sentence is asked for here, the moment it is written, and goes along with the words.
+      // That saves a trip to you and back.
+      const first = new BeatParser(b => {
+        if (sound) return;
+        const spoken = respell(b.text, say.fixes), {text: _, ...how} = b, lead = leadOf(env, b);
+        put({v: {...how, text: spoken, lead: lead.length}});
+        sound = (async () => {
+          const r = await SPEAK.elevenlabs(spoken, env, {...how, night: say.night, manner: say.manner, cue: lead}, request.signal);
+          if (!r.ok) throw Error(r.status);
+          let rest = '';
+          for await (const part of r.body.pipeThrough(new TextDecoderStream())) { const lines = (rest + part).split('\n'); rest = lines.pop(); lines.filter(l => l.trim()).forEach(a => put({a})); }
+          if (rest.trim()) put({a: rest});
+          put({z: 1});
+        })().catch(e => { console.error('first sentence:', e.message); put({z: 0}); });
+      }, undefined, undefined, !!say.soon);
+      try {
+        for (; !next.done; next = await words.next()) { all += next.value; if (!sound) first.push(all); put({t: next.value}); }
+        if (!sound) first.push(all, true);
+        put({e: 1}); await sound; c.close();
+      } catch (e) { console.error('Claude:', e.message); try { c.error(e); } catch {} }
+    },
+    cancel() { stream.abort(); },
+  }), {headers: {'content-type': 'application/x-ndjson', 'cache-control': 'no-store'}});
   return new Response(new ReadableStream({
     async pull(c) {
       if (next.done) return c.close();
@@ -223,14 +252,14 @@ const xml = s => s.replace(/[<>&'"]/g, c => `&#${c.charCodeAt(0)};`);
 
 const SPEAK = {
   // Answers lines of {audio_base64, alignment} as they are made: the sound, and when each character is said.
-  elevenlabs(text, env, {mood, before, level, night, manner, cue}) {
+  elevenlabs(text, env, {mood, before, level, night, manner, cue}, signal) {
     // Older models (Flash, Multilingual v2) and v3 each turn this voice into a noticeably different
     // man. The v4 ones keep him himself in every language, and Turbo is quick enough to talk with.
     const model = env.ELEVENLABS_MODEL || 'eleven_v4_turbo';
     // It tells English from French by itself.
     const written = languageOf(text), language = ['en', 'fr'].includes(written) ? null : written;
     return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(env.ELEVENLABS_VOICE_ID || ELEVENLABS_VOICE)}/stream/with-timestamps?output_format=mp3_44100_64`, {
-      method: 'POST',
+      method: 'POST', signal,
       headers: {'xi-api-key': env.ELEVENLABS_API_KEY, 'content-type': 'application/json'},
       // Knowing what he said just before keeps his tone from starting afresh each sentence.
       body: JSON.stringify({text: cue + text, model_id: model, ...(before && !/_v3/.test(model) && {previous_text: before}),
@@ -252,6 +281,9 @@ const SPEAK = {
   },
 };
 
+// The directions that go before a sentence: the character he plays, and a laugh or sigh.
+const leadOf = (env, {who, cue}) => /_v[34]/.test(env.ELEVENLABS_MODEL || 'eleven_v4_turbo') ? (Object.hasOwn(CAST, who) ? `[${CAST[who].how}] ` : '') + (Object.hasOwn(CUES, cue) ? CUES[cue] : '') : '';
+
 async function speak(request, env) {
   const {text, voice, mood, before, level, night, manner, cue, who} = await request.json();
   if (typeof text !== 'string' || !text.trim() || text.length > 1000 || (before !== undefined && (typeof before !== 'string' || before.length > 600))) return fail('invalid', 400);
@@ -260,7 +292,7 @@ async function speak(request, env) {
   // The chosen voice first; the other one steps in if it fails, say when credits run out.
   const order = [...ready].sort((a, b) => (b === voice) - (a === voice));
   let status = 0, spent = false;
-  const lead = /_v[34]/.test(env.ELEVENLABS_MODEL || 'eleven_v4_turbo') ? (Object.hasOwn(CAST, who) ? `[${CAST[who].how}] ` : '') + (Object.hasOwn(CUES, cue) ? CUES[cue] : '') : '';
+  const lead = leadOf(env, {who, cue});
   for (const name of order) {
     try {
       const r = await SPEAK[name](text, env, {mood, before, level, night, manner, cue: lead});

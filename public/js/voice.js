@@ -4,6 +4,7 @@
 import {visemes, retime, shapeAt} from './visemes.js';
 import {languageOf} from './languages.js';
 import {CAST} from './persona.js';
+import {respell} from './brain.js';
 
 const SILENT_MS = 68;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -36,7 +37,7 @@ const loudness = ({mood, level}, night, manner) => (night ? .75 : manner === 'ca
 export class Voice {
   constructor({onBeat, onRefused, onAccent = () => {}}) {
     this.onBeat = onBeat; this.onRefused = onRefused; this.onAccent = onAccent;
-    this.respell = text => text;   // your fixes for words he says wrong
+    this.fixes = [];               // your fixes for words he says wrong
     this.aside = null;
     this.name = null; this.muted = false;
     this.tts = null; this.turn = null; this.msPerUnit = 66; this.count = 0;
@@ -87,6 +88,9 @@ export class Voice {
   how(beat, spoken, before) {
     return {text: spoken, voice: this.name, ...(this.tts.tones && {mood: beat.mood, level: beat.level, cue: beat.cue, who: beat.who, rate: beat.rate = CAST[beat.who]?.rate ?? 1, night: this.night, manner: this.manner, before: before || undefined})};
   }
+  respell(text) { return respell(text, this.fixes); }
+  // What the server needs to know to send the sound of his first sentence along with the words.
+  get along() { return !this.muted && this.tts?.give ? {voice: this.name, night: !!this.night, manner: this.manner, fixes: this.fixes.slice(0, 60), soon: this.tts.whole} : undefined; }
   // Has the sound of his likely first sentence made while you may still go on.
   warm(beat) {
     if (this.muted || !this.tts?.warm) return;

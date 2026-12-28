@@ -4,6 +4,9 @@
   "main": "server/index.js",
   "compatibility_date": "2026-12-01",
   "assets": {"directory": "./public"},
+  // He runs next to Claude and the voice service, in the eastern US, wherever you are. Each answer needs several
+  // trips between him and them but only one from you, so this is what makes him quick from far away.
+  "placement": {"region": "aws:us-east-1"},
   // Keep settings made in the Cloudflare dashboard when a new version deploys.
   "keep_vars": true,
   "observability": {"enabled": true},

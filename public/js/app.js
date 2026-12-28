@@ -136,7 +136,7 @@ services.then(async s => {
   d.onFinal(({text}) => hear(text, true));
   if (d.words) Object.assign(d.on, {
     level: l => face.hearing(l),
-    breath, resumed() { forgetEarly(); if (state === 'listening') sign('hearing'); },
+    lull: ahead, breath, resumed() { forgetEarly(); if (state === 'listening') sign('hearing'); },
     laughed,
     started() { if (state !== 'listening') return; cutOff = false; clearTimeout(waiting); lastWords = performance.now(); sign('hearing'); caption(GO_ON[ears.language]); },
     ended: finishListening,
@@ -276,14 +276,16 @@ setInterval(() => {
 let away = minutesSince(), spot = 'diwaniya', dates = null, promise = '';
 function minutesSince() { const last = store.get('last', 0); return last ? Math.floor((Date.now() - last)/60000) : 0; }
 let spoken = false, eyes = null;
-const about = () => ({notes: notes.map(n => n.text), minutesAway: away, hears: ears?.language, sight: eyes?.look(), manner, place: spot, rings: dates?.can, dates: dates?.told(), phone: phone?.on ? 'on' : undefined,
+const about = () => ({notes: notes.map(n => n.text), minutesAway: away, hears: ears?.language, sight: eyes?.look(), manner, place: spot, rings: dates?.can, dates: dates?.told(), say: voice.along, phone: phone?.on ? 'on' : undefined,
   ...(spoken && {tone: ears?.tone, open: live && ears?.focus, voice: ears?.other, crowd: !!ears?.crowded})});
 const late = () => { const h = new Date().getHours(); return h >= 23 || h < 5; };
 
+// Whether two versions of what was heard differ only in their marks.
+const bare = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), sameWords = (a, b) => bare(a) === bare(b);
 // While you pause he already starts on his answer. If you go on, it is thrown away.
 let early = null;
 function startEarly(text) {
-  if (early?.text === text) return;
+  if (early && sameWords(early.text, text)) return;
   forgetEarly(); spoken = true;
   early = prepare([...history, {role: 'user', content: text}], {});
   // How his answer begins is the best guess at how what you are saying feels.
@@ -309,7 +311,7 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
   const kept = aside, unasked = nudges; aside = null;
   interrupt(); closeFix(); cutOff = false;
   const laughs = text === LAUGHED;
-  const ready = made && !made.failed ? made : !first && early?.text === text ? early : null;
+  const ready = made && !made.failed ? made : !first && early && sameWords(early.text, text) ? early : null;
   if (early !== ready) forgetEarly();
   early = null;
   const me = job = ready?.control ?? new AbortController();
@@ -397,10 +399,10 @@ let gap = {};
 function timed() {
   const now = performance.now(), {heard, sent, words} = gap; gap = {};
   if (!heard || !sent || !words || now - heard > 20000) return;
-  store.set('gaps', [...store.get('gaps', []), [sent - heard, words - sent, now - words].map(Math.round)].slice(-20));
+  store.set('gaps-2', [...store.get('gaps-2', []), [sent - heard, words - sent, now - words].map(Math.round)].slice(-20));
 }
 function gaps() {
-  const all = store.get('gaps', []); if (!all.length) return [];
+  const all = store.get('gaps-2', []); if (!all.length) return [];
   const mid = i => all.map(g => i === undefined ? g[0] + g[1] + g[2] : g[i]).sort((a, b) => a - b)[all.length >> 1]/1000;
   return [`Answers in ${mid().toFixed(1)} seconds: ${mid(0).toFixed(1)} to be sure you finished, ${mid(1).toFixed(1)} to think, ${mid(2).toFixed(1)} to speak (middle of the last ${all.length}).`];
 }
@@ -484,13 +486,13 @@ function takeBack() {
 
 // Small sounds: one while he thinks, if the answer isn't there yet, and a quiet one while you talk.
 const QUIPS = {
-  'ar-KW': {think: ['إي...', 'اممم...', 'زين...', 'أها...'], hear: ['إي.', 'أها.', 'إي والله.', 'اهم.'], laugh: ['هههههه', 'ههههه', 'هههههههه', 'هههه، يا ريال!'], wow: ['لا!', 'صج؟', 'شنو؟!'], sad: ['أوف.', 'يا الله.', 'لا حول.']},
+  'ar-KW': {think: ['إي...', 'اممم...', 'زين...', 'أها...', 'والله...', 'شوف...'], hear: ['إي.', 'أها.', 'إي والله.', 'اهم.'], laugh: ['هههههه', 'ههههه', 'هههههههه', 'هههه، يا ريال!'], wow: ['لا!', 'صج؟', 'شنو؟!'], sad: ['أوف.', 'يا الله.', 'لا حول.']},
   'ru-RU': {think: ['Хм...', 'Так...', 'Ну...'], hear: ['Угу.', 'Ага.', 'Понятно.'], laugh: ['Ха-ха-ха!', 'Аха-ха-ха!', 'Ха-ха!'], wow: ['Да ладно!', 'Серьёзно?'], sad: ['Ох.', 'Ой.']},
   'fr-FR': {think: ['Hmm...', 'Alors...', 'Bon...'], hear: ['Ouais.', 'D’accord.', 'Ah oui.'], laugh: ['Hahaha !', 'Ahaha !', 'Haha !'], wow: ['Non !', 'Sérieux ?'], sad: ['Oh là.', 'Mince.']},
   'ka-GE': {think: ['ჰმ...', 'აბა...', 'კარგი...'], hear: ['ჰო.', 'კი.', 'გასაგებია.'], laugh: ['ჰაჰაჰა!', 'აჰაჰა!', 'ჰაჰა!'], wow: ['რას ამბობ!', 'მართლა?'], sad: ['ვაი.', 'ეჰ.']},
   'en-US': {think: ['Hmm...', 'Okay...', 'Right...', 'Well...'], hear: ['Mm-hm.', 'Yeah.', 'Right.', 'Uh-huh.'], laugh: ['Hahaha!', 'Ahahaha!', 'Haha!', 'Haha, oh man!'], wow: ['No!', 'Really?', 'What?!'], sad: ['Oh no.', 'Oof.']},
 };
-let filler = 0, quipAt = 0;
+let filler = 0, quipAt = 0, filled = false, lastFelt = '';
 function quip(kind, volume) {
   const choices = QUIPS[ears?.language]?.[kind];
   if (!choices) return 0;
@@ -499,18 +501,23 @@ function quip(kind, volume) {
   return ms;
 }
 function think(text) {
-  // Not every time, and not for a word or two, or it becomes a habit.
-  if (live && text.split(/\s+/).length > 2 && Math.random() < .7) filler = setTimeout(() => { if (state === 'thinking') quip('think', .9); }, 500);
+  // Not every time, seldom twice running, and not for a word or two, or it becomes a habit. When his first words are
+  // already here their sound is about to be, so he just says them.
+  if (!live || text.split(/\s+/).length < 3 || Math.random() > (filled ? .35 : .8)) { filled = false; return; }
+  const kind = performance.now() - feltAt < 4000 && {concern: 'sad', surprised: 'wow'}[lastFelt];
+  filled = true;
+  filler = setTimeout(() => { if (state === 'thinking' && !job?.said?.beats.length) quip(kind && feltHard ? kind : 'think', .9); }, 120);
 }
 const prepareQuips = () => services.then(s => s.tts).then(tts => { const q = QUIPS[ears?.language]; if (q) tts?.prepare?.([...q.think.map(text => ({text, mood: 'thinking'})), ...q.hear.map(text => ({text, mood: 'soft'})), ...q.laugh.map(text => ({text, mood: 'laugh', cue: 'haha'})), ...q.wow.map(text => ({text, mood: 'surprised'})), ...q.sad.map(text => ({text, mood: 'concern'}))], voice.name); });
 
+function ahead(text) { if (state === 'listening' && !unfinished(text) && !carried && (!ears.crowded || ears.sureOf()) && !isEcho(text)) startEarly(text); }
 // You paused for breath, and these are the words so far.
 function breath(text, ms) {
   if (state !== 'listening') return;
   react(text);
   if (unfinished(text)) sign('waiting');
   // With a TV on, most of it won't be for him, so he waits to be sure.
-  if (!unfinished(text)) { if (!carried && !ears.crowded && !isEcho(text)) startEarly(text); }
+  if (!unfinished(text)) ahead(text);
   else if (ears.canCutIn) {
     // Mid-story, a sound that fits it: "no!" or "oof" at something strong, otherwise a quiet "mm".
     const since = performance.now() - quipAt, kind = performance.now() - feltAt < 4000 && feltHard && {surprised: 'wow', concern: 'sad'}[face.name];
@@ -570,7 +577,7 @@ const lines = text => text.split('\n').map(l => l.trim()).filter(Boolean);
 function tune() {
   if (ears) ears.own = lines($('my-words').value).map(w => w.slice(0, 50)).slice(0, 50);
   const fixes = lines($('my-fixes').value).map(l => l.split('=').map(s => s.trim())).filter(([word, say]) => word && say).sort((a, b) => b[0].length - a[0].length);
-  voice.respell = text => fixes.reduce((out, [word, say]) => out.split(word).join(say), text);
+  voice.fixes = fixes;
 }
 for (const id of ['my-words', 'my-fixes']) {
   $(id).value = store.get(id, '');
@@ -616,7 +623,7 @@ async function sense(all, count) {
   const me = sensed = {words: count, at: now, busy: true}, {feel} = await services;
   const felt = await feel?.(all.slice(-500)).catch(() => null); me.busy = false;
   if (!felt?.mood || state !== 'listening' || sensed !== me && sensed.words < me.words) return;
-  feltAt = performance.now(); feltHard = felt.level === 'strong';
+  feltAt = performance.now(); feltHard = felt.level === 'strong'; lastFelt = felt.mood;
   setMood(felt.mood, felt.gesture, felt.level);
   if (felt.mood === 'laugh') face.chuckle(900);
 }
@@ -624,7 +631,7 @@ function react(all) {
   $('caption').textContent = all || t('I’m listening.');
   const recent = all.split(/\s+/).slice(-6).join(' '), felt = TELLS.find(([, re]) => re.test(recent))?.[0];
   // A feeling stays a little while after the words that caused it.
-  if (felt && felt !== tell) { feltAt = performance.now(); feltHard = false; setMood(felt); } else if (performance.now() - feltAt > 3200) setMood('soft');
+  if (felt && felt !== tell) { feltAt = performance.now(); feltHard = false; lastFelt = felt; setMood(felt); } else if (performance.now() - feltAt > 3200) setMood('soft');
   tell = felt;
   const count = all.split(/\s+/).length;
   if (count < words) words = 0;

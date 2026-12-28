@@ -47,6 +47,9 @@ export class BeatParser {
   }
 }
 
+// Your fixes for words he says wrong, as [word, how to say it].
+export const respell = (text, fixes = []) => fixes.reduce((out, [word, say]) => out.split(word).join(say), text);
+
 export async function reply(sample, history, {onBeat, onNote, onMood, soon, signal, ...about}) {
   let turns = history.slice(-30);
   while (!sample.knowsChief && turns.length && turns[0].role !== 'user') turns = turns.slice(1);
