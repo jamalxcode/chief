@@ -2,9 +2,10 @@ import {Face, EXPRESSIONS} from './face.js';
 import {Voice} from './voice.js';
 import {reply} from './brain.js';
 import {connect, unfinished, net} from './services.js';
-import {MANNERS, TOPICS} from './persona.js';
+import {MANNERS, TOPICS, PLACES, LAUGHED} from './persona.js';
+import {rings, dateFrom} from './rings.js';
 import {phone as telephone, REMARKS, opening} from './phone.js';
-import {Room, hush as hushAll} from './line.js';
+import {Room, HAPPENS, hush as hushAll} from './line.js';
 import {busy, card, tip, whenTicking} from './touch.js';
 import {watch} from './watch.js';
 import {shared} from './shared.js';
@@ -135,9 +136,10 @@ services.then(async s => {
   if (d.words) Object.assign(d.on, {
     level: l => face.hearing(l),
     breath, resumed() { forgetEarly(); if (state === 'listening') sign('hearing'); },
-    started() { if (state !== 'listening') return; clearTimeout(waiting); lastWords = performance.now(); sign('hearing'); caption(GO_ON[ears.language]); },
+    laughed,
+    started() { if (state !== 'listening') return; cutOff = false; clearTimeout(waiting); lastWords = performance.now(); sign('hearing'); caption(GO_ON[ears.language]); },
     ended: finishListening,
-    cutIn() { if (state === 'thinking') ears.rushed(); interrupt(); startListening(); sign('hearing'); caption(GO_ON[ears.language]); },
+    cutIn() { if (state === 'thinking') ears.rushed(); interrupt(); startListening(); cutOff = true; sign('hearing'); caption(GO_ON[ears.language]); },
     lost() { mute('The microphone was disconnected. Press Talk to start again.'); },
   });
   d.onState(({state: s, reason}) => {
@@ -193,7 +195,7 @@ function settle() {
 function interrupt() {
   // Only what you heard counts as said, so he knows where he was if you ask him to go on.
   const said = job?.said, heard = said?.beats.filter(b => b.begun);
-  if (heard?.length && (!said.saved || heard.length < said.beats.length)) {
+  if (heard?.length && (!said.saved || heard.length < said.beats.length || voice.left > 900)) {
     if (said.saved) history.pop();
     save(heard, ' [stopped]');
   } else if (said?.saved && !heard.length) { history.pop(); keepTalk(); drawLog(); }
@@ -202,10 +204,10 @@ function interrupt() {
 }
 
 // What he should know before answering: his notes, and how long it has been.
-let away = minutesSince();
+let away = minutesSince(), spot = 'diwaniya', dates = null, promise = '';
 function minutesSince() { const last = store.get('last', 0); return last ? Math.floor((Date.now() - last)/60000) : 0; }
 let spoken = false, eyes = null;
-const about = () => ({notes: notes.map(n => n.text), minutesAway: away, hears: ears?.language, sight: eyes?.look(), manner, phone: phone?.on ? 'on' : undefined,
+const about = () => ({notes: notes.map(n => n.text), minutesAway: away, hears: ears?.language, sight: eyes?.look(), manner, place: spot, rings: dates?.can, dates: dates?.told(), phone: phone?.on ? 'on' : undefined,
   ...(spoken && {tone: ears?.tone, open: live && ears?.focus, voice: ears?.other})});
 const late = () => { const h = new Date().getHours(); return h >= 23 || h < 5; };
 
@@ -235,7 +237,8 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
   text = text.trim();
   const first = greet || nudge || picked;     // he speaks without being asked
   if (!text && !first) return settle();
-  interrupt(); closeFix();
+  interrupt(); closeFix(); cutOff = false;
+  const laughs = text === LAUGHED;
   const ready = made && !made.failed ? made : !first && early?.text === text ? early : null;
   if (early !== ready) forgetEarly();
   early = null;
@@ -243,7 +246,7 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
   if (minutesSince() >= 30) away = minutesSince();
   if (!first) { nudges = 0; asked = {text, aloud, at: Date.now()}; remember('user', text); think(text); steps.did('talk'); }
   voice.night = late(); spoken = aloud;
-  drawHeard(first ? '' : text);
+  drawHeard(first || laughs ? '' : text);
   caption('…');
   status(''); setState('thinking');
   // A tired or low voice gets a gentler face, before he has a word to say.
@@ -273,7 +276,7 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
       ready.kept.forEach(n => keep(...n)); ready.keep = keep;
       await ready.done;
     } else {
-      await reply(sample, history, {signal: me.signal, soon: voice.tts?.whole, greet, nudge, waited, meant, ...about(), ...(picked && {phone: how, opening: picked}), ...(nudge && {topic: topic()}), ...(first && {lately: openedWith(), missed: ignored()}), onBeat, onNote: onNote([...notes])});
+      await reply(sample, history, {signal: me.signal, soon: voice.tts?.whole, greet, nudge, waited, meant, ...about(), ...(laughs && {open: false}), ...(picked && {phone: how, opening: picked, ...(promise && {reason: promise})}), ...(nudge && {topic: topic()}), ...(first && {lately: openedWith(), missed: ignored()}), onBeat, onNote: onNote([...notes])});
     }
     if (me.signal.aborted) return;
     if (!beats.length && instead && aloud) {
@@ -409,24 +412,25 @@ function takeBack() {
 
 // Small sounds: one while he thinks, if the answer isn't there yet, and a quiet one while you talk.
 const QUIPS = {
-  'ar-KW': {think: ['إي...', 'اممم...', 'زين...', 'أها...'], hear: ['إي.', 'أها.', 'إي والله.', 'اهم.'], wow: ['لا!', 'صج؟', 'شنو؟!'], sad: ['أوف.', 'يا الله.', 'لا حول.']},
-  'ru-RU': {think: ['Хм...', 'Так...', 'Ну...'], hear: ['Угу.', 'Ага.', 'Понятно.'], wow: ['Да ладно!', 'Серьёзно?'], sad: ['Ох.', 'Ой.']},
-  'fr-FR': {think: ['Hmm...', 'Alors...', 'Bon...'], hear: ['Ouais.', 'D’accord.', 'Ah oui.'], wow: ['Non !', 'Sérieux ?'], sad: ['Oh là.', 'Mince.']},
-  'ka-GE': {think: ['ჰმ...', 'აბა...', 'კარგი...'], hear: ['ჰო.', 'კი.', 'გასაგებია.'], wow: ['რას ამბობ!', 'მართლა?'], sad: ['ვაი.', 'ეჰ.']},
-  'en-US': {think: ['Hmm...', 'Okay...', 'Right...', 'Well...'], hear: ['Mm-hm.', 'Yeah.', 'Right.', 'Uh-huh.'], wow: ['No!', 'Really?', 'What?!'], sad: ['Oh no.', 'Oof.']},
+  'ar-KW': {think: ['إي...', 'اممم...', 'زين...', 'أها...'], hear: ['إي.', 'أها.', 'إي والله.', 'اهم.'], laugh: ['هههههه', 'ههههه', 'هههههههه', 'هههه، يا ريال!'], wow: ['لا!', 'صج؟', 'شنو؟!'], sad: ['أوف.', 'يا الله.', 'لا حول.']},
+  'ru-RU': {think: ['Хм...', 'Так...', 'Ну...'], hear: ['Угу.', 'Ага.', 'Понятно.'], laugh: ['Ха-ха-ха!', 'Аха-ха-ха!', 'Ха-ха!'], wow: ['Да ладно!', 'Серьёзно?'], sad: ['Ох.', 'Ой.']},
+  'fr-FR': {think: ['Hmm...', 'Alors...', 'Bon...'], hear: ['Ouais.', 'D’accord.', 'Ah oui.'], laugh: ['Hahaha !', 'Ahaha !', 'Haha !'], wow: ['Non !', 'Sérieux ?'], sad: ['Oh là.', 'Mince.']},
+  'ka-GE': {think: ['ჰმ...', 'აბა...', 'კარგი...'], hear: ['ჰო.', 'კი.', 'გასაგებია.'], laugh: ['ჰაჰაჰა!', 'აჰაჰა!', 'ჰაჰა!'], wow: ['რას ამბობ!', 'მართლა?'], sad: ['ვაი.', 'ეჰ.']},
+  'en-US': {think: ['Hmm...', 'Okay...', 'Right...', 'Well...'], hear: ['Mm-hm.', 'Yeah.', 'Right.', 'Uh-huh.'], laugh: ['Hahaha!', 'Ahahaha!', 'Haha!', 'Haha, oh man!'], wow: ['No!', 'Really?', 'What?!'], sad: ['Oh no.', 'Oof.']},
 };
 let filler = 0, quipAt = 0;
 function quip(kind, volume) {
   const choices = QUIPS[ears?.language]?.[kind];
-  if (!choices) return;
+  if (!choices) return 0;
   const text = fresh(choices), ms = voice.quip({text}, volume);
   if (ms) { quipAt = performance.now(); ears.quip?.(ms); }
+  return ms;
 }
 function think(text) {
   // Not every time, and not for a word or two, or it becomes a habit.
   if (live && text.split(/\s+/).length > 2 && Math.random() < .7) filler = setTimeout(() => { if (state === 'thinking') quip('think', .9); }, 500);
 }
-const prepareQuips = () => services.then(s => s.tts).then(tts => { const q = QUIPS[ears?.language]; if (q) tts?.prepare?.([...q.think.map(text => ({text, mood: 'thinking'})), ...q.hear.map(text => ({text, mood: 'soft'})), ...q.wow.map(text => ({text, mood: 'surprised'})), ...q.sad.map(text => ({text, mood: 'concern'}))], voice.name); });
+const prepareQuips = () => services.then(s => s.tts).then(tts => { const q = QUIPS[ears?.language]; if (q) tts?.prepare?.([...q.think.map(text => ({text, mood: 'thinking'})), ...q.hear.map(text => ({text, mood: 'soft'})), ...q.laugh.map(text => ({text, mood: 'laugh', cue: 'haha'})), ...q.wow.map(text => ({text, mood: 'surprised'})), ...q.sad.map(text => ({text, mood: 'concern'}))], voice.name); });
 
 // You paused for breath, and these are the words so far.
 function breath(text, ms) {
@@ -441,12 +445,35 @@ function breath(text, ms) {
   }
 }
 
+// You laughed. It is catching: he laughs too, and thinks nothing over first. If your laugh cut into what he was
+// saying, he picks it up again after. `going`: you are already talking again, so only his face joins in.
+const ONLY_LAUGH = /^(?=.*\p{L})(?:[\s.,!?،؟…-]|(?:ه{3,}|a?(?:h+[aeé]+-?){2,}h*|lo+l|(?:а?х[ае]-?){2,}х?|(?:ა?ჰ[აე]){2,}ჰ?)(?![\p{L}\p{N}]))+$/iu;
+let laughedAt = -Infinity, cutOff = false;
+function laughed(going = false) {
+  const now = performance.now(), again = now - laughedAt < 5000; laughedAt = lastWords = quietSince = now; nudges = misses = 0;
+  if (going) { if (state === 'listening') { feltAt = now; setMood('laugh'); face.chuckle(900); } return; }
+  forgetEarly();
+  if (cutOff && !again) { send(LAUGHED, {aloud: true}); face.mode = 'listening'; return joinIn(); }
+  cutOff = false;
+  if (history.at(-1)?.role === 'assistant') remember('user', LAUGHED);
+  caption('I’m listening.');
+  if (state === 'listening') { ears.listen?.(); sign('listening'); } else settle();
+  if (!again) joinIn();
+}
+function joinIn() {
+  setMood('laugh'); feltAt = performance.now();
+  const ms = quip('laugh', .9); face.chuckle(Math.max(1000, ms));
+  setTimeout(() => { if (state === 'listening' && !ears?.talking || state === 'idle') { setMood('amused'); settleFace(); } }, Math.max(1500, ms + 300));
+}
+
 // Memory. It stays in this browser, so one visitor never sees another's.
 let notes = store.get('notes', []);
 function keepNotes() { store.set('notes', notes); drawNotes(); everywhere?.changed(); }
 let everywhere = null;
 function note(kind, what, known) {
   if (kind === 'hear') { const l = Object.keys(EARS).find(l => l.startsWith(what.slice(0, 2).toLowerCase())); if (l && ears && l !== ears.language) hearIn(l); return; }
+  if (kind === 'ring') { if (dates?.add(dateFrom(what))) status(dates.can === 'on' ? 'He’ll ring you then.' : 'He’ll ring you then, if this page is open. To have him ring when it is closed, turn it on: Menu, Camera and messages.'); return; }
+  if (kind === 'unring') { dates?.dropAt(what); return; }
   if (kind === 'manner') { what = what.toLowerCase(); if (Object.hasOwn(MANNERS, what)) setManner(what); return; }
   if (kind === 'remember') { what = what.slice(0, 300); if (!notes.some(n => n.text === what)) notes = [...notes, {text: what, at: Date.now()}].slice(-60); steps.did('name'); }
   else { const gone = known[parseInt(what) - 1]; notes = notes.filter(n => n !== gone); }
@@ -646,6 +673,7 @@ async function finishListening() {
     if (state !== 'thinking') return;
     said = finals + ' ' + partial;
   }
+  if (ears.laughed && !said || ONLY_LAUGH.test(said)) { if (live) return laughed(); }
   said = (carried + ' ' + said).trim(); carried = '';
   if (said) { misses = 0; lastWords = gap.sent = performance.now(); return send(said, {aloud: true}); }
   if (trouble) {
@@ -825,10 +853,20 @@ function hour() {
   const season = -Math.cos((day + 10)/365*2*Math.PI), rise = 5.7 - .8*season, set = 17.7 + .9*season;
   return h < rise || h > set + .4 ? 'night' : h > set - 1.5 ? 'sunset' : h < rise + 4 ? 'morning' : 'day';
 }
-const seat = () => face.sit(store.get('place') === 'studio' ? null : hour());
-const PLACES = {diwaniya: t('Diwaniya'), studio: t('Studio')};
-const choosePlace = name => { store.set('place', name); chips($('places'), Object.keys(PLACES), choosePlace, name, PLACES); seat(); };
-choosePlace(store.get('place') === 'studio' ? 'studio' : 'diwaniya');
+const seat = () => { const h = hour(); face.sit(spot === 'diwaniya' ? h : `${spot}-${h === 'morning' ? 'day' : h}`); };
+// Where he is. Left to himself he is mostly in the diwaniya, and now and then a call finds him somewhere else.
+const WHERE = {his: t('Wherever he likes'), diwaniya: t('Diwaniya'), car: t('Parked car'), cafe: t('Café'), balcony: t('Balcony')};
+const goTo = name => { spot = name; store.set('spot', {name, at: Date.now()}); seat(); };
+const choosePlace = name => { store.set('where', name); chips($('places'), Object.keys(WHERE), choosePlace, name, WHERE); if (name === 'his') seat(); else goTo(name); };
+function moveOn() {
+  if (store.get('where', 'his') !== 'his') return;
+  const {name, at} = store.get('spot', {name: 'diwaniya', at: 0}); if (Date.now() - at < 20*60000) return;
+  const others = Object.keys(PLACES).filter(p => p !== 'diwaniya' && p !== name && p !== store.get('spot-last'));
+  if (name !== 'diwaniya') store.set('spot-last', name);
+  goTo(Math.random() < .45 ? 'diwaniya' : others[Math.random()*others.length | 0]);
+}
+{ const {name, at} = store.get('spot', {}); if (Object.hasOwn(PLACES, name) && Date.now() - at < 60*60000) spot = name; }
+choosePlace(Object.hasOwn(WHERE, store.get('where')) ? store.get('where') : 'his');
 setInterval(seat, 60000);
 
 chips($('page-languages'), Object.keys(LANGUAGES), name => { store.set('page', name); location.reload(); }, language, LANGUAGES);
@@ -871,6 +909,8 @@ const NOTICES = {
   at({x, y}) { face.see((.5 - x)*2.4, (y - .42)*2.2); },       // the camera sees you the other way round
   smile() { if (state === 'listening' || state === 'idle') { feltAt = performance.now(); setMood('smile'); setTimeout(() => { if (state === 'idle' || state === 'listening' && !ears?.talking) rest(); }, 3200); } },
   thumb() { if (state !== 'speaking') { feltAt = performance.now(); setMood('smile'); face.gesture('nod'); } },
+  // His face laughs with yours at once. His voice follows if there was a sound to it: see laughed().
+  laugh() { if (state === 'listening' || state === 'idle') { feltAt = performance.now(); setMood('laugh'); face.chuckle(900); setTimeout(() => { if (performance.now() - laughedAt > 2500 && (state === 'idle' || state === 'listening' && !ears?.talking)) { setMood('smile'); settleFace(); } }, 1500); } },
   wave() { if (!remark('wave', 'smile', '(They wave at you.)') && state !== 'speaking') setMood('smile'); },
   left() {
     face.see(null); if (state === 'listening' || state === 'idle') setMood('curious');
@@ -890,7 +930,7 @@ setInterval(() => {
   if (Math.random() > .12) return;
   lately = now;
   if (!stepped && phone.minutes > 2.5 && still > 5000 && Math.random() < .5) { stepped = true; return stepAway(); }
-  const what = ['sip', 'car', 'door', 'sip'][Math.random()*4 | 0]; happen(what);
+  const all = HAPPENS[spot]; happen(all[Math.random()*all.length | 0]);
 }, 1000);
 const hush = ms => ears?.canCutIn !== false && (ears?.quip?.(ms), true);     // the microphone lets it pass; where it can't, no sound
 function happen(what) {
@@ -910,7 +950,7 @@ function stepAway() {
 // The video call.
 // The last calls: who rang, and how it went.
 let calls = store.get('calls', []), called = 'you', owes = store.get('owes', 0);
-function logCall(from, how, long = '') { calls = [...calls, {at: Date.now(), from, how, long}].slice(-30); store.set('calls', calls); drawCalls(); everywhere?.changed(); }
+function logCall(from, how, long = '', at = Date.now()) { calls = [...calls, {at, from, how, long}].sort((a, b) => a.at - b.at).slice(-30); store.set('calls', calls); drawCalls(); everywhere?.changed(); }
 const WENT = {you: {answered: 'You rang', busy: 'You rang, he was busy', cancelled: 'You rang and hung up'}, him: {answered: 'He rang', missed: 'You missed his call', declined: 'You declined his call'}};
 function drawCalls() {
   $('recent').hidden = !calls.length;
@@ -944,13 +984,13 @@ services.then(async s => {
   const openEyes = () => eyes.open().catch(e => { status(e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this page from the address bar, then try again.' : 'I couldn’t reach the camera.'); });
   let made = null, start;
   // What he is like when the call starts. Someone you ring has no story ready for you.
-  const begin = how => { start = opening(store.get('opening'), new Date().getHours()); if (how === 'dialled' && start === 'eager') start = 'plain'; store.set('opening', start); };
+  const begin = how => { start = opening(store.get('opening'), new Date().getHours()); if (how === 'dialled' && start === 'eager') start = 'plain'; store.set('opening', start); moveOn(); };
   // Hangs up on a call that never was, with everything off.
   const drop = () => { made?.control.abort(); made = null; ears.close?.(); setHeld(false); eyes?.close(); };
   phone = telephone({face,
     seen: () => !!eyes?.stream,
     dialled(camera) {
-      openPanel(false); closeFix(); interrupt(); if (live) mute(); setState('idle'); begin('dialled');
+      openPanel(false); closeFix(); interrupt(); if (live) mute(); setState('idle'); promise = ''; begin('dialled');
       const mine = calls.filter(c => c.from === 'you'), busy = mine.length > 3 && mine.slice(-3).every(c => c.how !== 'busy') && Math.random() < .15;
       if (camera && eyes) openEyes().then(drawCall);
       const ready = (ears.open?.() ?? Promise.resolve()).then(() => { ears.hold?.(true); prepareQuips(); }, e => { status(e?.code === 'not_granted' ? micOff(e.bySystem) : 'I couldn’t reach the microphone. Press Talk to try again, or type.'); throw e; });
@@ -970,9 +1010,9 @@ services.then(async s => {
     answered(camera, how) {
       openPanel(false); closeFix(); phone.captions(voice.muted); steps.did('call'); called = how === 'dialled' ? 'you' : 'him'; owes = 0; store.set('owes', 0);
       const words = made; made = null;
-      if (how === 'dialled') setHeld(false); else { if (live) mute(); begin(how); }
+      if (how === 'dialled') setHeld(false); else { if (live) mute(); if (how !== 'date') promise = ''; begin(how); }
       const picked = Promise.all([camera && eyes && openEyes(), new Promise(r => setTimeout(r, how === 'dialled' ? 600 : 900))]).then(() => { if (start === 'laughing' && phone.on) { setMood('laugh'); face.chuckle(1100); } });
-      room.start(); s.tts?.call?.(true); lately = performance.now(); stepped = false;
+      room.start(spot); s.tts?.call?.(true); lately = performance.now(); stepped = false;
       converse({picked, how, start, made: words}); drawCall();
     },
     ended(long) { logCall(called, 'answered', long); room.stop(); s.tts?.call?.(false); interrupt(); mute(long ? t('Call ended, {0}.', long) : 'Call ended.'); eyes?.close(); caption('I’m here when you want me.'); },
@@ -987,7 +1027,7 @@ services.then(async s => {
   window.chiefCall = phone;
   $('ring-me').hidden = false; $('call-camera').hidden = !eyes;
   // Coming back to a message he sent you, you find him ringing.
-  if (await caughtUp && !live && $('gate').hidden) phone.ring();
+  if (await caughtUp && !live && $('gate').hidden && !dates?.list.some(d => d.at <= Date.now())) phone.ring();
 });
 
 // One memory on every device, once you turn it on.
@@ -1006,7 +1046,8 @@ const joined = services.then(({memory}) => {
 }).catch(e => console.error(e));
 
 // Messages from him, once you allow them.
-let calling = null;
+let calling = null, writes = store.get('messages', true);
+let drawMessages = () => {};
 const keepForCalls = () => calling?.keep({notes: notes.map(n => n.text), messages: history.slice(-6), hears: ears?.language}).catch(() => {});
 // What he wrote while you were away becomes part of the talk.
 const caughtUp = services.then(({calls}) => calls?.said()).then(said => {
@@ -1015,15 +1056,34 @@ const caughtUp = services.then(({calls}) => calls?.said()).then(said => {
   return true;
 }).catch(() => {});
 services.then(async ({calls}) => {
+  if ((await services).where === 'own') {
+    dates = rings({store, keep: list => { if (calling) calls.set({messages: writes, dates: list}).then(drawMessages).catch(e => console.error(e)); },
+      async reach(ask) {
+        if (!calls) return false;
+        if (ask && !calling) { await calls.set({messages: writes = false, dates: [{at: Date.now() + 3600e3}]}); store.set('messages', false); calling = calls; keepForCalls(); drawMessages(); }
+        return calls.on();
+      },
+      ring(d) {
+        if (!phone || !$('gate').hidden || phone.ringing) return false;
+        if (phone.on) return true;           // you are talking already
+        openPanel(false); closeFix(); interrupt(); if (live) mute(); setState('idle');
+        promise = d.why; phone.ring('date'); calls?.seen?.();
+      },
+      missed(at) { logCall('him', 'missed', '', at); }, able: !!calls});
+    $('dates').hidden = false; $('dates-how').textContent = t(calls ? 'The first time, your browser asks whether he may send notifications. Say yes, so he can ring when this page is closed.' : /iphone|ipad/i.test(navigator.userAgent) ? 'Here he can ring only while this page is open. To have him ring any time, add Chief to your Home Screen first (Share, then Add to Home Screen) and set the time there.' : 'This browser can ring only while this page is open.');
+    $('dates-on').onclick = async () => { try { await busy($('dates-on'), dates.look(true)); } catch (e) { console.error(e); $('date-status').textContent = t('Notifications are blocked, so he can only ring while this page is open. Allow them for this page, then try again.'); } };
+    dates.look(); setInterval(() => dates.tick(), 1000);
+  }
   if (!calls) return;
   const say = text => { $('calls-status').textContent = t(text); };
-  const draw = async () => { const on = await calls.on(); calling = on ? calls : null; $('calls-switch').textContent = t(on ? 'Turn his messages off' : 'Turn his messages on'); $('calls-now').hidden = !on; keepForCalls(); return on; };
-  $('calls').hidden = false;
+  const draw = async () => { const there = await calls.on(), on = there && writes; calling = there ? calls : null; $('calls-switch').textContent = t(on ? 'Turn his messages off' : 'Turn his messages on'); $('calls-now').hidden = !on; keepForCalls(); return on; };
+  $('calls').hidden = false; drawMessages = draw;
   if (await draw()) calls.tell('seen').catch(() => {});
   $('calls-switch').onclick = async () => {
     $('calls-switch').disabled = true; say('');
-    try { if (calling) await busy($('calls-switch'), calls.stop()); else { await busy($('calls-switch'), calls.start(), say, 'Setting it up…'); say('Done. He’ll write to you tomorrow, if you don’t come back before then.'); } }
-    catch (e) { console.error(e); say(e?.code === 'not_granted' || e?.name === 'NotAllowedError' ? 'Notifications are blocked. Allow them for this page from the address bar, then try again.' : 'This browser can’t receive his messages. On iPhone, add Chief to your Home Screen first.'); }
+    const on = calling && writes;
+    try { writes = !on; await busy($('calls-switch'), calls.set({messages: writes, dates: dates.list}), say, 'Setting it up…'); store.set('messages', writes); if (!on) { say('Done. He’ll write to you tomorrow, if you don’t come back before then.'); } }
+    catch (e) { writes = !!on; console.error(e); say(e?.code === 'not_granted' || e?.name === 'NotAllowedError' ? 'Notifications are blocked. Allow them for this page from the address bar, then try again.' : 'This browser can’t receive his messages. On iPhone, add Chief to your Home Screen first.'); }
     await draw(); $('calls-switch').disabled = false;
   };
   $('calls-now').onclick = async () => { await keepForCalls(); say('It should arrive in a few seconds.'); const {ok} = await calls.tell('now').catch(() => ({})); if (!ok) say('That didn’t go through. Turn his messages off and on again.'); };

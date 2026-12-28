@@ -45,6 +45,7 @@ The aim is that it feels like a call, so anything that gives it away is left out
 - **You ring him.** You see yourself while it rings, with a notice of what the camera is for, and nothing from it is sent yet. He picks up after two to four rings. His hello is thought of while it rings, so there is no wait.
 - **Sometimes he can't.** After a few calls, about one in seven is turned down with a line such as "دقايق وأدق عليك", never twice running. He rings back within a minute if you are free.
 - **He rings you** when he owes you a call, or wrote to you while you were away. Nothing is switched on until you answer.
+- **He rings at a time you set,** once or every day, from the menu or because you asked him ("دق علي الليلة الساعة تسع"). With the page open he just rings. With it closed a notification says he is calling, and a tap finds him ringing. More than five minutes late, it is a missed call. He knows what the call was about, and comes to it.
 - **Recent calls** are listed under Conversation. If you let his ring out, he teases you once.
 - **Picking up.** A moment of blur while the picture comes through and he steadies his phone, then he says hello first, with a reason for ringing if there is one.
 - **The picture.** At arm's length, with his shoulders and the room in view, from a little below and to one side. It is never quite still. Now and then he shifts his grip and the camera finds its focus again, and the light changes by a shade. A little softer, flatter and grainier than his photos.
@@ -54,6 +55,7 @@ The aim is that it feels like a call, so anything that gives it away is left out
 - **His side.** Every minute or so of quiet something small may happen: a sip out of the picture, a car, a door, and at most once a call "one second". Only his eyes and the phone move, since big moves broke his face before.
 - **No labels.** Captions are off and there is no "Thinking" sign; his face says it. Only trouble is written: muted, didn't catch that, reconnecting.
 - **Without words.** A smile gets a smile at once. A wave, or coming back after ten seconds or so, gets a few words, from a list so that it is quick, and he goes through the whole list before repeating himself. If you leave he wonders aloud, once every few minutes at most. None of this interrupts you.
+- **You laugh, and he laughs.** A wide smile with the mouth open gets his laughing face at once. A sound with no words in it is checked by ElevenLabs, which tells a laugh from a cough in about a third of a second; if it is one, he laughs aloud too and goes on listening, without asking Claude. If your laugh cut into what he was saying, he laughs, then goes on from where he stopped.
 - **His eyes** follow you, a little less than all the way. Wide glances and big head turns are what broke his face before.
 - **A bad line** blurs him and says Reconnecting, then he goes on from where he was.
 - **Goodbye.** When you say it, he says it back and hangs up himself.
@@ -135,6 +137,8 @@ He is told what he said just before, so his tone carries on from one sentence to
 
 He sits in a diwaniya with red sadu cushions and brass coffee pots, out of focus as in a portrait. The light follows the hour where you are, and falls on him too: brighter on the window's side, warm at sunset, low at night with the lamp lit. Steam rises from the karak, the window light drifts, and the view sways very slightly. All of that stops for anyone whose device asks for less motion. He sits back from the camera, a little to one side on a wide screen. The room is ours, made in 3D, so no one's photo is used.
 
+Left to himself he is in the diwaniya for about half his calls, and otherwise in his parked car, at a café or on a balcony over the sea, never the same one twice running. He moves only between calls, never during one. Each has its own light by day, at sunset and at night, and its own sounds: the engine idling, far-off talk and the coffee machine, or the sea. He knows where he is and makes up a small reason if you ask. You can also keep him in one place from the menu.
+
 ## Language
 
 - He listens for Kuwaiti unless you choose another language in the menu or ask him to switch, and answers in the language of your latest message.
@@ -172,6 +176,4 @@ He ends a reply with a silent tag when something is worth knowing next month: a 
 
 ## Ideas for later
 
-- **Hands.** This needs a new waist-up photo and probably a paid live video service.
-- **Memory that follows you** between your phone and computer. Everyone shares one access code now, so this would need separate sign-ins.
 - **Real mouth positions from Azure.** Its live connection may report them, which would beat the spelling estimate for Fahed.

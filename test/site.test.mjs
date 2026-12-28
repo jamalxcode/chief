@@ -90,10 +90,10 @@ try {
   // Each line is made once, though the first was made ahead. The rest are his small sounds.
   for (const line of ['Wait, really?', 'هذا خبر وايد حلو.', 'So what happens on Monday?']) assert.equal(seen.azure.filter(a => a.body.includes(line)).length, 1, line);
   assert.ok([3, 4].includes(await p.evaluate(() => aloud)), 'every line is heard, with no press after the code');      // and perhaps a "hmm" while he thinks
-  // He sits in his diwaniya, or the plain studio if you prefer.
+  // He sits in his diwaniya, or in another place if you prefer.
   assert.equal(await p.evaluate(() => document.body.hasAttribute('data-room')), true);
-  await p.click('#open-panel'); await unfold(p); await p.click('#places button:has-text("Studio")'); await p.waitForFunction(() => !document.body.hasAttribute('data-room'));
-  await p.click('#places button:has-text("Diwaniya")'); await p.waitForFunction(() => document.body.hasAttribute('data-room')); await p.click('#close-panel');
+  await p.click('#open-panel'); await unfold(p); await p.click('#places button:has-text("Parked car")'); await p.waitForFunction(() => chiefFace.room?.name.startsWith('car-'));
+  await p.click('#places button:has-text("Diwaniya")'); await p.waitForFunction(() => chiefFace.room?.name && !chiefFace.room.name.includes('-')); await p.click('#close-panel');
   // The browser hanging up on a silence is not the end of the conversation.
   await p.evaluate(() => { window.old = mic; mic.onend(); });
   await p.waitForFunction(() => window.mic !== window.old); await state(p, 'listening');
@@ -157,9 +157,11 @@ try {
   const lastAsked = () => talks(seen).at(-1).body, open = () => p.evaluate(() => document.querySelector('#sign').textContent);
   // He says what he is doing, and says so when he heard a voice but no words.
   assert.equal(await open(), 'Listening');
-  await p.evaluate(() => { wire.says = ''; talk(1300); }); await signed('hearing'); await signed('missed');
+  seen.words = '[سعال]'; await p.evaluate(() => { wire.says = ''; talk(1300); }); await signed('hearing'); await signed('missed'); delete seen.words;
   assert.equal(await open(), 'Didn’t catch that'); assert.match(await p.textContent('#caption'), /Say it again/);
   if (process.argv[2]) await p.screenshot({path: process.argv[2] + '/missed.png'});
+  // When the live line misses words that the recording has, he answers those.
+  await p.waitForTimeout(2200); seen.words = 'سمعتني؟'; await p.evaluate(() => { talk(1300); }); await state(p, 'speaking'); assert.equal(lastAsked().messages.at(-1).content, 'سمعتني؟'); delete seen.words; await state(p, 'listening');
   // Words that stop halfway get more time, and are answered as they are if nothing follows.
   seen.replies = ['[wait]']; await p.evaluate(() => { wire.says = 'أمس رحت حق الدكتور'; talk(900); });
   await signed('waiting'); const held = replies(); await p.waitForTimeout(3000); assert.equal(replies(), held);
@@ -205,7 +207,7 @@ try {
   assert.match(await p.evaluate(() => wire.url), /language_code=ar&.*secondary_languages=en&secondary_languages=ru/);
   // If the live line goes quiet, the recording is sent instead.
   await p.evaluate(() => { wire.broken = true; talk(900); }); await state(p, 'speaking');
-  assert.equal(seen.heard.length, 1); assert.equal(seen.heard[0].language, 'ar'); assert.equal(seen.heard[0].type, 'audio/wav');
+  assert.equal(seen.heard.length - 2, 1); assert.equal(seen.heard[0].language, 'ar'); assert.equal(seen.heard[0].type, 'audio/wav');
   assert.ok(seen.heard[0].bytes > 32000*1.2 && seen.heard[0].bytes < 32000*4, `sent ${seen.heard[0].bytes} bytes`);
   await p.evaluate(() => { wire.broken = false; }); await state(p, 'listening');
   // If the microphone hears his own words, he doesn't answer himself.

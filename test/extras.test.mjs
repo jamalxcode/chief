@@ -55,13 +55,25 @@ try {
   await cdp.send('ServiceWorker.enable'); while (!worker) await p.waitForTimeout(50);
   seen.reply = '[smile] وينك؟ القطوة شلونها؟';
   await cdp.send('ServiceWorker.deliverPushMessage', {origin: url.slice(0, -1), registrationId: worker, data: ''});
-  const shown = await p.waitForFunction(async () => (await (await navigator.serviceWorker.ready).getNotifications())[0]?.body);
-  assert.equal(await shown.jsonValue(), 'وينك؟ القطوة شلونها؟'); assert.match(seen.claude.at(-1).body.system[1].text, /notification/);
+  const shown = async tag => { for (let i = 0; i < 200; i++) { const said = await p.evaluate(async tag => (await (await navigator.serviceWorker.ready).getNotifications({tag}))[0]?.body, tag); if (said) return said; await p.waitForTimeout(100); } };
+  assert.equal(await shown('chief'), 'وينك؟ القطوة شلونها؟'); assert.match(seen.claude.at(-1).body.system[1].text, /notification/);
   delete seen.reply;
   // Opening the page again, his line is part of the talk.
   await p.reload(); await p.waitForFunction(() => /القطوة/.test(document.querySelector('#log').textContent));
   await p.click('#open-panel'); await unfold(p); await p.click('#calls-switch'); await p.waitForFunction(() => document.querySelector('#calls-now').hidden);
   assert.equal(settings.CALLS.all.get('to:https://fcm.googleapis.com/fcm/send/one').kept.size, 0);
+  // A call at a time you set: the server gets the time alone, the push says that he is calling, and here he rings.
+  const kept = () => settings.CALLS.all.get('to:https://fcm.googleapis.com/fcm/send/one').kept;
+  await p.fill('#date-time', '09:30'); await p.click('#date-every button:last-child'); await p.click('#date-set'); await p.waitForFunction(() => /ll ring: Every day, 9:30/.test(document.querySelector('#date-status').textContent));
+  if (process.argv[2]) { await p.locator('#dates').scrollIntoViewIfNeeded(); await p.screenshot({path: process.argv[2] + '/dates.png'}); }
+  assert.equal(kept().get('dates').length, 1); assert.equal(kept().get('next'), null); assert.equal(await p.isVisible('#calls-now'), false, 'messages stay off');
+  kept().set('last', {kind: 'call', at: Date.now()}); await p.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach(n => n.close()));
+  await cdp.send('ServiceWorker.deliverPushMessage', {origin: url.slice(0, -1), registrationId: worker, data: ''});
+  assert.match(await shown('chief-call'), /يدق عليك/);
+  // Seen much later, it is a missed call, and tomorrow's is still set.
+  await p.evaluate(() => { localStorage['chief.dates'] = JSON.stringify(JSON.parse(localStorage['chief.dates']).map(d => ({...d, at: d.at - 2*864e5}))); }); await p.reload();
+  await p.waitForFunction(() => JSON.parse(localStorage['chief.calls'] ?? '[]').at(-1)?.how === 'missed' && JSON.parse(localStorage['chief.dates'])[0].at > Date.now());
+  await p.click('#open-panel'); await unfold(p); await p.click('#dates-list button'); while (kept().size) await p.waitForTimeout(50);
   assert.deepEqual(errors, []);
   console.log('Camera and messages passed.');
 } finally { await browser.close(); http.close(); http.closeAllConnections(); }

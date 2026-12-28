@@ -78,3 +78,16 @@ New: the calling screen, Recent calls, One memory on all your devices.
 | 4.1 | Joining, copying and erasing show a sign, and words after two seconds |
 | 5.1 | Two choices while calling. The menu's "What he knows about you" folds its new parts away, so at most five show |
 | 5.3 | He can be rung with nothing set up. The online memory stays off until chosen |
+
+### 28 December 2026, third release
+
+New: a call at a time you set, three more places, laughing with you.
+
+| Rule | What was checked |
+|---|---|
+| 1.1 | Setting a call is a weighty press; the rest tick |
+| 2.2 | A new line says he can ring at a time, laughs with you and gets about |
+| 3.3 | The menu says you can also just ask him to ring, and asking him has a place in the menu |
+| 4.1 | Turning the notification on shows a sign while it works |
+| 5.1 | Setting a call is folded away until opened, and is then three choices. Where he sits has five; the plain studio made way for the new places |
+| 5.3 | The time is filled in already, and he picks where he sits by himself |

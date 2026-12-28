@@ -14,7 +14,9 @@ What he can do:
 - **Tell long stories,** putting on a voice for each character.
 - **Take a mood:** natural, calm, funny, serious or brief, from the menu or by asking.
 - **Speak first.** He greets you the first time, and again after half an hour or more away. If you go quiet he brings something up, twice at most.
-- **Sit in his diwaniya,** in morning, afternoon, sunset or night light to match the hour where you are. The menu can put him back in a plain studio.
+- **Sit in his diwaniya,** and now and then in a parked car, a café or on a balcony, in light that matches the hour where you are. The menu can keep him in one place.
+- **Ring you at a time you set,** from the menu or by asking him.
+- **Laugh with you** when you laugh.
 - **Hear your tone.** He gets a hint when you sound quieter, faster or flatter than your usual.
 - **See you,** if you turn the camera on, and **message you first,** if you turn that on. Both start off.
 - **Change language.** Ask him to, or pick one in the menu, and he listens for it from then on.
@@ -35,7 +37,7 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | `public/js/persona.js` | Who Chief is: his manner, his Kuwaiti with example chats, his story, and how he uses memory and search. |
 | `public/js/brain.js` | Splits a streaming reply into sentences with moods, and picks out the silent notes on what to remember or forget. |
 | `public/js/services.js` | Finds what he thinks, speaks and hears with: claude.ai's services, or our own server. Holds the audio player, the microphone, the sense of when you have finished, and the live listening line. |
-| `public/assets/rooms/` | His diwaniya at four hours, rendered in 3D by `tools/room.py`, and the matte that cuts him out of his grey photos, from `tools/matte.py`. |
+| `public/assets/rooms/` | His diwaniya at four hours, rendered in 3D by `tools/room.py`, the car, café and balcony by `tools/places.py` (both use `tools/scene.py`), and the matte that cuts him out of his grey photos, from `tools/matte.py`. |
 | `public/js/tone.js` | How you sound against your own usual, worked out on your device. |
 | `public/js/touch.js` | What every screen shares: press sounds, loading signs, first steps, what is new, and tips. |
 | `public/js/line.js` | What a call sounds like: his room, and his voice as a phone would send it. |
@@ -44,7 +46,8 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | `public/vendor/mediapipe/` | Google's MediaPipe and its two models, which find faces and hands. Kept here so nothing is fetched from elsewhere, and changed so it no longer reports usage to Google. About 16 MB, loaded the first time the camera is on. |
 | `public/js/camera.js` | His eyes: one small picture with each thing you say, only while the camera is on. |
 | `public/js/shared.js`, `server/memory.js` | One memory on every device, off until turned on. |
-| `public/calls.js`, `server/calls.js` | Messages from him: the part that shows them on your device, and the part that knows when. |
+| `public/calls.js`, `server/calls.js` | Messages from him and calls at a time you set: the part that shows them on your device, and the part that knows when. |
+| `public/js/rings.js` | The calls he has promised you: the list in the menu, and ringing on time. |
 | `public/js/mic-worklet.js` | Cuts the microphone's sound into short pieces. |
 | `public/js/languages.js` | The languages he speaks and hears, and how to tell which one a line is in. |
 | `public/js/i18n.js` | The page's words in Arabic. |
@@ -86,7 +89,7 @@ After changing a secret, run **Put Chief live** again from the **Actions** tab. 
 ## Privacy
 
 - **What stays with you.** Notes he keeps about you, your own word lists and the conversation are saved in your browser. If you turn on **One memory on all your devices** (Menu, What he knows about you) they are also kept in a Cloudflare Durable Object, which only devices you add with a code can open, until you erase it or a year passes unused. Nothing of it is ever in this repository.
-- **What is sent.** While you talk, your words so far go to a small Claude model every few words, so his face can follow. Your messages and those notes go to Claude so he can answer, with a word or two on how you sounded. With the camera on, so does one small picture for each thing you say; the site keeps none, and Anthropic may keep what it receives for up to 30 days. If you let him message you first, the server keeps your browser's notification address and time zone until you turn it off, and nothing else. What he says goes to ElevenLabs or Azure to be spoken. While you talk, your voice goes straight from the page to ElevenLabs, using a pass that works once, so the page never holds the key. If that line fails, the recording goes through the server instead. Silence isn't sent.
+- **What is sent.** While you talk, your words so far go to a small Claude model every few words, so his face can follow. Your messages and those notes go to Claude so he can answer, with a word or two on how you sounded. With the camera on, so does one small picture for each thing you say; the site keeps none, and Anthropic may keep what it receives for up to 30 days. If you let him message you first, the server keeps your browser's notification address and time zone until you turn it off, and nothing else. For calls at a time you set it keeps those times as well, but not what they are about. What he says goes to ElevenLabs or Azure to be spoken. While you talk, your voice goes straight from the page to ElevenLabs, using a pass that works once, so the page never holds the key. If that line fails, the recording goes through the server instead. Silence isn't sent.
 - **Your voice.** To tell you from others he compares pitch, sound and loudness on your device, for as long as the page is open. Only hints such as "another pitch" go to Claude.
 - **Your camera.** Your smile, waves and movement are read on your device and never sent.
 - **The microphone** turns off when you press Mute, switch tabs, or say nothing for four minutes.
@@ -142,7 +145,8 @@ node tools/webkit_check.mjs        # by hand, on Linux: records his voice coming
 - He doesn't see video: he notices a few things on your device, and Claude gets one still picture with each thing you say. In poor light, or on a slow phone, he may miss a smile or a wave.
 - He can't always tell two voices apart, above all two men. He goes mostly by the words, so talk on the TV that sounds like it is meant for him may get an answer.
 - The face check catches folds, jumps and mismatched eyes. It missed the dent an older version had under the ear, so look at its pictures after changing his face.
-- His messages need a browser with push notifications. On iPhone, that means adding him to the Home Screen first.
+- A laugh is told from other sounds only with ElevenLabs listening. It was tried on laughs in Chief's own voice, not on many people's.
+- His messages, and calls while the page is closed, need a browser with push notifications. On iPhone, that means adding him to the Home Screen first.
 - With Azure and the Claude voices, lip shapes are estimated from spelling, fitted to the length of the sound. ElevenLabs reports when each letter is said, so its lips are closer.
 - His head only turns a little. The ten photos of him turned are kept in `originals/turned/` but not used for now; `WIDEST` in `public/js/face.js` sets how far he may turn. He has no hands.
 - His voice must stay on ElevenLabs' v4 models. Flash, Multilingual v2 and v3 turn the same voice into a different man who doesn't sound Kuwaiti.

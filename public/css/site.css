@@ -100,7 +100,8 @@ aside>*{flex:none}
 textarea{font:inherit;color:inherit;background:none;border:2px solid var(--line);border-radius:14px;padding:10px 14px;resize:vertical}
 #notes{list-style:none;margin:0;padding:0;display:grid;gap:4px}#notes:empty{display:none}
 #notes li{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#notes button{flex:none;font-size:14px;text-decoration:underline}
+#notes button,#dates-list button{flex:none;font-size:14px;text-decoration:underline}
+#dates>*+*{margin-top:8px}#dates .chips .chips{display:contents}#date-time{min-width:7.5em;min-height:44px;font:inherit;color:inherit;color-scheme:dark;background:none;border:2px solid var(--line);border-radius:22px;padding:0 14px}#date-set{background:var(--solid);color:var(--on-solid)}#date-every button[aria-pressed=true]{background:none;color:inherit;border-color:currentColor}#dates-list{list-style:none;padding:0;display:grid;gap:4px}#dates-list:empty{display:none}#dates-list li{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .plain{align-self:start;padding-inline:0;text-decoration:underline}.plain:hover{background:none}
 /* On a phone he fills the screen and the words lie over him. */
 @media(max-width:600px) and (orientation:portrait){

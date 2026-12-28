@@ -2,7 +2,7 @@
 // passes requests on to Claude for his words and to ElevenLabs or Azure for his voice.
 // ElevenLabs can also listen for him, which it does better in Kuwaiti than browsers do.
 import Anthropic from '@anthropic-ai/sdk';
-import {persona, situation, CAST, MANNERS, MOODS, GESTURES, LEVELS} from '../public/js/persona.js';
+import {persona, situation, PLACES, LAUGHED, CAST, MANNERS, MOODS, GESTURES, LEVELS} from '../public/js/persona.js';
 import {EARS, languageOf} from '../public/js/languages.js';
 import {EXPECTED} from './words.js';
 import {TONES, SIGNS} from '../public/js/tone.js';
@@ -51,15 +51,16 @@ async function login(request, env) {
   return json({ok: true}, 200, {'set-cookie': `chief=${want}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=2592000`});
 }
 
-const PICKING_UP = {picked: '(They picked up your video call.)', dialled: '(They are ringing you on video, and you pick up.)', back: '(You rang them back, and they picked up.)'};
+const PICKING_UP = {picked: '(They picked up your video call.)', dialled: '(They are ringing you on video, and you pick up.)', back: '(You rang them back, and they picked up.)', date: '(You rang them at the time you agreed, and they picked up.)'};
 const STORY = /سالف|سولف|قص[ةه]|حكاي|حزاو|خراف|كمّ?ل|stor(?:y|ies)|tale|go on|histoire|conte|raconte|сказк|истори|расскаж|ზღაპ|ამბავ|მოყევი/i;
 async function chat(request, env) {
   if (!env.ANTHROPIC_API_KEY) return fail('not_set_up', 503);
-  const {messages, timeZone, notes = [], minutesAway, greet = false, nudge = false, call = false, hears, tone = [], sight, manner, open = false, voice = [], waited = false, meant = false, resume = false, phone, opening, topic, lately = [], missed = 0} = await request.json();
+  const {messages, timeZone, notes = [], minutesAway, greet = false, nudge = false, call = false, hears, tone = [], sight, manner, open = false, voice = [], waited = false, meant = false, resume = false, phone, opening, topic, lately = [], missed = 0, place, rings, dates = [], reason} = await request.json();
   const text = (s, most) => typeof s === 'string' && s.length > 0 && s.length <= most;
   const fine = Array.isArray(messages) && messages.length <= 40 && (greet || nudge || call || resume || Object.hasOwn(PICKING_UP, phone) || messages.at(-1)?.role === 'user')
     && messages.every(m => (m.role === 'user' || m.role === 'assistant') && text(m.content, 12000))
     && Array.isArray(notes) && notes.length <= 80 && notes.every(n => text(n, 300))
+    && (reason === undefined || text(reason, 200)) && Array.isArray(dates) && dates.length <= 5 && dates.every(d => text(d, 260))
     && Array.isArray(lately) && lately.length <= 12 && lately.every(l => text(l, 300)) && Array.isArray(tone) && tone.every(w => TONES.includes(w)) && Array.isArray(voice) && voice.every(w => SIGNS.includes(w)) && (sight === undefined || text(sight, 250_000) && /^[A-Za-z0-9+/]+=*$/.test(sight));
   if (!fine) return fail('invalid', 400);
   const turns = messages.map(({role, content}) => ({role, content}));
@@ -85,7 +86,7 @@ async function chat(request, env) {
     tools: [{type: 'web_search_20260318', name: 'web_search', max_uses: 2, allowed_callers: ['direct']}],
     system: [
       {type: 'text', text: PERSONA, cache_control: {type: 'ephemeral'}},
-      {type: 'text', text: situation({timeZone: text(timeZone, 60) ? timeZone : undefined, notes, minutesAway: Number(minutesAway) || 0, greet, nudge, call, tone, sees: !!sight, hears: EARS[hears] ? hears.slice(0, 2) : undefined, manner: Object.hasOwn(MANNERS, manner) ? manner : undefined, open: !!open, voice, waited: !!waited, meant: !!meant, story: STORY.test(last), phone: phone === 'on' || Object.hasOwn(PICKING_UP, phone) ? phone : undefined, opening, topic, lately, missed: Number(missed) || 0})},
+      {type: 'text', text: situation({timeZone: text(timeZone, 60) ? timeZone : undefined, notes, minutesAway: Number(minutesAway) || 0, greet, nudge, call, tone, sees: !!sight, hears: EARS[hears] ? hears.slice(0, 2) : undefined, manner: Object.hasOwn(MANNERS, manner) ? manner : undefined, open: !!open, voice, waited: !!waited, meant: !!meant, story: STORY.test(last), phone: phone === 'on' || Object.hasOwn(PICKING_UP, phone) ? phone : undefined, opening, topic, lately, missed: Number(missed) || 0, place: Object.hasOwn(PLACES, place) ? place : undefined, laughed: last === LAUGHED, rings: ['on', 'off'].includes(rings) ? rings : undefined, dates, reason})},
     ],
     messages: turns,
   }, {signal: request.signal});
@@ -264,7 +265,8 @@ async function pass(_, env) {
   return fail('no_ears', 503);
 }
 
-// Takes a recording, with any private words to expect, and answers {text}.
+// Takes a recording, with any private words to expect, and answers {text, laugh}.
+const SIGN = /\[[^\]]*\]|\([^)]*\)/g, LAUGH = /laugh|giggl|chuckl|ضحك|سمه|сме[её]|смех|хихик|rire|rit\b|rigol|სიცილ|იცინ/i;
 async function hear(request, env) {
   if (!env.ELEVENLABS_API_KEY) return fail('no_ears', 503);
   const sent = await request.formData(), sound = sent.get('sound'), own = sent.getAll('word');
@@ -274,11 +276,11 @@ async function hear(request, env) {
   form.set('model_id', 'scribe_v2');
   form.set('language_code', language);
   for (const word of [...own, ...(['ar', 'en'].includes(language) ? EXPECTED : [])]) form.append('keyterms', word);
-  form.set('tag_audio_events', 'false');
+  form.set('tag_audio_events', 'true');       // a laugh comes back as a sign such as [يضحك]
   form.set('timestamps_granularity', 'none');
   form.set('file', sound, 'speech.wav');
   const r = await listen(env, form);
-  if (r.ok) return json({text: String((await r.json()).text ?? '').trim()});
+  if (r.ok) { const said = String((await r.json()).text ?? ''), signs = said.match(SIGN) ?? []; return json({text: said.replace(SIGN, ' ').replace(/\s+/g, ' ').trim(), laugh: signs.some(s => LAUGH.test(s))}); }
   console.error('listening:', r.status, (await r.text()).slice(0, 300));
   return r.status === 401 || r.status === 403 ? fail('no_ears', 503) : r.status === 429 ? fail('rate_limited', 429) : fail('unavailable', 502);
 }

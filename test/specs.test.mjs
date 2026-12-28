@@ -46,6 +46,7 @@ try {
   await p.evaluate(() => { felt.length = 0; ticks = 0; }); await p.click('#open-panel'); assert.deepEqual(await p.evaluate(() => felt), [1], 'a light press'); assert.ok(await p.evaluate(() => ticks) >= 1);
   await few('Menu', '#panel'); await shot('spec-menu');
   for (const id of ['log', 'him', 'you', 'eyes', 'settings']) { await p.click(`#menu-${id} > summary`); await p.waitForTimeout(150); assert.equal(await p.locator('#panel > details[open]').count(), 1); await few(`Menu, ${id}`, `#menu-${id}`); await shot(`spec-menu-${id}`); }
+  await p.click('#menu-eyes > summary'); await p.click('#dates > summary'); await few('Menu, a call at a time', '#dates'); await p.locator('#dates').scrollIntoViewIfNeeded(); await shot('spec-dates'); await p.click('#menu-settings > summary');
   assert.match(await p.textContent('#card-text'), /2 of 4/, 'opening Settings shows how to add him to the Home Screen');
   // With the sound off there are no ticks, and he doesn't ring aloud. Phones still vibrate.
   await p.click('#sound'); await p.click('#close-panel'); await p.evaluate(() => { ticks = 0; felt.length = 0; }); await p.click('#ring-me'); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => ticks), 0); assert.ok(await p.evaluate(() => felt.length));

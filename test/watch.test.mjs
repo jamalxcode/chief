@@ -4,7 +4,7 @@ import {Noticer} from '../public/js/watch.js';
 
 // Plays moments 100 ms apart: each is [how many, what is seen at step i].
 function play(...parts) {
-  const said = [], on = {at() {}}; for (const k of ['smile', 'wave', 'thumb', 'left', 'back']) on[k] = v => said.push(v === undefined ? k : `${k} ${Math.round(v/1000)}`);
+  const said = [], on = {at() {}}; for (const k of ['smile', 'laugh', 'wave', 'thumb', 'left', 'back']) on[k] = v => said.push(v === undefined ? k : `${k} ${Math.round(v/1000)}`);
   const n = new Noticer(on); let now = 1000;
   for (const [count, see] of parts) for (let i = 0; i < count; i++) n.take(see(i), now += 100);
   return said;
@@ -15,6 +15,11 @@ const hand = (x, sign = 'Open_Palm') => ({face: {x: .5, y: .4, size: .4, smile: 
 test('a held smile counts once, and talking lips do not', () => {
   assert.deepEqual(play([10, face()], [30, face(.8)]), ['smile']);
   assert.deepEqual(play([30, i => face(i % 5 < 2 ? .7 : .2)()]), []);
+});
+test('a laugh is a wide smile with the mouth open; saying aa is not', () => {
+  const mouth = (smile, open) => () => ({face: {x: .5, y: .4, size: .4, smile, open}, hand: null});
+  assert.deepEqual(play([10, mouth(.1, 0)], [12, mouth(.9, .4)], [10, mouth(.1, 0)]), ['laugh']);
+  assert.deepEqual(play([20, mouth(.38, .5)]), []); assert.deepEqual(play([20, mouth(.95, .04)]), ['smile']);
 });
 test('leaving and coming back', () => {
   assert.deepEqual(play([30, face()], [120, nobody], [10, face()]), ['left', 'back 12']);

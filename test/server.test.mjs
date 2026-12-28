@@ -1,8 +1,8 @@
-import test from 'node:test';
+import test, {mock} from 'node:test';
 import assert from 'node:assert/strict';
 import {env, withEleven, install, REPLY, fakeCalls} from './fakes.mjs';
 const seen = install();
-const {default: server, Caller} = await import('../server/index.js');
+const {default: server, Caller} = await import('../server/index.js'), {tomorrow} = await import('../server/calls.js');
 
 const call = (path, body, {e = env, cookie} = {}) => server.fetch(new Request('https://chief.test' + path, {
   method: body ? 'POST' : 'GET', headers: {...(cookie && {cookie})}, body: body && JSON.stringify(body)}), e);
@@ -122,7 +122,7 @@ test('ElevenLabs listens only when its key allows', async () => {
   assert.deepEqual(await (await record(9)).json(), {code: 'no_ears'});
   seen.ears = true;
   assert.deepEqual(await (await call('/api/hear', null, {e, cookie})).json(), {ready: true});
-  assert.deepEqual(await (await record(9)).json(), {text: 'شلونك يا چيف؟'});
+  assert.deepEqual(await (await record(9)).json(), {text: 'شلونك يا چيف؟', laugh: false});
   assert.equal((await record(0)).status, 400);
   await record(9, 'en', ['بوناصر']);
   assert.equal((await record(9, 'ar', ['x'.repeat(60)])).status, 400);
@@ -151,7 +151,9 @@ test('he calls first only where asked, less each time, then stops', async () => 
   assert.deepEqual(await (await tell('on')).json(), {ok: true});
   const one = CALLS.all.get('to:' + address), {storage} = one, hour = t => Number(new Intl.DateTimeFormat('en-GB', {hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kuwait'}).format(t));
   assert.ok(storage.alarm > Date.now() + 12*3600e3); assert.ok(hour(storage.alarm) >= 11 && hour(storage.alarm) < 20, `at ${hour(storage.alarm)}`);
-  for (let n = 1; n <= 3; n++) { storage.alarm = null; await one.alarm(); assert.equal(seen.pushes.length, n); assert.equal(!!storage.alarm, n < 3); }
+  const due = () => { one.kept.set('next', Date.now()); storage.alarm = null; return one.alarm(); };
+  await one.alarm(); assert.equal(seen.pushes.length, 0, 'nothing before its time');
+  for (let n = 1; n <= 3; n++) { await due(); assert.equal(seen.pushes.length, n); assert.equal(!!storage.alarm, n < 3); }
   await tell('seen'); assert.ok(storage.alarm, 'a visit starts the count again');
   // Signed with the site's own key.
   const [, token, key] = seen.pushes[0].headers.get('authorization').match(/^vapid t=(.+), k=(.+)$/), [head, body, signed] = token.split('.');
@@ -160,8 +162,31 @@ test('he calls first only where asked, less each time, then stops', async () => 
   assert.ok(await crypto.subtle.verify({name: 'ECDSA', hash: 'SHA-256'}, pub, bytes(signed), new TextEncoder().encode(`${head}.${body}`)));
   assert.equal(JSON.parse(bytes(body)).aud, 'https://fcm.googleapis.com');
   // Permission taken back: he forgets the address. Turned off: the same.
-  seen.fail.push = 410; await one.alarm(); assert.equal(one.kept.size, 0); seen.fail = {};
+  seen.fail.push = 410; await due(); assert.equal(one.kept.size, 0); seen.fail = {};
   await tell('on'); await tell('off'); assert.equal(one.kept.size, 0); assert.equal(storage.alarm, null);
+});
+
+test('a laugh is told from words', async () => {
+  const hear = async words => { seen.ears = true; seen.words = words; const body = new FormData(); body.set('language', 'ar'); body.set('sound', new Blob([new Uint8Array(900)], {type: 'audio/wav'}), 's.wav'); const r = await (await server.fetch(new Request('https://chief.test/api/hear', {method: 'POST', headers: {cookie: await enter()}, body}), {...withEleven})).json(); delete seen.words; return r; };
+  assert.deepEqual(await hear('[يضحك]'), {text: '', laugh: true}); assert.deepEqual(await hear('(laughs) شدعوة [music]'), {text: 'شدعوة', laugh: true}); assert.deepEqual(await hear('[سعال]'), {text: '', laugh: false});
+});
+
+test('he rings at the times they chose, and only the times are kept', async () => {
+  const CALLS = fakeCalls(Caller), e = {...env, CALLS}, cookie = await enter(), address = 'https://fcm.googleapis.com/fcm/send/two', now = Date.now(), MIN = 60e3;
+  const tell = async (kind, more = {}) => (await call('/api/calls', {kind, address, timeZone: 'Asia/Kuwait', ...more}, {e, cookie}));
+  for (const dates of [undefined, [{at: now - 5*MIN}], [{at: 'soon'}], Array(6).fill({at: now + MIN}), [{at: now + 400*864e5}]]) assert.equal((await tell('dates', {dates})).status, 400);
+  await tell('dates', {messages: false, dates: [{at: now + 90*MIN, daily: true, why: 'a secret'}, {at: now + 30*MIN}]});
+  const one = CALLS.all.get('to:' + address), {storage} = one, before = seen.pushes.length;
+  assert.equal(storage.alarm, now + 30*MIN); assert.ok(!JSON.stringify([...one.kept]).includes('secret')); assert.equal(one.kept.get('next'), null, 'no messages unless asked for');
+  const at = async t => { mock.timers.enable({apis: ['Date'], now: t}); try { await one.alarm(); } finally { mock.timers.reset(); } };
+  await at(now + 30*MIN); assert.equal(seen.pushes.length, before + 1); assert.equal(seen.pushes.at(-1).headers.get('urgency'), 'high'); assert.equal((await (await tell('why')).json()).kind, 'call');
+  assert.equal(storage.alarm, now + 90*MIN);
+  await at(now + 90*MIN); assert.equal(seen.pushes.length, before + 2); assert.equal(storage.alarm, now + 90*MIN + 864e5, 'and again tomorrow');
+  await at(now + 90*MIN + 864e5 + 3600e3); assert.equal(seen.pushes.length, before + 2, 'an hour late he lets it go'); assert.equal(storage.alarm, now + 90*MIN + 2*864e5);
+  // With his messages on as well, each keeps its own time.
+  await tell('dates', {messages: true, dates: [{at: now + 20*MIN}]}); assert.equal(storage.alarm, now + 20*MIN); await at(now + 20*MIN); assert.ok(storage.alarm > now + 12*3600e3); assert.ok(one.kept.get('next') === storage.alarm);
+  await tell('off'); assert.equal(one.kept.size, 0);
+  assert.equal(tomorrow(Date.parse('2027-03-27T12:00Z'), 'Europe/Paris'), Date.parse('2027-03-28T11:00Z'), 'the clock moved');
 });
 
 test('his message is one line, from what he remembers', async () => {

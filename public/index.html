@@ -140,6 +140,15 @@
     <div class="chips"><button id="calls-switch" type="button"></button><button id="calls-now" data-t type="button" hidden>Send me one now</button></div>
     <p id="calls-status" class="hint" role="status"></p>
   </div>
+  <details id="dates" class="more" hidden><summary data-t>Have him ring you at a time</summary>
+    <p class="hint" data-t>Or just ask him: “ring me at nine tonight”.</p>
+    <form id="date-form" class="chips"><input id="date-time" type="time" required data-t="label" aria-label="Time"><div id="date-every" class="chips" role="group" data-t="label" aria-label="How often"></div><button id="date-set" data-t type="submit">Set the call</button></form>
+    <p id="dates-how" class="hint"></p>
+    <p id="date-status" class="hint" role="status"></p>
+    <ul id="dates-list"></ul>
+    <button id="dates-on" class="plain" data-t type="button" hidden>Let him ring when this page is closed</button>
+    <p class="hint" data-t>Our server keeps only the times, your time zone and your browser’s notification address, until the call or until you cancel it. What the call is about stays on this device, and goes to Claude when you talk.</p>
+  </details>
   </details>
   <details id="menu-settings" name="menu"><summary data-t>Settings</summary>
   <div class="chips"><button id="sound" data-t type="button" aria-pressed="true">Sound on</button><button id="test-sound" data-t type="button" hidden>Test sound</button></div>

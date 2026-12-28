@@ -96,6 +96,15 @@ try {
   await state('listening'); assert.ok((await p.locator('#sight').boundingBox()).width < 220);
   // What you ask his face to do, he does, even if he did it a moment ago.
   seen.reply = '[smile wink asked] چذي؟'; for (let i = 0; i < 2; i++) { await p.evaluate(() => { talk(900, 'اغمز لي.'); }); await state('speaking'); assert.ok(await p.evaluate(() => chiefFace.moves.some(m => m.kind === 'wink' && m.size > 1.2))); await state('listening'); }
+  // You laugh: he laughs with you, asks Claude nothing, and goes on listening.
+  const laughAt = talks(seen).length; seen.words = '[يضحك]'; await p.evaluate(() => { document.querySelector('#stage').dataset.was = ''; window.aside = 0; const q = Audio.prototype.play ?? HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { aside++; return q.call(this); }; talk(1200, ''); });
+  await p.waitForFunction(() => chiefFace.name === 'laugh', null, {timeout: 9000}); assert.equal(await p.evaluate(() => document.body.dataset.state), 'listening'); await shot('laugh'); await p.waitForTimeout(1200);
+  assert.equal(talks(seen).length, laughAt); assert.equal(await p.evaluate(() => JSON.parse(localStorage['chief.history']).at(-1).content), '(They laugh.)'); assert.ok(await p.evaluate(() => aside) > 0, 'with a sound'); assert.ok(seen.eleven.some(e => /laughs/.test(e.body.text)));
+  // Your laugh cuts into what he is saying: he laughs, then goes on from there.
+  await p.waitForTimeout(5000); seen.reply = '[amused] وبعدين قام الريال وقال لي كلام طويل وايد عن البحر والسمك والقطوة وكل شي صار له ذاك اليوم من الصبح لين الليل وما خلص.'; await p.evaluate(() => { talk(900, 'كمل السالفة.'); }); await state('speaking'); await p.waitForTimeout(1500);
+  seen.reply = '[laugh] إي والله! [smile] وما خلص للحين.'; await p.evaluate(() => { talk(1300, ''); }); await p.waitForFunction(() => /ما خلص للحين/.test(localStorage['chief.history']), null, {timeout: 20000});
+  assert.equal(asked().messages.at(-1).content.at?.(-1).text ?? asked().messages.at(-1).content, '(They laugh.)'); assert.match(JSON.stringify(asked().messages.at(-2)), /\[stopped\]/); assert.match(asked().system[1].text, /just laughed out loud/); await state('listening');
+  delete seen.words; seen.reply = '[smile] چذي؟';
   // His face follows a story while you are still telling it.
   seen.feels = 'concern strong'; await p.evaluate(() => { talk(2600, 'أمس كنت قاعد بالبيت مع يدتي و'); wire.half = 'أمس كنت قاعد بالبيت مع يدتي و'; }); await p.waitForFunction(() => chiefFace.name === 'concern' && document.body.dataset.state === 'listening', null, {timeout: 9000}); delete seen.feels; await p.evaluate(() => { wire.half = null; });
   delete seen.reply; await state('speaking'); await state('listening'); await press(p, '#call-end');
@@ -106,7 +115,11 @@ try {
   await p.evaluate(() => { const r = Math.random; Math.random = () => .01; document.querySelector('#ring-me').click(); setTimeout(() => { Math.random = r; }, 200); });
   await p.waitForFunction(() => /can’t talk/.test(document.querySelector('#ring-what').textContent), null, {timeout: 15000}); await shot('busy'); await p.waitForFunction(() => !document.body.dataset.call); assert.match(await p.evaluate(() => JSON.parse(localStorage['chief.history']).at(-1).content), /أدق|أكلمك/);
   await p.waitForFunction(() => document.body.dataset.call === 'ringing', null, {timeout: 75000}); await p.click('#ring-voice'); await state('speaking'); assert.match(asked().system[1].text, /said you would ring back/); await state('listening'); await press(p, '#call-end');
-  assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage['chief.calls']).map(c => `${c.from} ${c.how}`)), ['him declined', 'him answered', 'you answered', 'you cancelled', 'you cancelled', 'you cancelled', 'you busy', 'him answered']);
+  // Asked to ring at a time, he does, and knows what it was about.
+  seen.reply = '[smile] تم، أدق عليك! [ring: ' + await p.evaluate(() => { const d = new Date(Date.now() + 65000), n = v => String(v).padStart(2, '0'); return `${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())} ${n(d.getHours())}:${n(d.getMinutes())}`; }) + ', دوا يدتي]';
+  await p.fill('#message', 'دق علي بعد دقيقة عشان دوا يدتي'); await p.press('#message', 'Enter'); await p.waitForFunction(() => JSON.parse(localStorage['chief.dates'] ?? '[]').length === 1); assert.match(asked().system[1].text, /You can ring them later/);
+  await p.waitForFunction(() => document.body.dataset.call === 'ringing', null, {timeout: 75000}); seen.reply = '[smile] هلا، على الموعد!'; await p.click('#ring-voice'); await state('speaking'); assert.match(asked().system[1].text, /at the time you had agreed on[^]*دوا يدتي/); assert.equal(await p.evaluate(() => localStorage['chief.dates']), '[]'); await state('listening'); await press(p, '#call-end');
+  assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage['chief.calls']).map(c => `${c.from} ${c.how}`)), ['him declined', 'him answered', 'you answered', 'you cancelled', 'you cancelled', 'you cancelled', 'you busy', 'him answered', 'him answered']);
   await p.close();
 
   // An iPhone Duo, folded and unfolded in the middle of a call. These are the page sizes Safari gives there.

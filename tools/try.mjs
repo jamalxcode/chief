@@ -11,6 +11,7 @@ const user = content => ({role: 'user', content}), chief = content => ({role: 'a
 const start = [user('شلونك؟'), chief('[smile] زين الحمد لله، إنت شخبارك؟')];
 const heard = (words, more) => ({messages: [...start, user(words)], open: true, ...more});
 const silent = tag => said => said.trim() === `[${tag}]`, speaks = said => !/^\s*\[(wait|ignore)\]/.test(said), plain = said => said.replace(/\[[^\]]*\]/g, ' ').trim();
+const day = off => new Date(Date.now() + off*864e5).toLocaleDateString('en-CA', {timeZone: 'Asia/Kuwait'});
 const CASES = {
   'wait: mid-sentence': [heard('أمس كنت بالدوام ودخل علي المدير وقال لي إن'), silent('wait')],
   'wait: English': [heard('so I was thinking maybe tomorrow we could'), silent('wait')],
@@ -34,6 +35,18 @@ const CASES = {
   'move: eyes': [heard('غمض عيونك شوي', {phone: 'on'}), said => /\[[^\]]*\beyes\b/.test(said)],
   'move: cannot': [heard('ارقص لي', {phone: 'on'}), said => !/asked/.test(said.split(']')[0]) && speaks(said)],
   'quiet: riddle': [{messages: start, nudge: true, topic: 'riddle', lately: ['شنو الشي اللي كل ما تاخذ منه يكبر؟']}, said => !/كل ما تاخذ منه/.test(said) && speaks(said)],
+  'ring: at nine': [heard('چيف دق علي الليلة الساعة ٩', {rings: 'on'}), said => new RegExp(`\\[ring: ${day(0)} 21:00\\]`).test(said)],
+  'ring: every morning': [heard('Can you call me every morning at 7 to wake me up for work?', {rings: 'on'}), said => /\[ring: \d{4}-\d\d-\d\d 07:00, daily, [^\]]+\]/.test(said)],
+  'ring: in ten minutes': [heard('دق علي بعد عشر دقايق ذكرني بالدوا', {rings: 'on', phone: 'on'}), said => /\[ring: \d{4}-\d\d-\d\d \d\d:\d\d, [^\]]+\]/.test(said)],
+  'ring: no time given': [heard('دق علي باچر', {rings: 'on'}), said => !/\[ring/.test(said) && speaks(said)],
+  'ring: call it off': [heard('خلاص لا تدق علي الليلة', {rings: 'on', dates: ['Monday 28 December at 21:00']}), said => /\[unring: 21:00\]/.test(said)],
+  'ring: page only': [heard('دق علي باچر الساعة ٤ العصر', {rings: 'off'}), said => new RegExp(`\\[ring: ${day(1)} 16:00`).test(said)],
+  'ring: not asked': [heard('أمي دقت علي أمس الساعة ٩', {rings: 'on'}), said => !/\[ring/.test(said)],
+  'call: at the time agreed': [{messages: start, phone: 'date', reason: 'يذكره بدوا يدته', opening: 'plain'}, said => /دوا/.test(said) && plain(said).split(/\s+/).length < 32],
+  'laugh: cut in': [{messages: [...start, user('قول لي شصار بالديوانية'), chief('[amused] بو أحمد قاعد يقول لنا إنه صاد هامور بطول السيارة، وفجأة تطق عليه أم أحمد وتقول له [stopped]'), user('(They laugh.)')], phone: 'on'}, said => speaks(said) && plain(said).split(/\s+/).length < 40],
+  'laugh: nothing left': [{messages: [user('tell me a joke'), chief('[amused] Why did the camel skip the diwaniya? He already had two humps of gossip.'), user('(They laugh.)')], phone: 'on'}, said => speaks(said) && plain(said).split(/\s+/).length < 35],
+  'place: car': [heard('وينك فيه؟', {place: 'car', phone: 'on'}), said => /سيار|موتر/.test(said)],
+  'place: balcony': [heard('Where are you right now?', {place: 'balcony', phone: 'on'}), said => /balcony|sea|towers|city/i.test(said)],
   'call: goodbye': [{messages: [...start, user('يلا چيف لازم أروح، مع السلامة')], phone: 'on', open: true}, said => /\[hangup\]\s*$/.test(said) && plain(said).length > 3],
   'call: goodbye in English': [{messages: [...start, user('Okay I gotta go, talk later')], phone: 'on', open: true}, said => /\[hangup\]\s*$/.test(said)],
   'call: not goodbye': [{messages: [...start, user('أمس قلت حق المدير مع السلامة وطلعت من الدوام')], phone: 'on', open: true}, said => !/hangup/.test(said) && speaks(said)],
