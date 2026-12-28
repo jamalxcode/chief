@@ -4,7 +4,8 @@ import {reply} from './brain.js';
 import {connect, unfinished, net} from './services.js';
 import {MANNERS} from './persona.js';
 import {phone as telephone, REMARKS, opening} from './phone.js';
-import {Room} from './line.js';
+import {Room, hush as hushAll} from './line.js';
+import {busy, card, tip, whenTicking} from './touch.js';
 import {watch} from './watch.js';
 import {EARS, languageOf} from './languages.js';
 import {VERSION} from './version.js';
@@ -35,12 +36,13 @@ function setState(s) {
 }
 // Always in sight while you talk: what he is doing, and whether he caught what you said.
 const SIGNS = {listening: 'Listening', hearing: 'Hearing you', waiting: 'Take your time', thinking: 'Thinking', speaking: 'Talking', missed: 'Didn’t catch that', passed: 'Let that pass', offline: 'Connection lost'};
-let shown;
+let shown, longer = 0;
 function sign(kind = shown) {
   shown = kind;
   if (!net.up) kind = 'offline';
   $('sign').hidden = !kind; $('sign').dataset.is = kind ?? '';
   if (kind) $('sign').textContent = t(SIGNS[kind]);
+  clearTimeout(longer); if (kind === 'thinking') longer = setTimeout(() => { if (shown === 'thinking' && net.up) $('sign').textContent = t('Still thinking'); }, 2500);
   if (!phone?.on) return;
   // On a call he shows it in his face, so only trouble is written.
   phone.clear(net.up); phone.note({missed: SIGNS.missed, offline: 'Reconnecting…'}[kind] ?? (held ? 'You’re muted' : ''), kind === 'offline' || held);
@@ -76,7 +78,7 @@ const voice = new Voice({
 });
 // Whenever he can't be heard, this stays in plain sight until he can.
 const NO_SOUND = {
-  player: 'You can’t hear Chief: this browser couldn’t play his voice. Press Test sound below.',
+  player: 'You can’t hear Chief: this browser couldn’t play his voice. Press here to test the sound.',
   no_gesture: 'Your browser is holding back the sound. Press here to hear Chief.',
   rate_limited: 'You can’t hear Chief: his voice needs a short rest. His words are shown here instead.',
   voice_spent: 'You can’t hear Chief: the ElevenLabs credits have run out. His words are shown here instead.',
@@ -89,15 +91,20 @@ $('test-sound').onclick = async () => {
   interrupt(); setState('idle'); if (live) mute(); setMuted(false);
   say('You should hear a ding, then Chief…');
   $('test-sound').disabled = true;
-  const report = await services.then(s => s.tts).then(t => t.test(voice.name));
+  const report = await busy($('test-sound'), services.then(s => s.tts).then(t => t.test(voice.name)));
   $('test-sound').disabled = false;
   const browser = navigator.userAgent.match(/(Edg|OPR|Firefox|Chrome|CriOS|FxiOS|Version)\/(\d+)/);
   say([...report, `Browser: ${{Version: 'Safari', Edg: 'Edge', OPR: 'Opera', CriOS: 'Chrome on iPhone', FxiOS: 'Firefox on iPhone'}[browser?.[1]] ?? browser?.[1] ?? 'unknown'} ${browser?.[2] ?? ''}. Page: ${VERSION}.`,
     report.some(r => r.includes('failed')) ? '' : 'If you heard nothing, the sound is getting lost after it leaves the page: check that the tab isn’t muted, the volume, and which speakers are chosen.'].join('\n').trim());
 };
-$('no-sound').onclick = () => { if (voice.muted) setMuted(false); noSound(); };
+$('no-sound').onclick = () => {
+  const test = $('no-sound').textContent === t(NO_SOUND.player) && !phone?.on;
+  if (voice.muted) setMuted(false); noSound();
+  if (test) { openPanel(true); $('menu-settings').open = true; $('test-sound').click(); }
+};
 face.mouth = () => voice.mouth();
-face.ready.then(() => { $('stage').dataset.ready = ''; });
+const slow = setTimeout(() => { if (!$('status').textContent) status('Getting his face ready…', true); }, 2000);
+face.ready.finally(() => { clearTimeout(slow); if ($('status').textContent === t('Getting his face ready…')) status('', true); $('stage').dataset.ready = ''; });
 
 // Services arrive late, and which ones depends on where the page is opened.
 let ears = null;
@@ -145,7 +152,7 @@ function askForCode(tryCode) {
     $('gate').onsubmit = async e => {
       e.preventDefault();
       status('');
-      try { await tryCode($('code').value); }
+      try { await busy($('enter'), tryCode($('code').value), status, 'Checking the code…'); }
       catch (e) { status(e.code === 'wrong_code' ? 'That code isn’t right.' : e.code === 'rate_limited' ? 'Too many tries. Wait a minute.' : 'I couldn’t check that. Try again.'); return; }
       $('code').value = ''; $('gate').hidden = true; $('form').hidden = false;
       caption('Good to see you. Allow the microphone and just talk, or type below.');
@@ -221,7 +228,7 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
   early = null;
   const me = job = ready?.control ?? new AbortController();
   if (minutesSince() >= 30) away = minutesSince();
-  if (!first) { nudges = 0; asked = {text, aloud, at: Date.now()}; remember('user', text); think(text); }
+  if (!first) { nudges = 0; asked = {text, aloud, at: Date.now()}; remember('user', text); think(text); steps.did('talk'); }
   voice.night = late(); spoken = aloud;
   drawHeard(first ? '' : text);
   caption('…');
@@ -328,7 +335,7 @@ async function openFix(at, button) {
   if (ears) ears.deaf = true;
   button.setAttribute('aria-expanded', true);
   $('fix').at = at; $('fix').hidden = false; $('fix-word').value = words[at]; $('fix-word').select();
-  $('guesses').replaceChildren(); $('fix-hint').textContent = t('Looking for what you meant…');
+  $('guesses').replaceChildren(...[0, 1, 2].map(() => Object.assign(document.createElement('span'), {className: 'ghost'}))); $('fix-hint').textContent = t('Looking for what you meant…');
   const own = lines($('my-words').value).filter(w => w.length <= 50).slice(0, 50);
   const {guesses} = await services, found = await guesses?.(text, at, ears?.language, own).catch(() => []) ?? [];
   if ($('fix').at !== at || asked.text !== text) return;
@@ -399,7 +406,7 @@ let notes = store.get('notes', []);
 function note(kind, what, known) {
   if (kind === 'hear') { const l = Object.keys(EARS).find(l => l.startsWith(what.slice(0, 2).toLowerCase())); if (l && ears && l !== ears.language) hearIn(l); return; }
   if (kind === 'manner') { what = what.toLowerCase(); if (Object.hasOwn(MANNERS, what)) setManner(what); return; }
-  if (kind === 'remember') { what = what.slice(0, 300); if (!notes.some(n => n.text === what)) notes = [...notes, {text: what, at: Date.now()}].slice(-60); }
+  if (kind === 'remember') { what = what.slice(0, 300); if (!notes.some(n => n.text === what)) notes = [...notes, {text: what, at: Date.now()}].slice(-60); steps.did('name'); }
   else { const gone = known[parseInt(what) - 1]; notes = notes.filter(n => n !== gone); }
   store.set('notes', notes); drawNotes();
 }
@@ -664,7 +671,7 @@ addEventListener('pointermove', e => {
 });
 
 function setMuted(m) {
-  voice.muted = m; store.set('muted', m); room.mute(m);
+  voice.muted = m; store.set('muted', m); room.mute(m); hushAll(m);
   $('sound').textContent = t(m ? 'Sound off' : 'Sound on');
   $('sound').setAttribute('aria-pressed', !m);
   noSound(m ? NO_SOUND.muted : null);
@@ -690,6 +697,8 @@ addEventListener('keydown', e => {
   e.preventDefault(); openPanel(false);
 });
 
+$('menu-settings').addEventListener('toggle', e => { if (e.target.open) steps.did('home'); });
+$('menu-log').addEventListener('toggle', () => { $('log').scrollTop = $('log').scrollHeight; });
 function drawLog() {
   $('log').replaceChildren(...history.map(({role, content}) => {
     const li = document.createElement('li'), who = document.createElement('b'), said = document.createElement('span');
@@ -773,7 +782,7 @@ services.then(s => {
   $('sight-stop').onclick = () => eyes.close();
   $('eyes-switch').onclick = async () => {
     if (eyes.stream) return eyes.close();
-    try { await eyes.open(); openPanel(false); } catch (e) { status(e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this page from the address bar, then try again.' : 'I couldn’t reach the camera.'); }
+    try { await busy($('eyes-switch'), eyes.open()); openPanel(false); } catch (e) { status(e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this page from the address bar, then try again.' : 'I couldn’t reach the camera.'); }
     draw();
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) eyes.close(); });
@@ -843,7 +852,7 @@ services.then(async s => {
   const openEyes = () => eyes.open().catch(e => { status(e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this page from the address bar, then try again.' : 'I couldn’t reach the camera.'); });
   phone = telephone({face,
     answered(camera) {
-      openPanel(false); closeFix(); phone.captions(voice.muted);
+      openPanel(false); closeFix(); phone.captions(voice.muted); steps.did('call');
       if (live) mute();
       const start = opening(store.get('opening'), new Date().getHours()); store.set('opening', start);
       const picked = Promise.all([camera && eyes && openEyes(), new Promise(r => setTimeout(r, 900))]).then(() => { if (start === 'laughing' && phone.on) { setMood('laugh'); face.chuckle(1100); } });
@@ -881,7 +890,7 @@ services.then(async ({calls}) => {
   if (await draw()) calls.tell('seen').catch(() => {});
   $('calls-switch').onclick = async () => {
     $('calls-switch').disabled = true; say('');
-    try { if (calling) await calls.stop(); else { await calls.start(); say('Done. He’ll write to you tomorrow, if you don’t come back before then.'); } }
+    try { if (calling) await busy($('calls-switch'), calls.stop()); else { await busy($('calls-switch'), calls.start(), say, 'Setting it up…'); say('Done. He’ll write to you tomorrow, if you don’t come back before then.'); } }
     catch (e) { console.error(e); say(e?.code === 'not_granted' || e?.name === 'NotAllowedError' ? 'Notifications are blocked. Allow them for this page from the address bar, then try again.' : 'This browser can’t receive his messages. On iPhone, add Chief to your Home Screen first.'); }
     await draw(); $('calls-switch').disabled = false;
   };
@@ -895,3 +904,8 @@ $('install').onclick = () => { installer?.prompt(); installer = null; $('install
 if (matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) $('install-title').hidden = $('install-how').hidden = true;
 
 setState('idle'); rest();
+
+// The short note above the talk button, and something to say in the message box.
+whenTicking(ms => ears?.quip?.(ms));
+$('message').placeholder = tip();
+const steps = card({store, known: history.length > 0 || notes.length > 0});

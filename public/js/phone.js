@@ -1,13 +1,14 @@
 // A video call with him: he rings, you pick up, and he is on the other end of a phone. This file is the call
 // itself, its screen and its sounds. What he says and hears stays in app.js.
 import {t} from './i18n.js';
-import {sounds} from './line.js';
+import {sounds, quiet} from './line.js';
 
 const $ = id => document.getElementById(id);
 const RINGS_MS = 32000, calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Each note is [when, hertz, length].
 function notes(list, volume = .12) {
+  if (quiet()) return () => {};
   const sound = sounds();
   if (sound.state === 'suspended') return () => {};      // the browser wants a press first, so he rings in silence
   const out = sound.createGain(); out.gain.value = volume; out.connect(sound.destination);
@@ -74,12 +75,16 @@ function corners(what) {
     const is = what.getBoundingClientRect();
     if (!calm.matches) what.animate([{transform: `translate(${was.left - is.left}px,${was.top - is.top}px)`}, {transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.2,1.1,.35,1)'});
   };
+  what.addEventListener('keydown', e => {
+    const to = {ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'top', ArrowDown: 'bottom'}[e.key]; if (!to || !document.body.dataset.call) return;
+    const [y, x] = (what.dataset.corner ?? 'top right').split(' '); e.preventDefault(); what.dataset.corner = /top|bottom/.test(to) ? `${to} ${x}` : `${y} ${to}`;
+  });
   what.addEventListener('pointerup', drop); what.addEventListener('pointercancel', drop);
 }
 
 // `answered(camera)` runs inside the press. `ended()` closes the microphone and the camera.
 export function phone({face, answered, ended, mic, camera}) {
-  let ringing = null, hand = null, clock = 0, since = 0, noting = 0, hiding = 0, shownAt = 0;
+  let ringing = null, hand = null, clock = 0, since = 0, noting = 0, hiding = 0, shownAt = 0, hinting = 0;
   const show = where => { if (where) document.body.dataset.call = where; else delete document.body.dataset.call; };
   const me = {
     get on() { return document.body.dataset.call === 'on'; },
@@ -118,6 +123,8 @@ export function phone({face, answered, ended, mic, camera}) {
     connected() {
       if (!me.on || since) return;
       since = performance.now(); me.clear(true); me.controls();
+      const hints = Number(localStorage['chief.call-hints'] ?? 0);
+      if (hints < 2) { localStorage['chief.call-hints'] = hints + 1; me.note('Tap for the buttons. Drag your picture to move it.'); hinting = performance.now() + 6500; }
       const tick = () => { $('call-time').textContent = me.time(); };
       tick(); clock = setInterval(tick, 500);
     },
@@ -125,6 +132,8 @@ export function phone({face, answered, ended, mic, camera}) {
     // How well the picture comes through.
     clear(yes) { if (!me.on) return; document.body.dataset.link = yes ? 'good' : 'poor'; },
     note(text, stay = false) {
+      if (!text && me.on && performance.now() < hinting) return;      // a hint is let finish, unless there is news
+      hinting = 0;
       clearTimeout(noting); $('call-note').hidden = !text; $('call-note').textContent = text ? t(text) : '';
       if (text && !stay) noting = setTimeout(() => { $('call-note').hidden = true; }, 7000);
     },

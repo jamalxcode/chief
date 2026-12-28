@@ -1,3 +1,4 @@
+import {unfold} from './fakes.mjs';
 // Drives the page in Chromium with stand-ins for Claude, the voice and the microphone.
 // Run: node test/page.test.mjs [folder for screenshots]
 import {createServer} from 'node:http';
@@ -112,7 +113,7 @@ try {
   await p.reload(); await p.waitForSelector('#stage[data-ready]');
   assert.equal(await p.locator('#log li').count(), turns);
 
-  await p.click('#open-panel'); await shot(p, 'panel');
+  await p.click('#open-panel'); await unfold(p); await shot(p, 'panel');
   if (shots) for (const m of await p.locator('#moods button').all()) {
     await m.click(); await p.waitForTimeout(700);
     await p.screenshot({path: `${shots}/mood-${(await m.textContent()).toLowerCase()}.png`});

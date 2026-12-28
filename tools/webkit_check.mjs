@@ -73,7 +73,7 @@ try {
   }
   assert.equal(await js('return document.querySelector("#no-sound").hidden'), true);
 
-  t = Date.now(); await click('#test-sound');
+  t = Date.now(); await click('#open-panel'); await click('#menu-settings summary'); await click('#test-sound');
   await until('return /Page:/.test(document.querySelector("#sound-report").textContent)', 'the sound report');
   console.log(await js('return document.querySelector("#sound-report").textContent'));
   assert.ok(soundSince(t) > .8);

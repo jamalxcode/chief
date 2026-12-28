@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {env, withEleven, install, REPLY} from './fakes.mjs';
+import {env, withEleven, install, REPLY, unfold} from './fakes.mjs';
 const seen = install();
 const {default: chief} = await import('../server/index.js');
 
@@ -91,7 +91,7 @@ try {
   assert.ok([3, 4].includes(await p.evaluate(() => aloud)), 'every line is heard, with no press after the code');      // and perhaps a "hmm" while he thinks
   // He sits in his diwaniya, or the plain studio if you prefer.
   assert.equal(await p.evaluate(() => document.body.hasAttribute('data-room')), true);
-  await p.click('#open-panel'); await p.click('#places button:has-text("Studio")'); await p.waitForFunction(() => !document.body.hasAttribute('data-room'));
+  await p.click('#open-panel'); await unfold(p); await p.click('#places button:has-text("Studio")'); await p.waitForFunction(() => !document.body.hasAttribute('data-room'));
   await p.click('#places button:has-text("Diwaniya")'); await p.waitForFunction(() => document.body.hasAttribute('data-room')); await p.click('#close-panel');
   // The browser hanging up on a silence is not the end of the conversation.
   await p.evaluate(() => { window.old = mic; mic.onend(); });
@@ -102,7 +102,7 @@ try {
   settings = withEleven;
   await p.reload(); await p.waitForSelector('#voices button >> nth=1', {state: 'attached'});
   assert.equal(await p.isVisible('#gate'), false);
-  await p.click('#open-panel'); await p.click('#voices button:has-text("ElevenLabs")');
+  await p.click('#open-panel'); await unfold(p); await p.click('#voices button:has-text("ElevenLabs")');
   await state(p, 'speaking'); await state(p, 'idle');
   assert.equal(seen.eleven.length, 1);
 
@@ -198,7 +198,7 @@ try {
   await p.evaluate(() => { talk(900); }); await state(p, 'speaking'); await state(p, 'listening');
   assert.ok(seen.eleven.some(e => e.body.text === '[laughs] Давай по-русски!'));
   delete seen.reply; await p.waitForFunction(() => wire.url?.includes('language_code=ru') && wire.url.includes('secondary_languages=ar&secondary_languages=en'));
-  await p.click('#open-panel'); await p.click('#languages button:has-text("العربية")'); await p.click('#close-panel'); await state(p, 'listening');
+  await p.click('#open-panel'); await unfold(p); await p.click('#languages button:has-text("العربية")'); await p.click('#close-panel'); await state(p, 'listening');
   // Back in Arabic, he still understands the Russian they used before.
   await p.evaluate(() => talk(900)); await state(p, 'speaking'); await state(p, 'listening');
   assert.match(await p.evaluate(() => wire.url), /language_code=ar&.*secondary_languages=en&secondary_languages=ru/);
@@ -223,7 +223,7 @@ try {
   delete seen.reply;
   assert.deepEqual(await p.locator('#notes span').allTextContents(), ['عنده قطوة', 'اسمه ناصر']);
   assert.ok(!(await said(p)).some(c => /remember|قطوة/.test(c)));
-  await p.click('#open-panel'); await p.fill('#my-fixes', 'حلو = حِلو'); await p.click('#notes button >> nth=0');
+  await p.click('#open-panel'); await unfold(p); await p.fill('#my-fixes', 'حلو = حِلو'); await p.click('#notes button >> nth=0');
   if (process.argv[2]) { await p.locator('#my-words').scrollIntoViewIfNeeded(); await p.screenshot({path: process.argv[2] + '/settings.png'}); }
   await p.click('#close-panel');
   await p.fill('#message', 'hello'); await p.press('#message', 'Enter'); await state(p, 'speaking'); await state(p, 'idle');
@@ -243,18 +243,18 @@ try {
   assert.equal(await p.isVisible('#no-sound'), false); assert.ok(await p.evaluate(() => aloud) > loud);
 
   // The sound test reports each step, with the microphone off.
-  await p.click('#test-sound'); await p.waitForFunction(() => /Page:/.test(document.querySelector('#sound-report').textContent));
+  await p.click('#open-panel'); await unfold(p); await p.click('#test-sound'); await p.waitForFunction(() => /Page:/.test(document.querySelector('#sound-report').textContent));
   const report = await p.textContent('#sound-report');
   assert.match(report, /Ding: played to the end\.\nChief: played to the end, [\d.]+ seconds, loud enough/); assert.equal(await p.evaluate(() => micOn()), false);
   if (process.argv[2]) await p.screenshot({path: process.argv[2] + '/report.png'});
 
   // The same page in Arabic, on a phone.
   await p.setViewportSize({width: 390, height: 844});
-  await p.click('#open-panel'); await p.click('#page-languages button:has-text("العربية")');
+  await p.click('#page-languages button:has-text("العربية")');
   await p.waitForFunction(() => document.documentElement.dir === 'rtl' && document.querySelector('#mic-label').textContent === 'سولف');
   await p.waitForSelector('#stage[data-ready]'); await p.waitForTimeout(1500);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  if (process.argv[2]) { await p.screenshot({path: process.argv[2] + '/arabic.png'}); await p.click('#open-panel'); await p.screenshot({path: process.argv[2] + '/arabic-panel.png'}); await p.click('#close-panel'); }
+  if (process.argv[2]) { await p.screenshot({path: process.argv[2] + '/arabic.png'}); await p.click('#open-panel'); await unfold(p); await p.screenshot({path: process.argv[2] + '/arabic-panel.png'}); await p.click('#close-panel'); }
   await p.evaluate(() => localStorage.removeItem('chief.page'));
 
   settings = {ACCESS_CODE: 'x'};

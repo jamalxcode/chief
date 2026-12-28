@@ -73,3 +73,6 @@ export function fakeCalls(Caller) {
   }};
   return space;
 }
+
+// Opens every part of the menu at once.
+export const unfold = p => p.evaluate(() => document.querySelectorAll('#panel details').forEach(d => { d.removeAttribute('name'); d.open = true; }));

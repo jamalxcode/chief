@@ -19,7 +19,6 @@
 <header>
   <h1>Chief</h1>
   <span id="sound-slot"></span>
-  <button id="sound" data-t type="button" aria-pressed="true">Sound on</button>
   <button id="ring-me" data-t type="button" hidden>Video call</button>
   <button id="open-panel" type="button" aria-expanded="false" aria-controls="panel" data-t>Menu</button>
   <claude-share></claude-share>
@@ -27,7 +26,7 @@
 
 <main>
   <div id="stage"></div>
-  <figure id="sight" hidden><figcaption data-t>He can see you</figcaption><button id="sight-stop" data-t type="button">Stop</button></figure>
+  <figure id="sight" hidden tabindex="0" data-t="label" aria-label="Your picture. The arrow keys move it."><figcaption data-t>He can see you</figcaption><button id="sight-stop" data-t type="button">Stop</button></figure>
   <section id="talk" data-t="label" aria-label="Talk to Chief">
     <div id="now"><p id="sign" role="status" hidden></p><p id="heard"></p></div>
     <form id="fix" hidden>
@@ -39,6 +38,7 @@
     </form>
     <p id="caption" data-t dir="auto" aria-live="polite">Hi, I’m Chief. Press Talk and say something, or type below.</p>
     <button id="no-sound" type="button" hidden></button>
+    <div id="card" hidden><p id="card-text"></p><ol id="steps"></ol><button id="card-close" type="button" data-t="label" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <form id="form">
       <button id="mic" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg>
@@ -51,8 +51,7 @@
       <input id="code" data-t="label" type="password" autocomplete="current-password" aria-label="Access code" placeholder="Access code">
       <button id="enter" data-t type="submit">Enter</button>
     </form>
-    <div class="row"><p id="status" role="status"></p><button id="test-sound" data-t type="button" hidden>Test sound</button></div>
-    <p id="sound-report" hidden></p>
+    <p id="status" role="status"></p>
   </section>
 </main>
 
@@ -85,30 +84,38 @@
 </defs></svg>
 
 <aside id="panel" hidden aria-label="Conversation and settings">
-  <div class="row"><h2 data-t>Conversation</h2><button id="close-panel" data-t type="button">Close</button></div>
+  <div class="row"><h2 data-t>Menu</h2><button id="close-panel" data-t type="button">Close</button></div>
+  <details id="menu-log" name="menu"><summary data-t>Conversation</summary>
   <ol id="log"></ol>
   <p id="log-empty" data-t>Nothing said yet.</p>
   <button id="clear" data-t type="button">Clear conversation</button>
+  </details>
+  <details id="menu-him" name="menu"><summary data-t>How he is</summary>
   <h2 data-t>His mood</h2>
   <p class="hint" data-t>Or just ask him: “be funny”, “keep it short”.</p>
   <div id="manners" class="chips" role="group" data-t="label" aria-label="His mood"></div>
+  <h2 data-t>Where he sits</h2>
+  <div id="places" class="chips" role="group" data-t="label" aria-label="Where he sits"></div>
+  <h2 id="voice-title" data-t hidden>Voice</h2>
+  <div id="voices" class="chips" role="group" aria-label="Voice"></div>
+  <h2 data-t>Ignore other people and the TV</h2>
+  <p class="hint" data-t>He goes by the words, and by whether the voice sounds like yours. That is worked out on this device and forgotten when you close the page. If he lets something of yours pass, press “That was for you”.</p>
+  <div id="focus" class="chips" role="group" data-t="label" aria-label="Ignore other people and the TV"></div>
+  <details class="more"><summary data-t>Expressions</summary><div id="moods" class="chips" role="group" aria-label="Try an expression"></div></details>
+  </details>
+  <details id="menu-you" name="menu"><summary data-t>What he knows about you</summary>
   <h2 data-t>What he remembers about you</h2>
   <p class="hint" data-t>Kept in this browser only, and sent to Claude when you talk.</p>
   <ul id="notes"></ul>
   <p id="notes-empty" data-t>Nothing yet. He picks things up as you talk.</p>
   <button id="forget-all" class="plain" data-t type="button">Forget everything</button>
-  <h2 id="language-title" data-t hidden>I speak to him in</h2>
-  <div id="languages" class="chips" role="group" aria-label="Language you speak"></div>
-  <h2 id="voice-title" data-t hidden>Voice</h2>
-  <div id="voices" class="chips" role="group" aria-label="Voice"></div>
   <label for="my-words"><b data-t>Names and words you use</b><span class="hint" data-t>One per line, so he hears them right: family, friends, places.</span></label>
   <textarea id="my-words" rows="4" dir="auto"></textarea>
   <label for="my-fixes"><b data-t>Words he says wrong</b><span class="hint" data-t>One per line: the word = how to say it.</span></label>
   <textarea id="my-fixes" rows="3" dir="auto"></textarea>
   <p class="hint" data-t>Saved in this browser only.</p>
-  <h2 data-t>Ignore other people and the TV</h2>
-  <p class="hint" data-t>He goes by the words, and by whether the voice sounds like yours. That is worked out on this device and forgotten when you close the page. If he lets something of yours pass, press “That was for you”.</p>
-  <div id="focus" class="chips" role="group" data-t="label" aria-label="Ignore other people and the TV"></div>
+  </details>
+  <details id="menu-eyes" name="menu"><summary data-t>Camera and messages</summary>
   <div id="eyes" class="group" hidden>
     <h2 data-t>Let him see you</h2>
     <p class="hint" data-t>Off until you turn it on, each time you open the page. While it’s on, one small picture from your camera goes to Claude, made by Anthropic, with each thing you say and when he speaks first. Your smile, waves and movement are read on this device and never sent. This site keeps no copy. Anthropic may keep what it receives for up to 30 days.</p>
@@ -120,15 +127,18 @@
     <div class="chips"><button id="calls-switch" type="button"></button><button id="calls-now" data-t type="button" hidden>Send me one now</button></div>
     <p id="calls-status" class="hint" role="status"></p>
   </div>
-  <h2 data-t>Where he sits</h2>
-  <div id="places" class="chips" role="group" data-t="label" aria-label="Where he sits"></div>
+  </details>
+  <details id="menu-settings" name="menu"><summary data-t>Settings</summary>
+  <div class="chips"><button id="sound" data-t type="button" aria-pressed="true">Sound on</button><button id="test-sound" data-t type="button" hidden>Test sound</button></div>
+  <p id="sound-report" hidden role="status"></p>
+  <h2 id="language-title" data-t hidden>I speak to him in</h2>
+  <div id="languages" class="chips" role="group" aria-label="Language you speak"></div>
   <h2 data-t>Page language</h2>
   <div id="page-languages" class="chips" role="group" data-t="label" aria-label="Page language"></div>
   <h2 id="install-title" data-t>Put Chief on your phone or computer</h2>
   <p id="install-how" class="hint" data-t>On iPhone, press Share, then Add to Home Screen. On other phones, use the browser’s menu.</p>
   <button id="install" class="plain" data-t type="button" hidden>Install</button>
-  <h2 data-t>Expressions</h2>
-  <div id="moods" class="chips" role="group" aria-label="Try an expression"></div>
+  </details>
 </aside>
 <script type="module" src="js/app.js"></script>
 </body>

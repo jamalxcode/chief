@@ -1,6 +1,8 @@
 // What a call sounds like: the room he sits in, and his voice as a phone in that room would send it.
 // Nothing is loaded; every sound is made here.
-let context = null;
+let context = null, hushed = false;
+// With the sound off, nothing here makes any.
+export const hush = on => { hushed = on; }, quiet = () => hushed;
 export function sounds() { context ??= new AudioContext(); if (context.state !== 'running') context.resume().catch(() => {}); return context; }
 
 const noise = (ctx, seconds, make) => { const b = ctx.createBuffer(1, seconds*ctx.sampleRate | 0, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = make(i/ctx.sampleRate); return b; };

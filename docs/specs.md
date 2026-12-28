@@ -1,0 +1,67 @@
+# Design specs
+
+These rules hold for every screen, and are checked before each release. `test/specs.test.mjs` checks what a machine can;
+a person or Claude looks at the rest and adds to the log at the end.
+
+**SPEC-1: Sensory feedback**
+1. Every primary action triggers immediate haptic, sound or visual feedback within 100ms.
+2. Feedback strength matches how important the action is: light taps for minor actions, stronger cues for commits.
+3. Users can mute sounds. Haptics follow the system settings.
+
+**SPEC-2: Freshness**
+1. Ship something visible, like content, features or polish, at least once a month.
+2. Show what's new after an update with a short dismissible note. Never block the user with it.
+3. Rotate dynamic content such as tips, featured items or seasonal touches so screens don't go stale.
+
+**SPEC-3: Predictable patterns**
+1. Use the platform's standard navigation, gestures and controls. Never redefine a familiar gesture.
+2. Icons, labels and button positions stay the same on every screen.
+3. Any new interaction needs an on-screen hint and must also be reachable a conventional way.
+
+**SPEC-4: Occupied waiting**
+1. Any wait over 300ms shows a loading indicator. Waits over 2s show progress or a step description.
+2. Use skeleton screens (grey placeholders shaped like the content), not blank screens or plain spinners.
+3. Long tasks can run in the background and notify the user when finished.
+
+**SPEC-5: Minimal choices**
+1. Each screen has one primary action and no more than five visible options.
+2. Hide rarely used features (used by under 10% of users) behind "More" or settings.
+3. Give smart defaults so users can finish their first task without configuring anything.
+4. New users get a short onboarding checklist of three to five steps.
+
+**Acceptance check:** before release, check every screen against SPEC-1 to SPEC-5 and log any failures.
+
+## At a release
+
+1. Change `NEWS` in `public/js/touch.js`: a new id, and one line on what is new.
+2. Run `npm test`. Look at each screen, folded and open.
+3. Add to the log.
+
+## Log
+
+### 28 December 2026
+
+Screens: access code, main, menu, ringing, call, fixing a word.
+
+| Rule | What failed | Now |
+|---|---|---|
+| 1.1, 1.2 | No button gave a sound or looked pressed | All look pressed at once and tick softly. Those that set something going play two notes |
+| 1.3 | Ringing ignored Sound off | Everything keeps to it |
+| 2.2 | Nothing said what was new | A one-line note above the talk button, closed with a press, shown once |
+| 2.3 | The message box always said the same | A new suggestion each day, some by season |
+| 3.2 | On its side, a call's buttons lost their labels | Labels stay |
+| 3.3 | Nothing told you about tapping for the buttons or dragging your picture | A hint in the first two calls. The arrow keys move the picture too |
+| 4.1 | Checking the code, turning on the camera or messages, and the sound test showed little or nothing | A sign on the button, and words after two seconds. "Still thinking" when he takes long |
+| 4.2 | An empty screen while his face loaded, and no placeholders for guessed words | His grey outline, and grey pills |
+| 5.1 | Seven things on the main screen, and a menu of about sixteen parts in one list | At most five, and five groups that open one at a time |
+| 5.2 | Test sound was on the main screen | In Settings, with Sound. Expressions are under How he is, folded away |
+| 5.4 | No first steps | Four, which tick themselves off |
+
+Set aside, and why:
+
+- **1.1, haptics on iPhone.** Safari gives pages no vibration, so there it is sound and looks. Android vibrates.
+- **3.2, positions on a call.** On its side the buttons go down the edge, in the same order, because along the bottom they would cover his face.
+- **4.1, thinking on a call.** No sign, because a real call has none and being believable comes first. His face and small sounds show it.
+- **4.3, long tasks.** Nothing here takes long enough to leave running. His daily message already comes as a notification.
+- **5.1, words you said.** Each can be tapped to fix it, but they read as text and aren't counted. With the camera on outside a call its Stop button is a sixth option, kept because turning a camera off must never be hidden.
+- **5.2, "under 10% of users".** The site doesn't count what people use, so this is a judgment.

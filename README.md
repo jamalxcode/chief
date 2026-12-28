@@ -37,6 +37,7 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | `public/js/services.js` | Finds what he thinks, speaks and hears with: claude.ai's services, or our own server. Holds the audio player, the microphone, the sense of when you have finished, and the live listening line. |
 | `public/assets/rooms/` | His diwaniya at four hours, rendered in 3D by `tools/room.py`, and the matte that cuts him out of his grey photos, from `tools/matte.py`. |
 | `public/js/tone.js` | How you sound against your own usual, worked out on your device. |
+| `public/js/touch.js` | What every screen shares: press sounds, loading signs, first steps, what is new, and tips. |
 | `public/js/line.js` | What a call sounds like: his room, and his voice as a phone would send it. |
 | `public/js/phone.js` | The video call: ringing, the screen, its sounds, the hand that holds his phone, and the short things he says to a wave. |
 | `public/js/watch.js`, `watch-worker.js` | Notices your smile, wave, thumbs up and where you are, on your own device. Reads only while the camera is on. |
@@ -129,7 +130,7 @@ node tools/webkit_check.mjs        # by hand, on Linux: records his voice coming
 
 ## When something is wrong
 
-- **No sound:** press **Test sound** under the message box. It plays a ding and a line of his voice, then says what worked, which browser it is and which version of the page.
+- **No sound:** open **Menu**, **Settings**, **Test sound**. It plays a ding and a line of his voice, then says what worked, which browser it is and which version of the page.
 - **He can't hear you on a Mac:** the browser needs permission twice, once for the page and once in System Settings, Privacy & Security, Microphone. Quit and reopen the browser afterwards.
 - **He mishears a name, or says a word wrong:** add it in the page's menu.
 

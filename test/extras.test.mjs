@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {env, install, REPLY, fakeCalls} from './fakes.mjs';
+import {env, install, REPLY, fakeCalls, unfold} from './fakes.mjs';
 const seen = install();
 const {default: chief, Caller} = await import('../server/index.js');
 const settings = {...env, CALLS: fakeCalls(Caller)};
@@ -35,7 +35,7 @@ try {
   // Eyes closed: words only. Open: one small picture. Closed again, or behind another tab: words only.
   assert.equal(await say('hello'), 'hello');
   assert.equal(await p.isVisible('#sight'), false);
-  await p.click('#open-panel'); await p.click('#eyes-switch'); await p.waitForSelector('#sight:not([hidden])');
+  await p.click('#open-panel'); await unfold(p); await p.click('#eyes-switch'); await p.waitForSelector('#sight:not([hidden])');
   await p.waitForFunction(() => document.querySelector('#sight video').videoWidth);
   const [picture, words] = await say('what do you see?');
   assert.equal(words.text, 'what do you see?'); const jpeg = Buffer.from(picture.source.data, 'base64');
@@ -47,7 +47,7 @@ try {
 
   // His messages: nothing until turned on, then one line from him when the push lands.
   assert.equal(settings.CALLS.all.size, 0);
-  await p.click('#open-panel'); await p.click('#calls-switch'); await p.waitForFunction(() => /tomorrow/.test(document.querySelector('#calls-status').textContent));
+  await p.click('#open-panel'); await unfold(p); await p.click('#calls-switch'); await p.waitForFunction(() => /tomorrow/.test(document.querySelector('#calls-status').textContent));
   if (process.argv[2]) { await p.locator('#calls').scrollIntoViewIfNeeded(); await p.screenshot({path: process.argv[2] + '/calls.png'}); }
   await p.click('#calls-now'); while (!seen.pushes.length) await p.waitForTimeout(50);
   const cdp = await context.newCDPSession(p); let worker;
@@ -60,7 +60,7 @@ try {
   delete seen.reply;
   // Opening the page again, his line is part of the talk.
   await p.reload(); await p.waitForFunction(() => /القطوة/.test(document.querySelector('#log').textContent));
-  await p.click('#open-panel'); await p.click('#calls-switch'); await p.waitForFunction(() => document.querySelector('#calls-now').hidden);
+  await p.click('#open-panel'); await unfold(p); await p.click('#calls-switch'); await p.waitForFunction(() => document.querySelector('#calls-now').hidden);
   assert.equal(settings.CALLS.all.get('to:https://fcm.googleapis.com/fcm/send/one').kept.size, 0);
   assert.deepEqual(errors, []);
   console.log('Camera and messages passed.');
