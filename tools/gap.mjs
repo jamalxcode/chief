@@ -4,7 +4,6 @@
 // Costs a few cents. Needs ANTHROPIC_API_KEY and ELEVENLABS_API_KEY.
 import server from '../server/index.js';
 import {BeatParser} from '../public/js/brain.js';
-import {opener} from '../public/js/voice.js';
 
 const env = {ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY?.trim(), ELEVENLABS_API_KEY: process.env.ELEVENLABS_API_KEY?.trim(), ACCESS_CODE: 'here'};
 const post = (path, body, cookie) => server.fetch(new Request('https://chief.test/api/' + path, {method: 'POST', headers: {...(cookie && {cookie})}, body: JSON.stringify(body)}), env);
@@ -15,16 +14,17 @@ const SAID = ['شلونك اليوم؟', 'تعبان من الدوام والل�
 const rows = [];
 for (const text of SAID) {
   const t0 = performance.now(), r = await post('chat', {messages: [{role: 'user', content: 'هلا'}, {role: 'assistant', content: '[smile] هلا والله!'}, {role: 'user', content: text}], timeZone: 'Asia/Kuwait', open: true, phone: 'on'}, cookie);
-  let all = '', words = 0, whole = 0, beat; const parser = new BeatParser(b => { if (!beat) { beat = b; whole = performance.now() - t0; } });
-  for await (const part of r.body.pipeThrough(new TextDecoderStream())) { words ||= performance.now() - t0; all += part; parser.push(all); }
-  parser.push(all, true);
-  const row = {words, whole, letters: beat.text.length, first: opener(beat.text)?.[0].length ?? beat.text.length};
-  for (const [name, say] of [['all', beat.text], ['start', opener(beat.text)?.[0]]]) {
-    if (!say) { row.start = row.all; continue; }
+  let all = '', words = 0, whole = 0, soon = 0, beat, part; const quick = new BeatParser(b => { if (!part) { part = b; soon = performance.now() - t0; } }, undefined, undefined, true), parser = new BeatParser(b => { if (!beat) { beat = b; whole = performance.now() - t0; } });
+  for await (const part of r.body.pipeThrough(new TextDecoderStream())) { words ||= performance.now() - t0; all += part; parser.push(all); quick.push(all); }
+  parser.push(all, true); quick.push(all, true);
+  const row = {words, whole, soon, letters: beat.text.length, first: part.text.length};
+  for (const [name, say] of [['all', beat.text], ['start', part.text]]) {
     const from = performance.now(), v = await post('speak', {text: say, mood: beat.mood}, cookie); let size = 0;
     for await (const p of v.body) { size += p.length; if (size > 8000) row[name + 'Early'] ??= performance.now() - from; }
     row[name] = performance.now() - from; row[name + 'Early'] ??= row[name];
   }
+  // From the pause that sets him off to his first sound: playing as it arrives, waiting for it all, and in parts.
+  Object.assign(row, {streamed: whole + row.allEarly, waited: whole + row.all, inParts: soon + row.start});
   rows.push(row); console.log(JSON.stringify(Object.fromEntries(Object.entries(row).map(([k, v]) => [k, Math.round(v)]))), beat.text);
 }
 console.log('GAP medians, ms:', JSON.stringify(Object.fromEntries(Object.keys(rows[0]).map(k => [k, middle(rows.map(r => r[k] ?? 0))]))));

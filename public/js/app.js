@@ -62,7 +62,6 @@ function setMood(mood, gesture, level, asked) {
 
 const voice = new Voice({
   onBeat(b) {
-    if (b.rest) return;            // the second half of a sentence
     b.begun = true; timed();
     setState('speaking'); setMood(b.mood, b.gesture, b.level, b.asked); if (b.asked) shownUntil = performance.now() + 3200;
     if (b.cue === 'sigh') face.sigh(); else if (b.cue && b.lead) face.chuckle(b.lead + 500);
@@ -224,7 +223,7 @@ function prepare(turns, more) {
   const control = new AbortController(), me = {control, beats: [], known: [...notes], kept: [], mood() {}, keep: (...n) => me.kept.push(n)};
   me.tell = b => { if (!me.beats.length) voice.warm(b); me.beats.push(b); };
   voice.night = late();
-  me.done = brain.then(sample => reply(sample, turns, {signal: control.signal, ...about(), ...more, onBeat: b => { me.firstAt ??= performance.now(); me.tell(b); }, onNote: (...n) => me.keep(...n), onMood: m => me.mood(m)}));
+  me.done = brain.then(sample => reply(sample, turns, {signal: control.signal, soon: voice.tts?.whole, ...about(), ...more, onBeat: b => { me.firstAt ??= performance.now(); me.tell(b); }, onNote: (...n) => me.keep(...n), onMood: m => me.mood(m)}));
   me.done.catch(() => { me.failed = true; });
   return me;
 }
@@ -274,7 +273,7 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
       ready.kept.forEach(n => keep(...n)); ready.keep = keep;
       await ready.done;
     } else {
-      await reply(sample, history, {signal: me.signal, greet, nudge, waited, meant, ...about(), ...(picked && {phone: how, opening: picked}), ...(nudge && {topic: topic()}), ...(first && {lately: openedWith(), missed: ignored()}), onBeat, onNote: onNote([...notes])});
+      await reply(sample, history, {signal: me.signal, soon: voice.tts?.whole, greet, nudge, waited, meant, ...about(), ...(picked && {phone: how, opening: picked}), ...(nudge && {topic: topic()}), ...(first && {lately: openedWith(), missed: ignored()}), onBeat, onNote: onNote([...notes])});
     }
     if (me.signal.aborted) return;
     if (!beats.length && instead && aloud) {
