@@ -53,7 +53,7 @@ export async function connect(askForCode) {
   if (!config?.chief) return {brain: null, tts: null, ears: null, voices: [], where: 'nowhere'};
   if (config.missing.length) return {brain: null, tts: null, ears: null, voices: [], where: 'unfinished', missing: config.missing};
   if (!config.open) await askForCode(code => post('api/login', {code}));
-  return {brain: brain(), tts: config.voices.length ? new Speaker(config.voiceId) : null, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null, guesses, feel, memory: config.memory ? body => post('api/memory', body).then(r => r.json()) : null};
+  return {brain: brain(), tts: config.voices.length ? new Speaker(config.voiceId) : null, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null, guesses, feel, whose, memory: config.memory ? body => post('api/memory', body).then(r => r.json()) : null};
 }
 
 // ElevenLabs listens if its key allows, since it knows Kuwaiti better; otherwise the browser does.
@@ -128,7 +128,16 @@ function calls() {
     async said() { const box = await caches.open('chief-calls'), r = await box.match('/said'); await box.delete('/said'); return r?.json(); },
   };
 }
-const STALLED_MS = 30000;
+const STALLED_MS = 30000, SPEAK_MS = 8000, FIRST_MS = 9000;
+// An answer that doesn't even begin is asked for once more.
+async function inTime(go, signal) {
+  for (let tries = 0;; tries++) {
+    const slow = new AbortController(), timer = setTimeout(() => slow.abort(), FIRST_MS), either = AbortSignal.any([signal, slow.signal]);
+    try { return await Promise.race([go(either), stopped(either)]); }
+    catch (e) { if (signal.aborted || !slow.signal.aborted) throw e; if (tries) throw {code: 'unavailable'}; }
+    finally { clearTimeout(timer); }
+  }
+}
 function brain() {
   addEventListener('offline', () => back().catch(() => {}));
   const think = async (messages, {signal, onText, about}) => {
@@ -136,7 +145,7 @@ function brain() {
     for (let tries = 0;; tries++) {
       // Cut off in the middle, he carries on from the last sentence that came through whole.
       const more = tries && text ? {messages: [...messages, {role: 'assistant', content: text}], resume: true} : {messages};
-      const r = await post('api/chat', {...about, ...more, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone}, signal);
+      const r = await inTime(either => post('api/chat', {...about, ...more, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone}, either), signal);
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
       try {
         for (;;) {
@@ -163,6 +172,9 @@ const guesses = (text, at, language, own) => post('api/fix', {text, at, language
 
 // How what you are saying feels, in a word for his face. It is late or it isn't there; nothing waits for it.
 const feel = text => fetch('api/feel', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text}), signal: AbortSignal.timeout(2500)}).then(r => r.ok ? r.json() : null);
+
+// Whose words these are, in talk that goes on without a gap, as a TV does. Answers {who: 'them', 'others' or 'asked', words}.
+const whose = (text, said) => fetch('api/whose', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text, said}), signal: AbortSignal.timeout(4000)}).then(r => r.ok ? r.json() : null);
 
 // Plays sentences in order, fetching up to two ahead so he doesn't pause between them.
 const keyOf = (text, voice, tone) => JSON.stringify([text, voice, tone.mood, tone.level, tone.cue, tone.who, tone.night, tone.manner, tone.before]);
@@ -238,9 +250,15 @@ class Speaker {
   async load(text, voice, signal, tone = {}, early = false) {
     const {rate, ...how} = tone;
     for (let tries = 0;; tries++) {
-      const r = await post('api/speak', {text, voice, ...how}, signal);
-      try { return await this.shape(await this.read(r, text, early)); }
-      catch (e) { if (signal?.aborted || tries > 1 || !(e instanceof TypeError)) throw e; await back(); }
+      // One that never answers is asked for once more, and then done without.
+      const slow = AbortSignal.timeout(SPEAK_MS), either = signal ? AbortSignal.any([signal, slow]) : slow;
+      try { return await Promise.race([post('api/speak', {text, voice, ...how}, either).then(r => this.read(r, text, early)).then(s => this.shape(s)), stopped(either)]); }
+      catch (e) {
+        if (signal?.aborted || tries > 1) throw e;
+        if (slow.aborted) { if (tries) throw {code: 'player', detail: 'no answer'}; continue; }
+        if (!(e instanceof TypeError)) throw e;
+        await back();
+      }
     }
   }
   // Turns an answer into a sound. With early set, and a browser that can play sound while it is
@@ -397,6 +415,10 @@ function edges(buffer) {
 // start and stop talking, and only what you said goes to the server, so silence is never sent.
 // While Chief thinks or talks it is on guard, and only a clear voice counts as cutting in.
 const PIECE_MS = 50, LEAD = 12, LONGEST_MS = 45000;
+// Talk that goes on this long without a breath may be a TV, so he checks whose it is, and again every so often.
+const RUN_MS = 5000, RUN_AGAIN_MS = 3000, CROWD_MS = 2*60000;
+// The end of his own voice can still come back this long after he stops.
+const TAIL_MS = 700;
 // After this much quiet he looks at what you have said so far. If it sounds finished he answers
 // soon after; if you broke off in the middle he waits longer.
 const BREATH_MS = 300, ASKED_MS = 450, DONE_MS = 600, UNSURE_MS = 950, MIDWAY_MS = 2600, SEARCHING_MS = 4000;
@@ -425,9 +447,13 @@ class Listener {
     this.slack = 1;                             // see patience
     this.other = [];                            // signs that the last voice wasn't yours
     this.known = [];                            // the languages you have talked to him in before
+    this.far = []; this.farAt = -Infinity;      // how loud voices were that weren't talking to him, and when the last one was
+    this.wary = 1;                              // grows when his own voice, or a TV, was taken for you cutting in
+    this.over = false;                          // you began while he was talking, or just after
+    this.tail = 0; this.alive = performance.now();
     // breath: you paused, with the words so far. resumed: you went on after it. laughed: you did, with no words in
     // it; `going` is true if you are already talking again.
-    this.on = {level() {}, started() {}, ended() {}, cutIn() {}, lost() {}, breath() {}, resumed() {}, laughed() {}};
+    this.on = {level() {}, started() {}, ended() {}, cutIn() {}, lost() {}, breath() {}, resumed() {}, laughed() {}, running() {}};
     this.partial = () => {}; this.stream = null; this.quipUntil = 0; this.nextSniff = 0;
     this.reset(); this.guard = true; this.deafUntil = 0;
   }
@@ -486,21 +512,59 @@ class Listener {
   // Keys are loud next to a laptop's microphone, so typing doesn't count as talking.
   typing() { this.deafUntil = performance.now() + 900; }
   // Listening for your turn. What you said while cutting in is kept.
-  listen() { this.guard = false; this.guardedFor = 0; this.connect(); }
+  listen() { if (this.guard && this.speaking) this.tail = performance.now() + TAIL_MS; this.guard = this.speaking = false; this.guardedFor = 0; this.connect(); }
+  // Others are talking near you: a TV, or people in the room.
+  get crowded() { return performance.now() - this.farAt < CROWD_MS; }
+  // How loud a voice must be to be yours rather than theirs. It needs both to be known and well apart, so that
+  // you are never shut out; where they aren't, the words decide.
+  get near() {
+    if (!this.focus || !this.crowded) return 0;
+    const them = middle(this.far), you = this.ear.usual;
+    return you > them*1.4 ? Math.min(Math.sqrt(you*them), you*.6) : 0;
+  }
+  // What was just heard wasn't said to him.
+  passed(pieces = this.last) {
+    this.ear.unlearn(); this.farAt = performance.now();
+    if (pieces?.length) this.far = [...this.far, loudness(pieces)].slice(-5);
+    if (this.over) this.wary = Math.min(4, this.wary*1.5);
+  }
+  // Settles the words so far, in the middle of talk that doesn't stop, to see whose they are.
+  check() {
+    if (!this.talking || !this.stream) return;
+    this.run = RUN_MS - RUN_AGAIN_MS; this.stream.finish(); const {pieces} = this;
+    this.stream.text().then(text => { if (text && this.talking && this.pieces === pieces) this.on.running(text); });
+  }
+  // As loud as you usually are, so not an echo of him.
+  get sure() { const {usual} = this.ear; return usual > 0 && !!this.last?.length && loudness(this.last) > usual*.7; }
+  // Lets go of what is being said and listens afresh.
+  skip() { this.last = this.pieces; this.talking = false; this.hot = 0; this.pieces = []; this.stream?.drop(); this.connect(); }
+  // Whether the microphone still sends anything. Phones sometimes stop it without a word.
+  get dead() { return !!this.line?.node && !this.held && performance.now() - this.alive > 4000; }
+  async revive() {
+    const line = this.line; if (!line || this.reviving) return; this.reviving = true; this.alive = performance.now();
+    try {
+      await Promise.race([line.context.resume(), new Promise(r => setTimeout(r, 500))]);
+      if (line.context.state !== 'running') { this.close(line); await this.open(); }
+      else { const stream = await navigator.mediaDevices.getUserMedia({audio: this.wants()}); line.stream.getTracks().forEach(t => { t.onended = t.onmute = null; t.stop(); }); line.stream = stream; this.plug(line); }
+    } finally { this.reviving = false; this.alive = performance.now(); }
+  }
   // Chief is thinking or, with speaking set, talking.
-  watch(speaking = false) { this.guard = true; this.speaking = speaking; this.guardedFor = 0; this.echo = 0; this.hot = 0; if (this.talking) { this.talking = false; this.pieces = []; this.stream?.drop(); } }
+  watch(speaking = false) { this.guard = true; this.speaking = speaking; this.guardedFor = 0; this.echo = this.crowded ? middle(this.far) : 0; this.hot = 0; if (this.talking) { this.talking = false; this.pieces = []; this.stream?.drop(); } }
 
   take({sound, loud}) {
+    this.alive = performance.now();
     if (this.held) return;
     this.pieces.push(sound);
     // Quietest lately is the room itself. On guard, whatever leaks from the speakers is the floor.
     if (!this.guard && !this.talking) this.room = loud < this.room ? loud : Math.min(.03, this.room*1.01 + 1e-6);
-    let bar = Math.max(.008, this.room*3), need = 4;
+    let bar = Math.max(.008, this.room*3, this.near), need = 4;
+    const tail = !this.guard && this.alive < this.tail;
+    if (tail && !this.talking) { bar = Math.max(bar, .025*this.wary, this.echo*2.2*this.wary); need = 6; }
     if (this.guard) {
       this.guardedFor += PIECE_MS;
       this.echo += (loud - this.echo)*(loud > this.echo ? .06 : .02);
       // You are close to the microphone; someone across the room or on the TV is not.
-      bar = Math.max(.025, this.room*4, this.echo*2.2, this.focus ? this.ear.usual*.25 : 0); need = 6;
+      bar = Math.max(.025*this.wary, this.room*4, this.echo*2.2*this.wary, this.focus ? this.ear.usual*.25 : 0, this.near); need = 6;
       // Echo cancelling needs a moment to settle each time he starts.
       if (this.speaking && (!this.canCutIn || this.guardedFor < 700)) bar = Infinity;
     }
@@ -511,6 +575,8 @@ class Listener {
       // Sound after a pause waits here until you go on, so the end of a turn leaves nothing behind.
       if (heard && this.quiet >= BREATH_MS) { this.on.resumed(); this.pieces.slice(-1 - (this.quiet - BREATH_MS)/PIECE_MS, -1).forEach(p => this.stream?.send(p)); }
       this.quiet = heard ? 0 : this.quiet + PIECE_MS;
+      if (this.quiet === BREATH_MS && !this.crowded) this.run = 0; else this.run += PIECE_MS;
+      if (this.run >= RUN_MS && this.quiet < BREATH_MS) this.check();
       if (heard) this.on.level(Math.min(1, loud*8));
       if (this.quiet <= BREATH_MS) this.stream?.send(sound);
       if (this.quiet === BREATH_MS) {
@@ -522,7 +588,7 @@ class Listener {
     }
     this.hot = heard ? this.hot + 1 : Math.max(0, this.hot - 1);
     if (this.hot >= need) {
-      const cutIn = this.guard;
+      const cutIn = this.guard; this.over = cutIn && this.speaking || tail; this.run = 0;
       this.talking = true; this.hot = this.quiet = 0; this.guard = false;
       this.connect(); this.stream.start(this.pieces);
       if (cutIn) this.on.cutIn(); else this.on.started();
@@ -547,14 +613,14 @@ class Listener {
     const form = new FormData();
     form.set('language', this.language.slice(0, 2)); form.set('sound', wav(pieces), 'speech.wav');
     for (const word of this.own) form.append('word', word);
-    const r = await ask('api/hear', {method: 'POST', body: form}), answer = await r.json().catch(() => ({}));
+    const r = await ask('api/hear', {method: 'POST', body: form, signal: AbortSignal.timeout(9000)}), answer = await r.json().catch(() => ({}));
     if (!r.ok) throw {code: answer.code ?? 'unavailable'};
     return answer;
   }
 
   // Sends off what was said and resolves with the words. `laughed` is set when it was a laugh instead.
   async words() {
-    const {pieces, stream, sniffing} = this;
+    const {pieces, stream, sniffing} = this; this.last = pieces;
     this.spokeMs = this.voiced; this.laughed = false; this.sniffing = null;
     this.pieces = []; this.talking = false;
     if (stream && this.quiet < BREATH_MS) stream.finish();
@@ -574,6 +640,13 @@ class Listener {
     const answer = await this.recorded(pieces); this.laughed = !!answer.laugh && !answer.text;
     return heard(answer.text);
   }
+}
+
+const middle = a => a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0;
+// How loud a voice is, 0 to 1, leaving out the gaps between its words.
+function loudness(pieces) {
+  const loud = pieces.map(p => { let s = 0; for (const v of p) s += v*v; return Math.sqrt(s/p.length)/32768; }), top = Math.max(...loud);
+  return middle(loud.filter(l => l > top*.12));
 }
 
 // A line to ElevenLabs' live listening. It stays open between turns, but sound goes down it only
