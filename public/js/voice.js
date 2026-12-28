@@ -92,7 +92,7 @@ export class Voice {
     if (this.muted || !this.tts?.warm) return;
     this.tts.warm(this.how(beat, this.respell(beat.text), ''));
   }
-  // A small sound such as "إي", while you talk or he thinks. True if he made one.
+  // A small sound such as "إي", while you talk or he thinks. Answers with how long it takes, or 0 for none.
   quip({text}, volume) {
     if (this.muted || !this.tts?.quip || this.current) return 0;
     const sound = this.tts.quip(text, this.name, volume);
@@ -100,6 +100,8 @@ export class Voice {
     this.aside = {track: retime(visemes(text), sound), force: sound.force.map(f => f*volume), at: performance.now()};
     return sound.to;
   }
+  // How much of the line he is on is still to come, where its length is known.
+  get left() { const b = this.current; return b?.track?.ms ? b.track.total - this.pos.ms - (performance.now() - this.pos.at)*(b.rate ?? 1) : 0; }
   end(turn) { turn.closed = true; turn.wake(); }
 
   stop() {

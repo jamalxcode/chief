@@ -73,7 +73,12 @@ export const ROOMS = {
   day:     [[1.04, 1.02, .99], [.92, .9, .88]],
   sunset:  [[1.1, .93, .76], [.79, .67, .59]],
   night:   [[.99, .84, .68], [.74, .62, .53]],
+  'car-day': [[.9, .9, .92], [1.06, 1.04, 1.02]], 'car-sunset': [[.84, .7, .62], [1.08, .88, .72]], 'car-night': [[.62, .56, .54], [.86, .72, .58]],
+  'cafe-day': [[1, .96, .9], [.92, .86, .78]], 'cafe-sunset': [[1.04, .88, .7], [.88, .73, .58]], 'cafe-night': [[.96, .8, .62], [.88, .71, .54]],
+  'balcony-day': [[1.02, 1.02, 1.03], [1, .99, .98]], 'balcony-sunset': [[.94, .78, .72], [1, .82, .7]], 'balcony-night': [[.66, .62, .66], [.92, .74, .56]],
 };
+// Only the diwaniya has a pot of karak on the table. The names of the other places have a dash in them.
+const placeOf = name => name.includes('-') ? name.split('-')[0] : 'diwaniya', steams = name => +!name.includes('-');
 const LIT = 'uniform vec3 lightL,lightR; varying float across;', AT = 'across=clamp(pos.x/512.,0.,1.);';
 
 // zone: how much is lower face, inside the face, eyelid, and below the eye.
@@ -127,7 +132,7 @@ void main(){float g=irisR>0.?1.-smoothstep(irisR*.9,irisR*2.3,distance(a,iris.xy
   gl_FragColor=vec4(texture2D(A,a-iris.zw*g,soft).rgb*s*mix(lightL,lightR,across),1.);}`;
 // The room, filling the stage like a photo behind him, and fading from one hour to the next.
 const ROOM_VS = `attribute vec2 pos; uniform vec2 fit; varying vec2 a; void main(){a=pos*fit*vec2(.5,-.5)+.5;gl_Position=vec4(pos,0.,1.);}`;
-const ROOM_FS = `precision highp float; uniform sampler2D A,B; uniform float turn,t,still; uniform vec2 sway; varying vec2 a;
+const ROOM_FS = `precision highp float; uniform sampler2D A,B; uniform float turn,t,still,karak; uniform vec2 sway; varying vec2 a;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.7,78.2)))*437.5);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 void main(){
@@ -139,7 +144,7 @@ void main(){
   vec2 q=vec2((p.x-.122-curl)/(.013+.03*up),p.y);
   float plume=exp(-q.x*q.x)*smoothstep(0.,.1,up)*smoothstep(1.,.15,up);
   float wisp=smoothstep(.25,.8,noise(vec2(q.x*1.3+noise(vec2(p.y*16.+t*.7,1.))*1.6,p.y*15.+t*.8)));
-  c=mix(c,vec3(1.,.94,.86)*(.42+.62*smoothstep(.1,.6,c.r)),still*plume*wisp*.7);
+  c=mix(c,vec3(1.,.94,.86)*(.42+.62*smoothstep(.1,.6,c.r)),still*karak*plume*wisp*.7);
   gl_FragColor=vec4(c,1.);}`;
 
 export class Face {
@@ -226,7 +231,7 @@ export class Face {
     this.seat = name;
     if (name) {
       const load = n => this.rooms[n] ??= fetch(`assets/rooms/${n}.webp`).then(r => { if (!r.ok) throw Error(`${n}: ${r.status}`); return r.blob(); }).then(b => createImageBitmap(b)).then(im => ({ratio: im.width/im.height, texture: this.texture(im)}));
-      try { const [view] = await Promise.all([load(name), this.cut()]); if (this.seat !== name) return; name = {name, view, light: ROOMS[name], at: performance.now(), from: this.room}; name.from && (name.from.from = null); }
+      try { const [view] = await Promise.all([load(name), this.cut()]); if (this.seat !== name) return; name = {name, view, light: ROOMS[name], at: performance.now(), from: this.room, moved: !!this.room && placeOf(this.room.name) !== placeOf(name)}; name.from && (name.from.from = null); }
       catch (e) { console.error(e); this.seat = this.room?.name ?? null; delete this.rooms[name]; return; }
     }
     this.room = name; document.body.toggleAttribute('data-room', !!name);
@@ -641,7 +646,7 @@ export class Face {
 
   // The light on him now, easing over when the room changes.
   lit() {
-    const r = this.room; this.turn = r?.from ? Math.min(1, (performance.now() - r.at)/2500) : 1;
+    const r = this.room; this.turn = r?.from ? Math.min(1, (performance.now() - r.at)/(r.moved ? 500 : 2500)) : 1;
     const plain = [[1, 1, 1], [1, 1, 1]], to = r?.light ?? plain, from = r?.from?.light ?? to;
     this.light = to.map((side, i) => side.map((v, k) => from[i][k] + (v - from[i][k])*this.turn));
   }
@@ -653,7 +658,7 @@ export class Face {
     // The view sways a touch, as if someone held the camera, and he moves less than the wall behind him.
     const t = performance.now(), still = this.calm.matches ? 0 : 1;
     gl.uniform1f(p.u('t'), t/1000 % 3600); gl.uniform1f(p.u('still'), still); gl.uniform2f(p.u('sway'), drift(t*.35, 7)*.006*still, drift(t*.3, 9)*.004*still);
-    gl.uniform1f(p.u('turn'), this.turn); gl.uniform2f(p.u('fit'), Math.min(1, wide), Math.min(1, 1/wide));
+    gl.uniform1f(p.u('turn'), this.turn); gl.uniform1f(p.u('karak'), (from ? steams(from.name) : steams(this.room.name))*(1 - this.turn) + steams(this.room.name)*this.turn); gl.uniform2f(p.u('fit'), Math.min(1, wide), Math.min(1, 1/wide));
     const loc = p.a('pos'); gl.bindBuffer(gl.ARRAY_BUFFER, this.wallBuf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

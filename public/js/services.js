@@ -105,21 +105,25 @@ async function post(url, body, signal) {
 function calls() {
   if (!('serviceWorker' in navigator && 'PushManager' in window)) return null;
   const now = async () => (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription() ?? null;
-  const tell = (kind, address) => post('api/calls', {kind, address, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone}).then(r => r.json());
+  const tell = (kind, address, more) => post('api/calls', {kind, address, ...more, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone}).then(r => r.json());
   return {
     on: async () => Notification.permission === 'granted' && !!await now(),
-    async start() {
+    // What he may do: message you first, ring at the times you set, or both. With neither it all goes.
+    async set({messages, dates}) {
+      if (!messages && !dates.length) return this.stop();
       if (await Notification.requestPermission() !== 'granted') throw {code: 'not_granted'};
       await navigator.serviceWorker.register('calls.js');
       const worker = await navigator.serviceWorker.ready, {publicKey} = await tell('badge');
       const key = Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
       const to = await worker.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key});
-      await tell('on', to.endpoint);
+      await tell('dates', to.endpoint, {messages, dates: dates.map(({at, daily}) => ({at, daily}))});
     },
+    // The notification of a call has done its work once he is ringing here.
+    seen: () => navigator.serviceWorker.getRegistration().then(r => r?.getNotifications({tag: 'chief-call'})).then(all => all?.forEach(n => n.close())).catch(() => {}),
     async stop() { const to = await now(); if (to) { await tell('off', to.endpoint).catch(() => {}); await to.unsubscribe(); } await caches.delete('chief-calls'); },
     async tell(kind) { const to = await now(); return to ? tell(kind, to.endpoint) : {ok: false}; },
     // What he may use when he writes, kept in this browser: his notes and the last few lines.
-    async keep(about) { if (await now()) await (await caches.open('chief-calls')).put('/about', Response.json({...about, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, at: Date.now()})); },
+    async keep(about) { const to = await now(); if (to) await (await caches.open('chief-calls')).put('/about', Response.json({...about, address: to.endpoint, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, at: Date.now()})); },
     // What he sent while you were away.
     async said() { const box = await caches.open('chief-calls'), r = await box.match('/said'); await box.delete('/said'); return r?.json(); },
   };
@@ -206,12 +210,12 @@ class Speaker {
   // Small sounds are made once per browser and kept, so they are ready the moment they fit.
   async prepare(quips, voice) {
     const kept = await caches.open('chief-quips-2').catch(() => null);
-    for (const {text, mood} of quips) {
-      const key = `https://quips.invalid/${voice}-${this.voiceId}/${encodeURIComponent(text)}`;
+    for (const {text, mood, cue} of quips) {
+      const key = `https://quips.invalid/${voice}-${this.voiceId}/${cue ? cue + '-' : ''}${encodeURIComponent(text)}`;
       if (this.quips.has(voice + text)) continue;
       try {
         let r = await kept?.match(key);
-        if (!r) { r = await post('api/speak', {text, voice, mood}); await kept?.put(key, r.clone()); }
+        if (!r) { r = await post('api/speak', {text, voice, mood, cue}); await kept?.put(key, r.clone()); }
         this.quips.set(voice + text, await this.shape(await this.read(r, text)));
       } catch { return; }
     }
@@ -421,9 +425,10 @@ class Listener {
     this.slack = 1;                             // see patience
     this.other = [];                            // signs that the last voice wasn't yours
     this.known = [];                            // the languages you have talked to him in before
-    // breath: you paused, with the words so far. resumed: you went on after it.
-    this.on = {level() {}, started() {}, ended() {}, cutIn() {}, lost() {}, breath() {}, resumed() {}};
-    this.partial = () => {}; this.stream = null; this.quipUntil = 0;
+    // breath: you paused, with the words so far. resumed: you went on after it. laughed: you did, with no words in
+    // it; `going` is true if you are already talking again.
+    this.on = {level() {}, started() {}, ended() {}, cutIn() {}, lost() {}, breath() {}, resumed() {}, laughed() {}};
+    this.partial = () => {}; this.stream = null; this.quipUntil = 0; this.nextSniff = 0;
     this.reset(); this.guard = true; this.deafUntil = 0;
   }
   onPartial(f) { this.partial = f; }
@@ -510,7 +515,7 @@ class Listener {
       if (this.quiet <= BREATH_MS) this.stream?.send(sound);
       if (this.quiet === BREATH_MS) {
         this.stream?.finish();
-        this.stream?.text().then(text => { if (text && this.talking && this.quiet >= BREATH_MS) { this.tone = this.ear.hear(this.pieces, text, false); this.on.breath(text, this.pieces.length*PIECE_MS); } });
+        this.stream?.text().then(text => { if (text && this.talking && this.quiet >= BREATH_MS) { this.tone = this.ear.hear(this.pieces, text, false); this.on.breath(text, this.pieces.length*PIECE_MS); } else if (text === '' && this.talking && this.quiet >= BREATH_MS) this.sniff(); });
       }
       if (this.quiet >= patience(this.stream?.settled, this.slack) || this.pieces.length*PIECE_MS >= LONGEST_MS) this.on.ended();
       return;
@@ -524,24 +529,49 @@ class Listener {
     } else if (this.pieces.length > LEAD) this.pieces.shift();
   }
 
-  // Sends off what was said and resolves with the words.
+  // A sound with no words in it may be a laugh. The live line can't tell, so the recording goes to one that can.
+  get voiced() { return (this.pieces.length - LEAD)*PIECE_MS - this.quiet; }
+  sniff() {
+    if (this.voiced < 350 || performance.now() < this.nextSniff) return;
+    this.nextSniff = performance.now() + 2000;
+    const me = this.sniffing = this.recorded(this.pieces).then(heard => {
+      if (heard.laugh && this.sniffing === me && this.talking) {
+        this.sniffing = null; const going = this.quiet < BREATH_MS;
+        if (!going) { this.talking = false; this.pieces = []; this.stream?.drop(); }
+        this.on.laughed(going);
+      }
+      return heard;
+    }, () => null);
+  }
+  async recorded(pieces) {
+    const form = new FormData();
+    form.set('language', this.language.slice(0, 2)); form.set('sound', wav(pieces), 'speech.wav');
+    for (const word of this.own) form.append('word', word);
+    const r = await ask('api/hear', {method: 'POST', body: form}), answer = await r.json().catch(() => ({}));
+    if (!r.ok) throw {code: answer.code ?? 'unavailable'};
+    return answer;
+  }
+
+  // Sends off what was said and resolves with the words. `laughed` is set when it was a laugh instead.
   async words() {
-    const {pieces, stream} = this;
-    this.spokeMs = (pieces.length - LEAD)*PIECE_MS - this.quiet;
+    const {pieces, stream, sniffing} = this;
+    this.spokeMs = this.voiced; this.laughed = false; this.sniffing = null;
     this.pieces = []; this.talking = false;
     if (stream && this.quiet < BREATH_MS) stream.finish();
     const quick = stream?.text();
     this.watch();
     const text = await Promise.race([quick, new Promise(r => setTimeout(r, 1500, null))]);
     const heard = text => { this.other = this.focus ? this.ear.stranger(pieces) : []; this.tone = this.ear.hear(pieces, text, !this.other.length); this.slack = Math.max(1, this.slack*.98); return text; };
-    if (typeof text === 'string') return heard(text);
+    if (text) return heard(text);
+    if (text === '') {
+      // No words. It was a laugh, or the live line missed something.
+      if (this.spokeMs < 350) return heard('');
+      const second = await (sniffing ?? this.recorded(pieces).catch(() => null));
+      this.laughed = !!second?.laugh && !second.text;
+      return heard(this.spokeMs > 800 && second?.text || '');
+    }
     stream?.close();                 // it isn't answering, so start afresh next time
-    const form = new FormData();
-    form.set('language', this.language.slice(0, 2)); form.set('sound', wav(pieces), 'speech.wav');
-    for (const word of this.own) form.append('word', word);
-    const r = await ask('api/hear', {method: 'POST', body: form});
-    const answer = await r.json().catch(() => ({}));
-    if (!r.ok) throw {code: answer.code ?? 'unavailable'};
+    const answer = await this.recorded(pieces); this.laughed = !!answer.laugh && !answer.text;
     return heard(answer.text);
   }
 }

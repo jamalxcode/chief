@@ -83,7 +83,8 @@ function corners(what) {
   what.addEventListener('pointerup', drop); what.addEventListener('pointercancel', drop);
 }
 
-// `answered(camera, how)` starts the talk; how is 'picked' (he rang you), 'back' (he rang you back) or 'dialled'.
+// `answered(camera, how)` starts the talk; how is 'picked' (he rang you), 'back' (he rang you back), 'date'
+// (he rang when he had promised to) or 'dialled'.
 // `dialled(camera)` runs inside the press and answers {ready, busy}: when the microphone is there, and whether he
 // can't take it now. `over(how)` is a call that never was. `ended()` closes the microphone and the camera.
 export function phone({face, dialled, answered, ended, over, seen, mic, camera}) {

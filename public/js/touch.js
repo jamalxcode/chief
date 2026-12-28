@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 
 // A press is felt at once: a light tick for most buttons, and two rising notes for the ones that set something
 // going. Phones that let a page vibrate do so too, by the phone's own settings. iPhones don't let a page.
-const WEIGHTY = '#send,#enter,#mic,#ring-me,#ring-answer,#ring-voice,#fix-send,#clear,#forget-all,#eyes-switch,#calls-switch,#install';
+const WEIGHTY = '#send,#enter,#mic,#ring-me,#ring-answer,#ring-voice,#fix-send,#clear,#forget-all,#eyes-switch,#calls-switch,#date-set,#dates-on,#install';
 let heardBy = () => {};
 export const whenTicking = f => { heardBy = f; };     // so the open microphone lets it pass
 export function feel(weighty = false) {
@@ -36,7 +36,7 @@ export async function busy(button, work, say, step) {
 // First steps, for someone new. Each ticks itself off when it is done.
 const STEPS = {talk: 'Press Talk and say hello', name: 'Tell him your name', call: 'Try a video call', home: 'Put him on your Home Screen: Menu, Settings'};
 // One line on the latest change, for someone who has been here before. A new id shows it again.
-export const NEWS = {id: '2026-12-28b', text: 'New: ring him with Video call and he picks up. Ask him to wink.'};
+export const NEWS = {id: '2026-12-28c', text: 'New: ask him to ring you at nine. Make him laugh. He gets about now, too.'};
 export function card({store, known}) {
   const home = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
   let done = store.get('steps', known ? null : []);        // null once it is over

@@ -31,10 +31,20 @@ export async function phoneCopy(what) {
   return new Blob([v], {type: 'audio/wav'});
 }
 
-// His diwaniya: an air conditioner's hum, and now and then a cup, a car or a door. Quieter while he
+// What each place sounds like all the time: how high the hiss goes, a hum, and what swells and fades in it.
+const BEDS = {
+  diwaniya: {top: 1500, hum: 119, much: .05},                                   // an air conditioner
+  car: {top: 520, hum: 58, much: .16},                                          // the engine idling, windows up
+  cafe: {top: 1300, hum: 98, much: .03, swell: [[380, .9, 2.3], [720, .7, 3.7]]},   // people talking, far off
+  balcony: {top: 900, hum: 0, much: 0, swell: [[260, 1.7, .13], [1500, .35, .09]]},  // the sea
+};
+// And what happens there now and then.
+export const HAPPENS = {diwaniya: ['sip', 'car', 'door', 'sip'], car: ['car', 'horn', 'sip', 'car'], cafe: ['sip', 'steam', 'cup', 'door'], balcony: ['sip', 'car', 'sip', 'horn']};
+
+// The place he is in: a sound that never stops, and now and then a cup, a car or a door. Quieter while he
 // listens, as phones do, so it never gets in the way of hearing you.
 export class Room {
-  start() {
+  start(place = 'diwaniya') {
     if (this.out) return;
     const ctx = this.ctx = sounds(), out = this.out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination);
     let brown = 0;
@@ -42,9 +52,16 @@ export class Room {
     // The two ends are blended, or the loop would click.
     const d = bed.buffer.getChannelData(0), n = ctx.sampleRate/2 | 0; for (let i = 0; i < n; i++) d[i] = d[i]*(i/n) + d[d.length - n + i]*(1 - i/n);
     bed.loopEnd = bed.buffer.duration - .5;
-    const hum = ctx.createOscillator(), little = ctx.createGain(); hum.frequency.value = 119; little.gain.value = .05; hum.connect(little).connect(out);
-    bed.connect(filter(ctx, 'highpass', 90)).connect(filter(ctx, 'lowpass', 1500)).connect(out);
-    this.playing = [bed, hum]; this.playing.forEach(s => s.start()); this.loud(false);
+    const {top, hum: hz, much, swell = []} = BEDS[place] ?? BEDS.diwaniya;
+    const hum = ctx.createOscillator(), little = ctx.createGain(); hum.frequency.value = hz; little.gain.value = much; hum.connect(little).connect(out);
+    bed.connect(filter(ctx, 'highpass', 90)).connect(filter(ctx, 'lowpass', top)).connect(out);
+    this.playing = [bed, hum];
+    // A band of the noise that comes and goes: voices a few times a second, waves every several.
+    for (const [band, size, often] of swell) for (const [times, share] of [[1, .6], [1.37, .4]]) {
+      const g = ctx.createGain(), slow = ctx.createOscillator(), depth = ctx.createGain(); g.gain.value = size*share; slow.frequency.value = often*times; depth.gain.value = size*share*.9;
+      slow.connect(depth).connect(g.gain); bed.connect(filter(ctx, 'bandpass', band*times, {Q: 1.1})).connect(g).connect(out); this.playing.push(slow);
+    }
+    this.playing.forEach(s => s.start()); this.loud(false);
   }
   loud(yes) { this.speaking = yes; this.out?.gain.setTargetAtTime(this.muted ? 0 : yes ? .042 : .018, this.ctx.currentTime, yes ? .12 : .5); }
   mute(yes) { this.muted = yes; this.loud(this.speaking); }
@@ -58,6 +75,8 @@ export class Room {
     const rush = (type, hz, much, up, long) => { const s = ctx.createBufferSource(), g = ctx.createGain(), f = filter(ctx, type, hz, {Q: .7}); s.buffer = noise(ctx, up + long, () => Math.random()*2 - 1); g.gain.setValueAtTime(.00002, at); g.gain.exponentialRampToValueAtTime(much, at + up); g.gain.exponentialRampToValueAtTime(.00002, at + up + long); s.connect(f).connect(g).connect(to); s.start(at); return f; };
     if (what === 'cup') { const r = .96 + Math.random()*.08; for (const from of [at, at + .07 + Math.random()*.04]) [[2150, .012, .16], [3480, .008, .11], [5230, .004, .07]].forEach(([hz, m, l]) => ring(hz*r, m*(from === at ? 1 : .5), l, from)); ring(210, .014, .07); }
     if (what === 'car') { const f = rush('bandpass', 420, .02, 2.2, 2.6); f.frequency.setValueAtTime(520, at); f.frequency.linearRampToValueAtTime(330, at + 4.6); }
+    if (what === 'horn') for (const from of [at, at + .34]) { ring(415, .006, .24, from); ring(494, .005, .24, from); }
+    if (what === 'steam') { rush('highpass', 3200, .01, .12, .9); ring(180, .01, .06, at + 1.05); }
     if (what === 'door') { ring(92, .05, .22); ring(148, .025, .16); rush('lowpass', 700, .018, .004, .16); }
   }
 }

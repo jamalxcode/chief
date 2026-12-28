@@ -28,7 +28,7 @@ self.onmessage = ({data: {picture, time}}) => {
     if (points) {
       const xs = points.map(p => p.x), ys = points.map(p => p.y), left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
       const much = name => shapes?.categories.find(c => c.categoryName === name)?.score ?? 0;
-      seen.face = {x: (left + right)/2, y: (top + bottom)/2, size: bottom - top, smile: (much('mouthSmileLeft') + much('mouthSmileRight'))/2};
+      seen.face = {x: (left + right)/2, y: (top + bottom)/2, size: bottom - top, smile: (much('mouthSmileLeft') + much('mouthSmileRight'))/2, open: much('jawOpen')};
     }
     if (hands) {
       const {landmarks: [hand], gestures: [[best] = []] = []} = hands.recognizeForVideo(picture, time);

@@ -1,11 +1,11 @@
-// Notices you without words while the camera is on: a smile, a wave, a thumbs up, where you are, and when
+// Notices you without words while the camera is on: a smile, a laugh, a wave, a thumbs up, where you are, and when
 // you leave or come back. It all happens on this device; see watch-worker.js.
-const SMILE = {on: .62, off: .4, hold: 350, again: 9000}, GONE_MS = 5000, BACK_MS = 500, KNOWN_MS = 1500, WAVE = {within: 1700, again: 15000};
+const SMILE = {on: .62, off: .4, hold: 350, again: 9000}, LAUGH = {smile: .55, open: .2, hold: 300, again: 5000}, GONE_MS = 5000, BACK_MS = 500, KNOWN_MS = 1500, WAVE = {within: 1700, again: 15000};
 
 // Turns what the worker sees, moment by moment, into things worth reacting to.
 export class Noticer {
   constructor(on) { this.on = on; this.palms = []; this.next = {}; this.reset(); }
-  reset() { this.since = this.last = this.away = null; this.smiling = null; this.palms = []; }
+  reset() { this.since = this.last = this.away = null; this.smiling = this.laughing = null; this.palms = []; }
   // Whether this may happen now, and if so not again for a while.
   once(what, now, ms) { if (now < (this.next[what] ?? 0)) return false; this.next[what] = now + ms; return true; }
 
@@ -17,6 +17,9 @@ export class Noticer {
         if (now - this.since >= BACK_MS) { const gone = this.since - this.away; this.away = null; this.on.back(gone); }
       } else this.since ??= now;
       this.last = now;
+      // A wide smile with the mouth open. Saying "aa" opens it as far, but without the smile.
+      if (face.smile > LAUGH.smile && face.open > LAUGH.open) { this.laughing ??= now; if (now - this.laughing >= LAUGH.hold && this.once('laugh', now, LAUGH.again)) { this.next.smile = now + SMILE.again; this.on.laugh?.(); } }
+      else this.laughing = null;
       if (face.smile < SMILE.off) this.smiling = null;
       else if (face.smile > SMILE.on) {
         this.smiling ??= now;
