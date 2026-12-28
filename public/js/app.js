@@ -1000,8 +1000,8 @@ chips($('page-languages'), Object.keys(LANGUAGES), name => { store.set('page', n
 services.then(s => {
   if (!(eyes = s.eyes ?? null)) return;
   const draw = () => { $('sight').hidden = !eyes.stream; $('eyes-switch').textContent = t(eyes.stream ? 'Turn the camera off' : 'Turn the camera on'); };
-  $('sight').prepend(eyes.video); $('eyes').hidden = false; draw();
-  eyes.onopen = () => { draw(); drawCall(); seer?.stop(); seer = watch(eyes.video, NOTICES); };
+  $('sight').prepend(eyes.frame); $('eyes').hidden = false; draw();
+  eyes.onopen = () => { draw(); drawCall(); seer?.stop(); seer = watch(eyes, NOTICES); };
   eyes.onstop = () => { draw(); drawCall(); seer?.stop(); seer = null; face.see(null); };
   $('sight-stop').onclick = () => eyes.close();
   $('eyes-switch').onclick = async () => {

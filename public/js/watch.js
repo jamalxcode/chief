@@ -52,23 +52,49 @@ function waves(palms) {
   return turns >= 2;
 }
 
-// Watches a video element until told to stop.
-export function watch(video, on) {
+// On the inner screen of an iPhone Duo, Safari hands over the camera a quarter turn off (WebKit bug 329983), and the
+// picture's shape doesn't give it away. Your face does. `take` gets how far your head leans clockwise in a picture
+// that was turned by `tried` quarters, or null where no face was found, and answers with the turn that stands you
+// upright once it is sure. A face lying down is often missed, so without one `next` is another turn to try.
+export class Upright {
+  constructor(turn = 0) { this.turn = this.next = turn; this.sure = 0; this.want = null; this.missed = 0; }
+  take(lean, tried) {
+    const off = Math.round((lean ?? 0)/90);
+    if (lean === null || Math.abs(lean - off*90) > 32) {
+      // The first look after a turn often finds nothing, since the face is still sought where it was.
+      if (++this.missed > (this.next === this.turn ? 6 : 2)) { this.next = (this.next + 1) % 4; this.missed = 0; }
+      this.sure = 0; return this.turn;
+    }
+    const turn = (tried - off + 4) % 4; this.missed = 0;
+    this.sure = turn === this.want ? this.sure + 1 : 1; this.want = this.next = turn;
+    if (this.sure >= 4) this.turn = turn;
+    return this.turn;
+  }
+}
+
+// Watches what his eyes see until told to stop.
+export function watch(eyes, on) {
+  const {video} = eyes, upright = eyes.turns && new Upright(eyes.turn);
   const noticer = new Noticer(on), worker = new Worker(new URL('./watch-worker.js', import.meta.url));
   let timer = 0, over = false;
   const look = async () => {
     if (over) return;
     if (!video.videoWidth || video.paused) { timer = setTimeout(look, 200); return; }
-    const wide = 320, picture = await createImageBitmap(video, {resizeWidth: wide, resizeHeight: Math.round(wide*video.videoHeight/video.videoWidth)}).catch(() => null);
+    const wide = 320, turn = upright ? upright.next : 0;
+    const picture = await (turn ? createImageBitmap(eyes.shot(wide, turn)) : createImageBitmap(video, {resizeWidth: wide, resizeHeight: Math.round(wide*video.videoHeight/video.videoWidth)})).catch(() => null);
     if (over) return picture?.close();
-    if (picture) worker.postMessage({picture, time: performance.now()}, [picture]); else timer = setTimeout(look, 200);
+    if (picture) worker.postMessage({picture, turn, time: performance.now()}, [picture]); else timer = setTimeout(look, 200);
   };
   worker.onmessage = ({data}) => {
     if (over) return;
     if (data.ready) return look();
     // Without it he simply notices less; the call goes on.
     if (data.failed) { console.warn('watching:', data.failed); if (data.time === undefined) return; }
-    else noticer.take(data, performance.now());
+    else {
+      if (upright) eyes.face(upright.take(data.face?.roll ?? null, data.turn));
+      // What he saw while trying another way up says nothing about you.
+      noticer.take(!upright || data.turn === upright.turn ? data : {face: undefined, hand: undefined}, performance.now());
+    }
     timer = setTimeout(look, 70);
   };
   worker.onerror = e => console.warn('watching:', e.message);

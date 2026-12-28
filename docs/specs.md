@@ -124,3 +124,12 @@ How he talks: his voice changes with what he says, and he can answer with a look
 | 2.2 | A new line says what changed, in English and Arabic |
 | 4.1 | The first sentence never waits for a breath |
 | 5.1 | No new choices on any screen |
+
+### 28 December 2026, eighth release
+
+On an opened iPhone Duo your camera picture stood sideways, a fault in Safari. He turns it upright by your face.
+
+| Rule | What was checked |
+|---|---|
+| 3.1 | Your picture stands upright and mirrored on every screen of the call, folded and opened |
+| 5.1 | No button for it: it is put right by itself |
