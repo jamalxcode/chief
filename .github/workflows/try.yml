@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm}
       - run: npm ci
-      - run: node tools/gap.mjs
+      - run: node tools/burst.mjs
         env:
           ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
           ELEVENLABS_API_KEY: "${{ secrets.ELEVENLABS_API_KEY }}"
