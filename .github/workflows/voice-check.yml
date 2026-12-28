@@ -1,5 +1,3 @@
-# Started by hand: has him say one line as each character in his stories, then reads every line back, to see
-# that he is understood and that none of the directions is spoken aloud. Costs a few cents.
 name: Check his story voices
 on: {workflow_dispatch: {}}
 permissions: {contents: read}
@@ -7,19 +5,11 @@ jobs:
   voices:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - env:
-          KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-          VOICE: KylrHp6ZWnFm3rme6tlU
+      - env: {KEY: "${{ secrets.ELEVENLABS_API_KEY }}", VOICE: KylrHp6ZWnFm3rme6tlU}
         run: |
-          mkdir out; KEY=$(tr -d '[:space:]' <<< "$KEY")
-          line='يا ولد، منو اللي قاعد يطق الباب بهالليل؟ روح شوف، ولا تتأخر علي.'
-          node -e "import('./public/js/persona.js').then(({CAST}) => { console.log('chief||1'); for (const [who, {how, rate}] of Object.entries(CAST)) console.log(who + '|[' + how + '] |' + rate); })" > cast
-          while IFS='|' read -r who how rate; do
-            jq -n --arg t "$how$line" '{text: $t, model_id: "eleven_v4_turbo", language_code: "ar", voice_settings: {similarity_boost: .75, stability: .4}}' |
-              curl -sS -m 90 -o "out/$who.mp3" -H "xi-api-key: $KEY" -H 'content-type: application/json' "https://api.elevenlabs.io/v1/text-to-speech/$VOICE?output_format=mp3_44100_64" -d @-
-            heard=$(curl -sS -m 60 -H "xi-api-key: $KEY" -F model_id=scribe_v2 -F language_code=ar -F tag_audio_events=true -F timestamps_granularity=none -F "file=@out/$who.mp3" https://api.elevenlabs.io/v1/speech-to-text | jq -c '.text // .')
-            echo "::notice::$who $how, $(stat -c %s "out/$who.mp3") bytes, heard back: $heard"
-          done < cast
-          # For listening to, from the log.
+          mkdir out; KEY=$(tr -d '[:space:]' <<< "$KEY"); i=0
+          for t in '[laughs] هههههه' '[laughs]' '[laughs hard] ههههههههه' '[chuckles] هه' '[laughs] هههه شدعوة!' 'إي والله صج' '[sighs]' '[coughs]'; do i=$((i+1))
+            jq -n --arg t "$t" '{text: $t, model_id: "eleven_v4_turbo", language_code: "ar", voice_settings: {similarity_boost: .75, stability: .3}}' | curl -sS -m 90 -o "out/$i.mp3" -H "xi-api-key: $KEY" -H 'content-type: application/json' "https://api.elevenlabs.io/v1/text-to-speech/$VOICE?output_format=mp3_44100_64" -d @-
+            for ev in true false; do heard=$(curl -sS -m 60 -H "xi-api-key: $KEY" -F model_id=scribe_v2 -F language_code=ar -F tag_audio_events=$ev -F timestamps_granularity=none -F "file=@out/$i.mp3" https://api.elevenlabs.io/v1/speech-to-text | jq -c '.text // .'); echo "SEE $t | $(stat -c %s out/$i.mp3) | events $ev | $heard"; done
+          done
           for f in out/*.mp3; do echo "CLIP $f $(base64 -w0 "$f")"; done
