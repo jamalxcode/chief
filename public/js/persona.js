@@ -12,6 +12,10 @@ export const CAST = {
   child: {how: 'small excited child', rate: 1.18}, woman: {how: 'gentle woman', rate: 1.15}, old: {how: 'frail old man, slow', rate: .97},
   giant: {how: 'deep booming voice', rate: .82}, sly: {how: 'sly, scheming', rate: 1.05}, whisper: {how: 'whispering', rate: 1},
 };
+// How he says a sentence, when it isn't his everyday way. `breath` is put in by the page, before a long one.
+export const WAYS = {
+  fast: 'speaking fast, excited', slow: 'slowly, letting each word land', low: 'lowering his voice, confiding', loud: 'raising his voice', laughing: 'laughing while speaking',
+};
 // The mood you choose for him, on top of what each moment calls for.
 export const MANNERS = {
   natural: '',
