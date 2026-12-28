@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#24232a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Chief">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/192.png">
 <link rel="apple-touch-icon" href="icons/180.png">
@@ -19,6 +20,7 @@
   <h1>Chief</h1>
   <span id="sound-slot"></span>
   <button id="sound" data-t type="button" aria-pressed="true">Sound on</button>
+  <button id="ring-me" data-t type="button" hidden>Video call</button>
   <button id="open-panel" type="button" aria-expanded="false" aria-controls="panel" data-t>Menu</button>
   <claude-share></claude-share>
 </header>
@@ -54,6 +56,34 @@
   </section>
 </main>
 
+<section id="ring" hidden role="dialog" data-t="label" aria-label="Chief is calling">
+  <img src="icons/192.png" alt="">
+  <h2>Chief</h2>
+  <p data-t>Video call…</p>
+  <div class="keys">
+    <button id="ring-decline" class="end" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#hang"/></svg><span data-t>Decline</span></button>
+    <button id="ring-voice" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mike"/></svg><span data-t>Voice only</span></button>
+    <button id="ring-answer" class="yes" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cam"/></svg><span data-t>Answer</span></button>
+  </div>
+  <p class="hint" data-t>Answer turns on your microphone and camera. With each thing you say, and when he speaks first, one small picture goes to Claude. Your smile and movement are read on this device and never sent.</p>
+</section>
+<section id="call" hidden data-t="label" aria-label="Video call">
+  <p id="call-who"><b>Chief</b> <span id="call-time"></span></p>
+  <p id="call-note" role="status" hidden></p>
+  <div class="keys">
+    <button id="call-mic" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mike"/><path class="slash" d="M4 3l16 18"/></svg><span></span></button>
+    <button id="call-camera" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cam"/><path class="slash" d="M4 3l16 18"/></svg><span></span></button>
+    <button id="call-captions" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#words"/></svg><span data-t>Captions</span></button>
+    <button id="call-end" class="end" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#hang"/></svg><span data-t>End</span></button>
+  </div>
+</section>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="mike"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></g>
+  <g id="cam"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></g>
+  <g id="words"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M6.5 11h4M13 11h4.5M6.5 15h7M16 15h1.5"/></g>
+  <g id="hang"><path d="M3 14.5c5-5 13-5 18 0l-2.6 2.8-3.6-1.6v-2.6a10 10 0 0 0-5.6 0v2.6l-3.6 1.6z"/></g>
+</defs></svg>
+
 <aside id="panel" hidden aria-label="Conversation and settings">
   <div class="row"><h2 data-t>Conversation</h2><button id="close-panel" data-t type="button">Close</button></div>
   <ol id="log"></ol>
@@ -81,7 +111,7 @@
   <div id="focus" class="chips" role="group" data-t="label" aria-label="Ignore other people and the TV"></div>
   <div id="eyes" class="group" hidden>
     <h2 data-t>Let him see you</h2>
-    <p class="hint" data-t>Off until you turn it on, each time you open the page. While it’s on, one small picture from your camera goes to Claude, made by Anthropic, with each thing you say. This site keeps no copy. Anthropic may keep what it receives for up to 30 days.</p>
+    <p class="hint" data-t>Off until you turn it on, each time you open the page. While it’s on, one small picture from your camera goes to Claude, made by Anthropic, with each thing you say and when he speaks first. Your smile, waves and movement are read on this device and never sent. This site keeps no copy. Anthropic may keep what it receives for up to 30 days.</p>
     <button id="eyes-switch" class="plain" type="button"></button>
   </div>
   <div id="calls" class="group" hidden>

@@ -3,6 +3,8 @@ import {Voice} from './voice.js';
 import {reply} from './brain.js';
 import {connect, unfinished, net} from './services.js';
 import {MANNERS} from './persona.js';
+import {phone as telephone, REMARKS} from './phone.js';
+import {watch} from './watch.js';
 import {EARS, languageOf} from './languages.js';
 import {VERSION} from './version.js';
 import {t, language, LANGUAGES} from './i18n.js';
@@ -27,7 +29,7 @@ function setState(s) {
   document.body.dataset.live = live;
   $('mic-label').textContent = t((live ? LIVE_LABELS : LABELS)[s]);
   if (live && ears?.words && (s === 'thinking' || s === 'speaking')) ears.watch(s === 'speaking');
-  sign({listening: 'listening', thinking: 'thinking', speaking: 'speaking'}[s]);
+  sign({listening: 'listening', thinking: 'thinking', speaking: 'speaking'}[s] ?? null);
 }
 // Always in sight while you talk: what he is doing, and whether he caught what you said.
 const SIGNS = {listening: 'Listening', hearing: 'Hearing you', waiting: 'Take your time', thinking: 'Thinking', speaking: 'Talking', missed: 'Didn’t catch that', passed: 'Let that pass', offline: 'Connection lost'};
@@ -37,9 +39,13 @@ function sign(kind = shown) {
   if (!net.up) kind = 'offline';
   $('sign').hidden = !kind; $('sign').dataset.is = kind ?? '';
   if (kind) $('sign').textContent = t(SIGNS[kind]);
+  if (!phone?.on) return;
+  // On a call he shows it in his face, so only trouble is written.
+  phone.clear(net.up); phone.note({missed: SIGNS.missed, offline: 'Reconnecting…'}[kind] ?? (held ? 'You’re muted' : ''), kind === 'offline' || held);
 }
-net.on = up => { sign(); status(up ? 'Back online.' : 'The internet dropped. He’ll carry on by himself when it’s back.'); };
-const status = text => { $('status').textContent = t(text); };
+net.on = up => { sign(); if (!phone?.on) status(up ? 'Back online.' : 'The internet dropped. He’ll carry on by himself when it’s back.'); };
+const status = (text, usual = false) => { $('status').textContent = t(text); if (text && !usual && phone?.on) phone.note(text); };
+let phone = null;
 const caption = text => { $('caption').textContent = t(text); };
 
 function setMood(mood, gesture, level) {
@@ -74,7 +80,7 @@ const NO_SOUND = {
   voice_key: 'You can’t hear Chief: ElevenLabs refused the key. His words are shown here instead.',
   muted: 'Sound is off. Press here to hear Chief.',
 };
-function noSound(text) { $('no-sound').hidden = !text; $('no-sound').textContent = text ? t(text) : ''; }
+function noSound(text) { if (text && phone?.on) phone.captions(true); $('no-sound').hidden = !text; $('no-sound').textContent = text ? t(text) : ''; }
 $('test-sound').onclick = async () => {
   const say = text => { $('sound-report').hidden = false; $('sound-report').textContent = text; };
   interrupt(); setState('idle'); if (live) mute(); setMuted(false);
@@ -185,7 +191,7 @@ function interrupt() {
 let away = minutesSince();
 function minutesSince() { const last = store.get('last', 0); return last ? Math.floor((Date.now() - last)/60000) : 0; }
 let spoken = false, eyes = null;
-const about = () => ({notes: notes.map(n => n.text), minutesAway: away, hears: ears?.language, sight: eyes?.look(), manner,
+const about = () => ({notes: notes.map(n => n.text), minutesAway: away, hears: ears?.language, sight: eyes?.look(), manner, phone: phone?.on ? 'on' : undefined,
   ...(spoken && {tone: ears?.tone, open: live && ears?.focus, voice: ears?.other})});
 const late = () => { const h = new Date().getHours(); return h >= 23 || h < 5; };
 
@@ -202,9 +208,9 @@ function forgetEarly() { early?.control.abort(); early = null; }
 
 // Answers `text`, or with greet speaks first.
 // `waited`: you broke off and said no more. `meant`: he let it pass, and you said it was for him.
-async function send(text, {greet = false, nudge = false, aloud = false, waited = false, meant = false} = {}) {
+async function send(text, {greet = false, nudge = false, aloud = false, waited = false, meant = false, picked = false} = {}) {
   text = text.trim();
-  const first = greet || nudge;     // he speaks without being asked
+  const first = greet || nudge || picked;     // he speaks without being asked
   if (!text && !first) return settle();
   interrupt(); closeFix();
   const ready = early?.text === text ? early : null;
@@ -219,6 +225,8 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
   status(''); setState('thinking');
   // A tired or low voice gets a gentler face, before he has a word to say.
   setMood(aloud && ears.tone?.filter(w => ['quieter', 'lower', 'flatter', 'slower'].includes(w)).length > 1 ? 'soft' : 'thinking');
+  // Picking up, he looks at you, not away.
+  if (picked) { face.mode = 'listening'; setMood('smile'); }
 
   const sample = await brain;
   if (me.signal.aborted) return;
@@ -232,8 +240,8 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
 
   const turn = voice.open(), beats = [], said = me.said = {beats, saved: false};
   // Instead of answering he may wait for the rest, or take it that you were talking to someone else.
-  let instead = null;
-  const onNote = known => (kind, what) => { if (kind === 'wait' || kind === 'ignore') instead = kind; else note(kind, what, known); };
+  let instead = null, leaving = false;
+  const onNote = known => (kind, what) => { if (kind === 'wait' || kind === 'ignore') instead = kind; else if (kind === 'hangup') leaving = true; else note(kind, what, known); };
   try {
     const onBeat = b => { if (!beats.length) face.inhale(); beats.push(b); voice.say(turn, b); };
     if (ready) {
@@ -242,7 +250,7 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
       ready.kept.forEach(n => keep(...n)); ready.keep = keep;
       await ready.done;
     } else {
-      await reply(sample, history, {signal: me.signal, greet, nudge, waited, meant, ...about(), onBeat, onNote: onNote([...notes])});
+      await reply(sample, history, {signal: me.signal, greet, nudge, waited, meant, ...about(), ...(picked && {phone: 'picked'}), onBeat, onNote: onNote([...notes])});
     }
     if (me.signal.aborted) return;
     if (!beats.length && instead && aloud) {
@@ -256,6 +264,8 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
     const finished = await turn.done;
     if (me !== job) return;
     job = null;
+    // He has said goodbye, so he hangs up, a moment later.
+    if (leaving && phone?.on) { setState('idle'); setTimeout(() => { if (state === 'idle') phone.end(); }, 700); return; }
     if (!finished) $('caption').textContent = beats.map(b => b.text).join(' ');
     settle();
   } catch (e) {
@@ -495,18 +505,19 @@ function listen() {
 }
 
 // Opens the conversation.
-async function converse() {
+async function converse({picked = null} = {}) {
   interrupt();
   live = true; carried = ''; misses = 0; opened = lastWords = performance.now();
   drawHeard(''); caption('I’m listening.');
-  setState('idle'); setMood('soft'); status('Waiting for the microphone…');
+  setState('idle'); setMood('soft'); status('Waiting for the microphone…', true);
   try { await ears.open?.(); }
   catch (e) {
     mute(e?.code === 'not_granted' ? micOff(e.bySystem) : 'I couldn’t reach the microphone. Press Talk to try again, or type.');
-    caption('You can type to me too.');
+    caption('You can type to me too.'); phone?.connected();
     return;
   }
   prepareQuips();
+  if (picked) { await picked; if (!live || !phone.on) return; phone.connected(); return send('', {picked: true}); }
   if (!live || state !== 'idle') return;
   // He speaks first when you come back after a while, or for the first time.
   await caughtUp;
@@ -519,7 +530,7 @@ function startListening() {
   finals = partial = ''; words = 0;
   setState('listening');
   quietSince = performance.now();
-  status(MIC_ON[ears.language]);
+  status(MIC_ON[ears.language], true);
   if (ears.words) return ears.listen();
   const me = ++round;
   ears.start().catch(e => {
@@ -533,12 +544,12 @@ function startListening() {
 
 // Closes the conversation and the microphone.
 function mute(why = 'Microphone off. Press Talk to start again.') {
-  round++; live = false; carried = ''; forgetEarly(); clearTimeout(waiting);
+  round++; live = false; setHeld(false); carried = ''; forgetEarly(); clearTimeout(waiting);
   clearTimeout(quiet);
   if (ears?.close) ears.close(); else ears?.cancel?.();
   if (state === 'listening' || state === 'idle') { setState('idle'); setMood('soft'); caption('I’m here when you want me.'); }
   else setState(state);
-  status(why);
+  status(why); drawCall();
 }
 
 async function finishListening() {
@@ -587,7 +598,7 @@ function isEcho(said) {
 // After a few minutes without a word he stops listening, so a forgotten tab costs nothing.
 const PATIENCE = 4*60000;
 function stillThere() {
-  if (performance.now() - lastWords < PATIENCE) return true;
+  if (held || performance.now() - lastWords < PATIENCE) return true;
   mute('It’s been quiet, so I turned the microphone off. Press Talk to start again.');
   return false;
 }
@@ -597,17 +608,19 @@ setInterval(() => { if (live && state === 'listening' && !ears.talking) stillThe
 let quietSince = 0, nudges = 0;
 setInterval(() => {
   const long = [24, 65][nudges];
-  if (!long || !live || carried || !$('fix').hidden || !net.up || state !== 'listening' || ears.talking || (finals + partial).trim() || $('message').value || !history.length || performance.now() - quietSince < long*1000) return;
+  if (!long || !live || held || seer?.noticer.away != null || carried || !$('fix').hidden || !net.up || state !== 'listening' || ears.talking || (finals + partial).trim() || $('message').value || !history.length || performance.now() - quietSince < long*1000) return;
   nudges++;
   services.then(({where}) => { if (where === 'own' && live && state === 'listening' && !ears.talking) send('', {nudge: true}); });
 }, 1000);
 
 // The microphone never stays on behind another tab. It comes back when you do.
-let hidden = false;
+let hidden = false, seeing = false;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && live) { hidden = true; mute('Microphone off while you’re away.'); }
+  if (document.hidden && phone?.ringing) phone.decline();
+  if (document.hidden && live) { hidden = true; seeing = phone?.on && !!eyes?.stream; mute('Microphone off while you’re away.'); }
   else if (!document.hidden && hidden) {
     hidden = false;
+    if (phone?.on && seeing) eyes.open().catch(() => {});
     if (live) return;
     if (state === 'idle') return converse();
     live = true; setState(state); status('');   // let him finish first
@@ -631,7 +644,7 @@ function pressMic() {
 
 $('mic').onclick = pressMic;
 // Tapping him works too.
-$('stage').onclick = () => { if (ears?.handsFree && !live && $('gate').hidden) converse(); };
+$('stage').onclick = () => { if (!phone?.on && ears?.handsFree && !live && $('gate').hidden) converse(); };
 $('form').onsubmit = e => {
   e.preventDefault();
   const text = $('message').value;
@@ -663,11 +676,12 @@ function openPanel(open) {
   $('panel').hidden = !open;
   $('open-panel').setAttribute('aria-expanded', open);
   $('log').scrollTop = $('log').scrollHeight;
-  (open ? $('close-panel') : $('open-panel')).focus();
+  if (!phone?.on) (open ? $('close-panel') : $('open-panel')).focus();
 }
 $('open-panel').onclick = () => openPanel($('panel').hidden);
 $('close-panel').onclick = () => openPanel(false);
 addEventListener('keydown', e => {
+  if (e.key === 'Escape' && phone?.ringing) return phone.decline();
   if (e.key === 'Escape' && !$('fix').hidden) return closeFix();
   if (e.key !== 'Escape' || $('panel').hidden) return;
   e.preventDefault(); openPanel(false);
@@ -751,7 +765,8 @@ services.then(s => {
   if (!(eyes = s.eyes ?? null)) return;
   const draw = () => { $('sight').hidden = !eyes.stream; $('eyes-switch').textContent = t(eyes.stream ? 'Turn the camera off' : 'Turn the camera on'); };
   $('sight').prepend(eyes.video); $('eyes').hidden = false; draw();
-  eyes.onstop = draw;
+  eyes.onopen = () => { draw(); drawCall(); seer?.stop(); seer = watch(eyes.video, NOTICES); };
+  eyes.onstop = () => { draw(); drawCall(); seer?.stop(); seer = null; face.see(null); };
   $('sight-stop').onclick = () => eyes.close();
   $('eyes-switch').onclick = async () => {
     if (eyes.stream) return eyes.close();
@@ -761,6 +776,60 @@ services.then(s => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) eyes.close(); });
 });
 
+// What he notices without a word from you, all worked out on this device. A smile gets a smile at once. For a
+// wave, or when you come back, he says something short, if it isn't in the middle of your talk or his.
+let seer = null, wondered = -Infinity;
+const free = () => live && !held && state === 'listening' && !ears.talking && !carried && !(finals + partial).trim() && $('fix').hidden && net.up;
+function remark(kind, mood, seen) {
+  if (!free()) return false;
+  const lines = REMARKS[kind][ears.language], text = lines[Math.random()*lines.length | 0];
+  round++; if (!ears.words) ears.cancel();
+  remember('user', seen); remember('assistant', `[${mood}] ${text}`);
+  speakLine({text, mood});
+  return true;
+}
+const NOTICES = {
+  at({x, y}) { face.see((.5 - x)*2.4, (y - .42)*2.2); },       // the camera sees you the other way round
+  smile() { if (state === 'listening' || state === 'idle') { feltAt = performance.now(); setMood('smile'); setTimeout(() => { if (state === 'idle' || state === 'listening' && !ears?.talking) rest(); }, 3200); } },
+  thumb() { if (state !== 'speaking') { feltAt = performance.now(); setMood('smile'); face.gesture('nod'); } },
+  wave() { if (!remark('wave', 'smile', '(They wave at you.)') && state !== 'speaking') setMood('smile'); },
+  left() {
+    face.see(null); if (state === 'listening' || state === 'idle') setMood('curious');
+    // He wonders aloud now and then, not every time you reach for something.
+    if (performance.now() - wondered > 4*60000 && remark('left', 'curious', '(They have gone out of the picture.)')) wondered = performance.now();
+  },
+  back(ms) { lastWords = performance.now(); if (ms < 9000 || !remark('back', 'smile', `(They come back after ${ms < 90000 ? `${Math.round(ms/1000)} seconds` : `${Math.round(ms/60000)} minutes`}.)`)) if (state === 'listening' || state === 'idle') { setMood('smile'); settleFace(); } },
+};
+const settleFace = () => setTimeout(() => { if (state === 'idle' || state === 'listening') rest(); }, 2500);
+
+// The video call.
+let held = false;                // on mute in a call: he goes on, but hears nothing
+function setHeld(on) { held = on; ears?.hold?.(on); }
+const drawCall = () => phone?.draw({muted: !live || held, seeing: !!eyes?.stream});
+services.then(async s => {
+  if (s.where !== 'own' || !await s.ears || !ears) return;
+  const openEyes = () => eyes.open().catch(e => { status(e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this page from the address bar, then try again.' : 'I couldn’t reach the camera.'); });
+  phone = telephone({face,
+    answered(camera) {
+      openPanel(false); closeFix(); phone.captions(voice.muted);
+      if (live) mute();
+      const picked = Promise.all([camera && eyes && openEyes(), new Promise(r => setTimeout(r, 900))]);
+      converse({picked}); drawCall();
+    },
+    ended(long) { interrupt(); mute(long ? t('Call ended, {0}.', long) : 'Call ended.'); eyes?.close(); caption('I’m here when you want me.'); },
+    mic() {
+      if (!live) return converse();
+      if (!ears.hold) return mute();
+      setHeld(!held); if (!held) { lastWords = quietSince = performance.now(); if (state === 'listening') startListening(); }
+      drawCall(); sign();
+    },
+    camera() { if (eyes?.stream) eyes.close(); else if (eyes) openEyes(); },
+  });
+  $('ring-me').hidden = false; $('call-camera').hidden = !eyes;
+  // Coming back to a message he sent you, you find him ringing.
+  if (await caughtUp && !live && $('gate').hidden) phone.ring();
+});
+
 // Messages from him, once you allow them.
 let calling = null;
 const keepForCalls = () => calling?.keep({notes: notes.map(n => n.text), messages: history.slice(-6), hears: ears?.language}).catch(() => {});
@@ -768,6 +837,7 @@ const keepForCalls = () => calling?.keep({notes: notes.map(n => n.text), message
 const caughtUp = services.then(({calls}) => calls?.said()).then(said => {
   if (!said || said.at < store.get('last', 0)) return;
   history.push({role: 'assistant', content: '[smile] ' + said.text}); store.set('history', history); drawLog();
+  return true;
 }).catch(() => {});
 services.then(async ({calls}) => {
   if (!calls) return;

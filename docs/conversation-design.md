@@ -38,6 +38,30 @@ Small sounds are kept rare on purpose. Every turn would make them a tic.
 - **Putting him right is one tap,** and rewrites the past: the wrong message, his answer to it and anything he noted from it are gone, so the mistake can't come back later.
 - **Cut off, he knows where.** Only sentences you heard count as said, so "go on" carries on from the right place.
 
+## A video call
+
+The aim is that it feels like a call, so anything that gives it away is left out.
+
+- **Ringing.** He rings and you pick up, with sound and vibration. Nothing is switched on until you answer. If he wrote to you while you were away, he is ringing when you open the page.
+- **Picking up.** A moment of blur while the picture comes through and he steadies his phone, then he says hello first, with a reason for ringing if there is one.
+- **The picture.** Closer than on the page, as one holds a phone. It is never quite still, and now and then he shifts his grip. A little softer, flatter and grainier than his photos.
+- **No labels.** Captions are off and there is no "Thinking" sign; his face says it. Only trouble is written: muted, didn't catch that, reconnecting.
+- **Without words.** A smile gets a smile at once. A wave, or coming back after ten seconds or so, gets a few words, from a short list so that it is quick. If you leave he wonders aloud, once every few minutes at most. None of this interrupts you.
+- **His eyes** follow you, a little less than all the way. Wide glances and big head turns are what broke his face before.
+- **A bad line** blurs him and says Reconnecting, then he goes on from where he was.
+- **Goodbye.** When you say it, he says it back and hangs up himself.
+
+### On an iPhone Duo
+
+It works folded and open, upright and on its side, and folding in the middle of a call doesn't end it.
+
+- **Sizes** in Safari 27.1, as WebKit gives them: folded 382 by 580, folded on its side 594 by 368, open 669 by 867, open on its side 951 by 585, and 385 by 571 beside another window. In the middle of a fold there is a short-lived 466 by 498. When short and on its side, the buttons go down the edge so they stay off his face.
+- **Folding** only resizes the page. He doesn't remark on it. The phone moves to its other front camera by itself. If it takes the camera, microphone or graphics away meanwhile, each is asked for again, once.
+- **Half folded**, Safari uses the outer screen, and doesn't yet tell pages about the hinge, so there is no tabletop layout.
+- **Sound.** With a plain microphone an iPhone plays him through the quiet earpiece. So there, unlike on a Mac, the microphone cancels echo, which keeps him on the loudspeaker and lets you cut in. On iOS 26.2 to 27.1 Apple has a fault that can make this crackle (WebKit bug 326286); it is reported gone in 27.2.
+- **What a page can't do there:** ring while it is closed, go on in a small window or behind another app, or hide Safari's bars. From the Home Screen there are no bars.
+- All of this was built from published measurements and tested in a browser made to act like the phone, not on a real one.
+
 ## Stories
 
 Three to five minutes, short sentences, trouble in the middle and an ending that lands. Two to four characters. All of them are Chief putting on a voice: the same v4 voice with a direction such as "frail old man", raised or lowered a little. He never becomes someone else, and he tells the story as himself.

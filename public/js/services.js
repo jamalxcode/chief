@@ -3,7 +3,7 @@
 // in the same shape, so the rest of the page doesn't care which it has.
 
 import {Tone} from './tone.js';
-import {eyes} from './camera.js';
+import {eyes, keep} from './camera.js';
 
 // His voice comes out of one plain audio player, apart from the microphone and the lips, since that
 // is what every browser plays most reliably. Browsers only allow sound after a press, so the player
@@ -292,6 +292,8 @@ class Speaker {
         this.places({id, ms: player.currentTime*1000});
       });
       on('timeupdate', () => { if (began) this.places({id, ms: player.currentTime*1000}); });
+      // Something else on the device can pause him, as folding a phone may. He goes on from the same word.
+      on('pause', () => { if (!player.ended) setTimeout(() => { if (!signal.aborted && player.paused && !held) go(); }, 200); });
       on('ended', () => finish(done, {playedMs: (sound.seconds ?? player.currentTime)*1000}));
       on('error', () => {
         // If it can't be played while arriving, wait for all of it.
@@ -374,8 +376,11 @@ export const patience = (text, slack = 1) => !text ? UNSURE_MS*slack : SEARCHING
 // In Safari, cancelling echo hands the Mac's sound to its phone-call mode, which can turn everything
 // else down to nothing, Chief included. So there the microphone is used plainly, and since it would
 // then hear him, cutting in takes a press.
-const SAFARI = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
-const STREAMS = !SAFARI && !!window.MediaSource?.isTypeSupported('audio/mpeg');
+// On an iPhone or iPad it is the other way round, in every browser there: used plainly, the microphone moves
+// his voice to the quiet earpiece, and cancelling echo keeps it on the loudspeaker, as on any video call.
+const PHONE = /iphone|ipad|ipod/i.test(navigator.userAgent) || /macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+const SAFARI = !PHONE && /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
+const STREAMS = !SAFARI && !PHONE && !!window.MediaSource?.isTypeSupported('audio/mpeg');
 class Listener {
   handsFree = true; canCutIn = !SAFARI;
   focus = true;                    // let other voices pass
@@ -398,18 +403,19 @@ class Listener {
   quip(ms) { this.quipUntil = performance.now() + ms + 150; }
   reset() { this.pieces = []; this.talking = false; this.hot = 0; this.quiet = 0; this.room = .01; this.echo = 0; this.guardedFor = 0; }
 
+  wants() { return SAFARI ? {echoCancellation: false} : {echoCancellation: true, noiseSuppression: true, autoGainControl: true, voiceIsolation: this.focus}; }
   // Must be called from a press the first time, so the browser allows it.
   async open() {
     if (this.line) return;
     const line = this.line = {context: new AudioContext()};
     try {
-      line.stream = await navigator.mediaDevices.getUserMedia({audio: SAFARI ? {echoCancellation: false} : {echoCancellation: true, noiseSuppression: true, autoGainControl: true, voiceIsolation: this.focus}});
+      line.stream = await navigator.mediaDevices.getUserMedia({audio: this.wants()});
       await line.context.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url));
       if (this.line !== line) return this.shut(line);
-      const node = new AudioWorkletNode(line.context, 'mic', {numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit'});
+      const node = line.node = new AudioWorkletNode(line.context, 'mic', {numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit'});
       node.port.onmessage = e => { if (this.line === line) this.take(e.data); };
-      line.context.createMediaStreamSource(line.stream).connect(node);
-      line.stream.getTracks().forEach(t => { t.onended = () => { if (this.line === line) { this.close(); this.on.lost(); } }; });
+      line.context.onstatechange = () => { if (this.line === line && !document.hidden && !['running', 'closed'].includes(line.context.state)) line.context.resume().catch(() => {}); };
+      this.plug(line);
       await line.context.resume();
       this.reset(); this.connect();
     } catch (e) {
@@ -417,7 +423,16 @@ class Listener {
       throw {code: e.name === 'NotAllowedError' ? 'not_granted' : 'unavailable', bySystem: /system/i.test(e.message)};
     }
   }
-  shut(line) { line.stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); if (line.context.state !== 'closed') line.context.close(); }
+  plug(line) {
+    line.source?.disconnect(); line.source = line.context.createMediaStreamSource(line.stream); line.source.connect(line.node);
+    line.stream.getAudioTracks().forEach(t => { t.enabled = !this.held; });
+    keep(line.stream, () => this.line === line, async () => {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: this.wants()});
+      if (this.line !== line) return stream.getTracks().forEach(t => t.stop());
+      line.stream = stream; this.plug(line);
+    }, () => { this.close(); this.on.lost(); });
+  }
+  shut(line) { line.stream?.getTracks().forEach(t => { t.onended = t.onmute = null; t.stop(); }); if (line.context.state !== 'closed') line.context.close(); }
   close(line = this.line) { if (!line) return; this.shut(line); if (this.line === line) this.line = null; this.guard = true; this.stream?.close(); this.stream = null; }
 
   // Sends what you say while you say it. If that isn't possible, words() sends the recording instead.
@@ -429,6 +444,8 @@ class Listener {
 
   // He answered while you were still going.
   rushed() { this.slack = Math.min(1.8, this.slack*1.25); }
+  // On mute the microphone itself goes silent, and what was half said is dropped.
+  hold(on) { this.held = on; this.line?.stream?.getAudioTracks().forEach(t => { t.enabled = !on; }); if (on && this.talking) { this.talking = false; this.pieces = []; this.stream?.drop(); } }
   // That voice was yours after all.
   learn() { this.ear.learn(); this.other = []; }
   // Keys are loud next to a laptop's microphone, so typing doesn't count as talking.
@@ -439,6 +456,7 @@ class Listener {
   watch(speaking = false) { this.guard = true; this.speaking = speaking; this.guardedFor = 0; this.echo = 0; this.hot = 0; if (this.talking) { this.talking = false; this.pieces = []; this.stream?.drop(); } }
 
   take({sound, loud}) {
+    if (this.held) return;
     this.pieces.push(sound);
     // Quietest lately is the room itself. On guard, whatever leaks from the speakers is the floor.
     if (!this.guard && !this.talking) this.room = loud < this.room ? loud : Math.min(.03, this.room*1.01 + 1e-6);

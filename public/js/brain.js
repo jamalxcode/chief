@@ -21,7 +21,7 @@ export class BeatParser {
       // Until the first tag arrives the stream may hold a placeholder such as "Thinking...".
       if (!final && !this.used && !tag) return;
       if (!final && /^\s*\[[^\]]*$/.test(rest)) return;
-      const quiet = tag?.[1].match(/^\s*(?:(remember|forget|hear|manner)\s*:\s*([^]*?)|(wait|ignore))\s*$/i);
+      const quiet = tag?.[1].match(/^\s*(?:(remember|forget|hear|manner)\s*:\s*([^]*?)|(wait|ignore|hangup))\s*$/i);
       if (quiet?.[3]) { this.used += tag[0].length; this.note(quiet[3].toLowerCase()); continue; }
       if (quiet) { this.used += tag[0].length; if (quiet[2]) this.note(quiet[1].toLowerCase(), quiet[2]); continue; }
       const start = tag ? tag[0].length : 0, body = rest.slice(start);

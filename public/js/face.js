@@ -194,6 +194,8 @@ export class Face {
   }
   // Called while you speak, so he leans in and reacts to your voice.
   hearing(level) { this.heard = Math.max(this.heard, clamp(level, 0, 1)); }
+  // Where you are in front of him, from the camera, -1 to 1 each way. Null when he can't tell.
+  see(x, y) { this.you = x === null ? null : {x: clamp(x, -1, 1), y: clamp(y, -1, 1)}; }
   look(x, y) { this.point = {x: clamp(x, -1, 1), y: clamp(y, -1, 1), until: performance.now() + 2500}; }
 
   // Loads what cuts him out of the grey behind him.
@@ -236,7 +238,8 @@ export class Face {
     const how = {alpha:false, antialias:true}, two = this.canvas.getContext('webgl2', how);
     const gl = this.gl = two ?? this.canvas.getContext('webgl', how);
     if (!gl) throw Error('WebGL is unavailable');
-    this.canvas.addEventListener('webglcontextlost', () => { this.gl = null; this.still(); });
+    // A phone may take the graphics away, for one when you fold it. He holds still until they are back.
+    this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.gl = null; const t = setTimeout(() => this.still(), 8000); this.canvas.addEventListener('webglcontextrestored', () => { clearTimeout(t); if (!this.canvas.isConnected) this.host.replaceChildren(this.canvas); const seat = this.seat; Object.assign(this, {turns: null, rooms: {}, room: null, seat: null, matte: null, cutting: null}); this.load().then(() => this.sit(seat)).catch(() => this.still()); }, {once: true}); }, {once: true});
     this.photos = {};              // name: {texture, uv}, once it has arrived
     const buffer = (data, kind = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
     const add = (name, image) => {
@@ -265,7 +268,7 @@ export class Face {
     this.zoneBuf = buffer(this.zone);
     this.tris = buffer(Uint16Array.from(m.tri.flat()), gl.ELEMENT_ARRAY_BUFFER); this.triCount = m.tri.length*3;
     this.posBuf = gl.createBuffer(); this.holeBuf = gl.createBuffer(); this.lipBuf = gl.createBuffer();
-    new ResizeObserver(() => this.resize()).observe(this.host);
+    this.watching ??= new ResizeObserver(() => { this.resize(); if (this.gl && this.view) this.frame(this.last); }); this.watching.observe(this.host);     // drawn at once, or he would blink out
     this.resize();
     const tick = t => { if (!this.gl) return; this.frame(t); requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
@@ -303,6 +306,11 @@ export class Face {
     // Stand him on the bottom edge, as large as fits with his hair below the header.
     const s = Math.min((h - 40)/(CROP - 14)*BACK, w/390), side = clamp(w/h - 1.1, 0, .5)*.2;    // a little to one side where there is room
     this.view = [2*s/w, -2*s/h, -2*s*this.mesh.pivot[0]/w - side, 2*s*CROP/h - 1];
+    // On a call he holds the phone himself: closer, in the middle, with a little space over his hair.
+    if (this.near) {
+      const s = Math.min(h*.875/(CROP - 14), Math.max(w/290, h*.6/(CROP - 14))), top = h - s*(CROP - 14);
+      this.view = [2*s/w, -2*s/h, -2*s*this.mesh.pivot[0]/w, 1 - 2*(top - 14*s)/h];
+    }
   }
 
   frame(t) {
@@ -390,7 +398,13 @@ export class Face {
     up[pose.face] = (up[pose.face] ?? 0) + pose.brow;
     up.listen = (up.listen ?? 0) + (this.mode === 'listening' ? this.heard*.25 : 0);
     to.gx += this.gaze.x; to.gy += this.gaze.y;
-    if (t < this.point.until && this.mode !== 'thinking') { to.gx += this.point.x*.35; to.gy += this.point.y*.3; }
+    if (this.you) {
+      // Quick to start and slow to settle, as eyes and then a head are. He still looks away to think.
+      const near = this.mode === 'thinking' ? .2 : 1, at = this.eyed ??= {x: 0, y: 0}, k = 1 - Math.exp(-dt*7);
+      at.x += (this.you.x*near - at.x)*k; at.y += (this.you.y*near - at.y)*k;
+      to.gx += at.x*.6; to.gy += at.y*.45;
+    } else if (t < this.point.until && this.mode !== 'thinking') { to.gx += this.point.x*.35; to.gy += this.point.y*.3; }
+    to.gx = clamp(to.gx, -.9, .9); to.gy = clamp(to.gy, -.9, .7);
     to.turn += to.gx*(this.gaze.back ? 1.1 : .6);
 
     const ease = (from, goal, rate) => from + (goal - from)*(1 - Math.exp(-dt*rate));

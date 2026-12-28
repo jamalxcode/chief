@@ -1,0 +1,127 @@
+// A whole video call in Chromium: he rings, you answer, he sees you move, smile, leave and come back, and he
+// hangs up when you say goodbye. The face he sees is one of his own photos, read by the real on-device watcher.
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {withEleven, install} from './fakes.mjs';
+const seen = install(); seen.ears = true;
+const {default: chief} = await import('../server/index.js');
+const types = {html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', webp: 'image/webp', png: 'image/png', wasm: 'application/wasm'};
+let down = false;
+const http = createServer(async (q, r) => {
+  if (down) return q.socket.destroy();
+  if (q.url.startsWith('/api/')) {
+    const c = []; for await (const x of q) c.push(x);
+    const a = await chief.fetch(new Request('http://localhost' + q.url, {method: q.method, headers: q.headers, body: c.length ? Buffer.concat(c) : undefined}), withEleven);
+    r.writeHead(a.status, Object.fromEntries(a.headers)); for await (const x of a.body) r.write(x); return r.end();
+  }
+  const path = q.url === '/' ? 'index.html' : q.url.slice(1);
+  try { const b = await readFile(new URL(path.startsWith('originals/') ? '../' + path : '../public/' + path, import.meta.url)); r.setHeader('content-type', types[path.split('.').pop()] ?? 'application/octet-stream'); r.end(b); } catch { r.statusCode = 404; r.end(); }
+}).listen(0);
+const url = `http://localhost:${http.address().port}/`, shots = process.argv[2];
+const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required']});
+try {
+  const p = await (await browser.newContext({viewport: {width: 1280, height: 720}, locale: 'en-US'})).newPage(), errors = [], out = [];
+  p.on('pageerror', e => errors.push(e.message)); p.on('request', q => { if (!q.url().startsWith(url) && !/^(blob|data):|fonts\.g/.test(q.url())) out.push(q.url()); });
+  const pretend = () => {
+    window.wire = {says: 'شلونك؟'};
+    window.WebSocket = class {
+      constructor() { setTimeout(() => { this.readyState = 1; this.tell({message_type: 'session_started'}); }, 30); }
+      tell(m) { this.onmessage?.({data: JSON.stringify(m)}); }
+      send(s) { if (JSON.parse(s).commit) setTimeout(() => this.tell({message_type: 'committed_transcript', text: wire.says}), 40); }
+      close() { this.readyState = 3; this.onclose?.({}); }
+    };
+    // Your camera: a photo that can move about, smile or leave.
+    const pictures = {}, you = window.you = {who: '01-neutral', x: 0}, c = document.createElement('canvas'); c.width = 640; c.height = 480;
+    for (const n of ['01-neutral', '03-delighted-smile']) { pictures[n] = new Image(); pictures[n].src = `/originals/${n}.png`; }
+    setInterval(() => { const g = c.getContext('2d'); g.fillStyle = '#889'; g.fillRect(0, 0, 640, 480); const im = pictures[you.who]; if (im?.complete) g.drawImage(im, 100 + you.x, 20, 440, 440*im.height/im.width); }, 40);
+    window.asks = [];
+    navigator.mediaDevices.getUserMedia = async ({video, audio}) => {
+      asks.push(video ? 'video' : audio);
+      if (video) return window.lens = c.captureStream(25);
+      const a = new AudioContext(), to = a.createMediaStreamDestination(), hum = a.createOscillator(), loud = window.loud = a.createGain(); loud.gain.value = .0005; hum.connect(loud).connect(to); hum.start(); return window.line = to.stream;
+    };
+    window.talk = async (ms, words) => { wire.says = words; loud.gain.value = .3; await new Promise(r => setTimeout(r, ms)); loud.gain.value = .0005; };
+  };
+  await p.addInitScript(pretend);
+  const state = s => p.waitForFunction(s => document.body.dataset.state === s, s, {timeout: 30000}), call = () => p.evaluate(() => document.body.dataset.call);
+  const shot = async name => { if (shots) await p.screenshot({path: `${shots}/${name}.png`}); }, asked = () => seen.claude.at(-1).body;
+  await p.goto(url); await p.fill('#code', withEleven.ACCESS_CODE); await p.press('#code', 'Enter'); await p.waitForSelector('#form:not([hidden])');
+  await state('listening'); await p.click('#mic'); await state('idle');
+
+  // Turned down, nothing is switched on.
+  await p.click('#ring-me'); assert.equal(await call(), 'ringing'); await p.waitForTimeout(400); await shot('ringing');
+  await p.click('#ring-decline'); assert.equal(await call(), undefined); assert.equal(await p.evaluate(() => !!window.lens), false);
+  // Answered, he says hello first, sees you, and the call starts to count.
+  seen.reply = '[smile] ألو؟ هلا والله!'; await p.click('#ring-me'); await p.click('#ring-answer'); await state('speaking');
+  assert.equal(await call(), 'on'); assert.match(asked().system[1].text, /just picked up/); assert.equal(asked().messages.at(-1).content[0].type, 'image');
+  await p.waitForFunction(() => /00:0[1-9]/.test(document.querySelector('#call-time').textContent)); await state('listening');
+  assert.equal(await p.isVisible('#form'), false); assert.equal(await p.isVisible('#caption'), false); assert.equal(await p.isVisible('#sight'), true);
+  delete seen.reply; await p.waitForTimeout(1500); await shot('call');
+
+  // His eyes follow you. The camera sees you the other way round.
+  const eyes = () => p.evaluate(() => chiefFace.you?.x ?? null);
+  await p.waitForFunction(() => chiefFace.you, null, {timeout: 40000});
+  await p.evaluate(() => { you.x = -90; }); await p.waitForFunction(() => chiefFace.you?.x > .25); await shot('call-right'); await p.evaluate(() => { you.x = 90; }); await p.waitForFunction(() => chiefFace.you?.x < -.25); await shot('call-left');
+  await p.evaluate(() => { you.x = 0; }); await p.waitForFunction(() => Math.abs(chiefFace.you?.x) < .1);
+  // A smile is met with a smile, and nothing is asked of Claude.
+  const before = seen.claude.length; await p.evaluate(() => { you.who = '03-delighted-smile'; }); await p.waitForFunction(() => chiefFace.name === 'smile', null, {timeout: 15000}); await shot('call-smile');
+  await p.evaluate(() => { you.who = '01-neutral'; });
+  // You leave: he wonders. You come back: he says so.
+  await p.evaluate(() => { you.who = ''; }); await state('speaking'); await state('listening'); assert.equal(await eyes(), null);
+  await p.waitForTimeout(6000); await p.evaluate(() => { you.who = '01-neutral'; }); await state('speaking'); await state('listening');
+  assert.equal(seen.claude.length, before);
+  // Talking still works, and he knows what went on.
+  await p.evaluate(() => { talk(900, 'شفتك!'); }); await state('speaking'); assert.match(JSON.stringify(asked().messages), /gone out of the picture[^]*come back after/); assert.match(asked().system[1].text, /on a video call/); await state('listening');
+  // On mute he hears nothing, and the microphone itself is off.
+  const n = seen.claude.length; await p.click('#call-mic'); assert.equal(await p.evaluate(() => line.getAudioTracks()[0].enabled), false);
+  await p.evaluate(() => talk(900, 'سر')); await p.waitForTimeout(1500); assert.equal(seen.claude.length, n); assert.match(await p.textContent('#call-note'), /muted/); await p.click('#call-mic');
+  // Camera off: he goes on without it.
+  await p.click('#call-camera'); assert.equal(await p.isVisible('#sight'), false); assert.equal(await p.evaluate(() => lens.getTracks()[0].readyState), 'ended'); await p.click('#call-camera'); await p.waitForSelector('#sight:not([hidden])');
+  // Captions, if you want them. The line drops and comes back.
+  await p.click('#call-captions'); assert.equal(await p.isVisible('#caption'), true); await shot('call-captions'); await p.click('#call-captions');
+  down = true; await p.evaluate(() => dispatchEvent(new Event('offline'))); await p.waitForFunction(() => /Reconnecting/.test(document.querySelector('#call-note').textContent)); await shot('call-poor'); down = false; await p.waitForFunction(() => document.body.dataset.link === 'good', null, {timeout: 20000});
+  // Goodbye: he says it too, then hangs up, and everything goes off.
+  seen.reply = '[smile] يلا، مع السلامة! [hangup]'; await p.evaluate(() => { talk(900, 'يلا مع السلامة.'); }); await state('speaking'); await p.waitForFunction(() => !document.body.dataset.call, null, {timeout: 20000});
+  assert.match(await p.textContent('#status'), /Call ended, \d\d:\d\d/); assert.equal(await p.evaluate(() => lens.getTracks()[0].readyState + line.getTracks()[0].readyState), 'endedended'); assert.equal(await p.isVisible('#form'), true);
+  await p.waitForTimeout(500); await shot('after');
+  await p.close();
+
+  // An iPhone Duo, folded and unfolded in the middle of a call. These are the page sizes Safari gives there.
+  const DUO = {folded: [382, 580], 'folded-side': [594, 368], 'half-way': [466, 498], open: [669, 867], 'open-side': [951, 585], half: [385, 571]};
+  const q = await (await browser.newContext({viewport: {width: 382, height: 580}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'en-US', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.1 Mobile/15E148 Safari/604.1'})).newPage();
+  q.on('pageerror', e => errors.push(e.message)); await q.addInitScript(pretend);
+  const is = s => q.waitForFunction(s => document.body.dataset.state === s, s, {timeout: 40000}), snap = async name => { if (shots) await q.screenshot({path: `${shots}/${name}.png`}); };
+  await q.goto(url); await q.fill('#code', withEleven.ACCESS_CODE); await q.press('#code', 'Enter'); await is('listening'); await q.tap('#mic'); await is('idle');
+  seen.reply = '[smile] ألو؟ هلا والله!'; await q.tap('#ring-me');
+  for (const [name, [width, height]] of Object.entries(DUO)) {
+    await q.setViewportSize({width, height}); await q.waitForTimeout(250);
+    await q.evaluate(() => { document.querySelector('#ring-decline').click(); document.querySelector('#ring-me').click(); });      // slow machines outlast one ring
+    await snap(`duo-ring-${name}`);
+    for (const b of ['#ring h2', '#ring-decline', '#ring-voice', '#ring-answer', '#ring .hint']) { const r = await q.locator(b).boundingBox(); assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, `${b} fits when ${name}: ${JSON.stringify(r)}`); }
+  }
+  await q.setViewportSize({width: 382, height: 580}); await q.evaluate(() => { document.querySelector('#ring-decline').click(); document.querySelector('#ring-me').click(); }); await q.tap('#ring-answer'); await is('speaking');
+  // On an iPhone his voice is on the loudspeaker only while the microphone cancels echo.
+  assert.equal(await q.evaluate(() => asks.findLast(a => a !== 'video').echoCancellation), true);
+  await is('listening'); await q.waitForFunction(() => chiefFace.you, null, {timeout: 40000});
+  for (const [name, [width, height]] of Object.entries(DUO)) {
+    await q.setViewportSize({width, height}); await q.waitForTimeout(1300); await snap(`duo-${name}`);
+    const boxes = await q.evaluate(() => { const b = e => { const {left, top, right, bottom} = document.querySelector(e).getBoundingClientRect(); return {left, top, right, bottom}; }; return {who: b('#call-who'), you: b('#sight'), mic: b('#call-mic'), camera: b('#call-camera'), captions: b('#call-captions'), end: b('#call-end')}; });
+    const all = Object.entries(boxes);
+    for (const [what, r] of all) assert.ok(r.left >= 0 && r.top >= 0 && r.right <= width && r.bottom <= height, `${what} fits when ${name}: ${JSON.stringify(r)}`);
+    all.forEach(([a, r], i) => all.slice(i + 1).forEach(([b, o]) => assert.ok(r.right <= o.left || o.right <= r.left || r.bottom <= o.top || o.bottom <= r.top, `${a} is clear of ${b} when ${name}`)));
+    assert.equal(await q.evaluate(() => { const c = chiefFace.canvas; return c.width === Math.round(c.clientWidth*2) && c.height === Math.round(c.clientHeight*2); }), true);
+  }
+  assert.equal(await q.evaluate(() => document.body.dataset.call), 'on');
+  // Folding takes the camera and the microphone away for a moment. Both come back by themselves, once each, and he hears you.
+  await q.evaluate(() => { asks.length = 0; for (const s of [lens, line]) { const t = s.getTracks()[0]; t.stop(); t.dispatchEvent(new Event('ended')); } });
+  await q.waitForFunction(() => asks.length === 2 && [lens, line].every(s => s.getTracks()[0].readyState === 'live')); assert.equal(await q.isVisible('#sight'), true);
+  await q.waitForTimeout(600); await q.evaluate(() => { talk(900, 'فتحت التلفون.'); }); await is('speaking'); assert.match(JSON.stringify(asked().messages.at(-1)), /فتحت التلفون/); await is('listening');
+  // So do the graphics.
+  await q.evaluate(async () => { const x = chiefFace.gl.getExtension('WEBGL_lose_context'); x.loseContext(); await new Promise(r => setTimeout(r, 300)); x.restoreContext(); });
+  await q.waitForFunction(() => chiefFace.gl && chiefFace.canvas.isConnected && chiefFace.room && Object.keys(chiefFace.photos).length > 5, null, {timeout: 20000}); await q.waitForTimeout(3500); await snap('duo-restored');
+  await q.tap('#call-end'); assert.equal(await q.evaluate(() => document.body.dataset.call), undefined); assert.equal(await q.evaluate(() => lens.getTracks()[0].readyState + line.getTracks()[0].readyState), 'endedended');
+  assert.deepEqual(out, [], 'nothing is sent anywhere else'); assert.deepEqual(errors, []);
+  console.log('Video call passed.');
+} finally { await browser.close(); http.close(); http.closeAllConnections(); }

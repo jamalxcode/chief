@@ -5,6 +5,8 @@ Chief (he also answers to Sherif) is an AI character with a face and a voice. Yo
 What he can do:
 
 - **Talk hands-free.** One press opens a conversation that keeps going. He hears your words while you say them, starts on his answer when you pause, and stops when you cut in.
+- **Video call you.** Press **Video call** and he rings. Answer, and he fills the screen as if he were holding a phone: he says hello first, his eyes follow you, he smiles when you smile, answers a wave, and wonders where you went if you leave. Say goodbye and he hangs up.
+- **Call from an iPhone, the foldable Duo included.** The call fits it folded and open, and goes on when you fold it. For a full screen, open him in Safari, press Share, then Add to Home Screen.
 - **Show what he's doing.** A sign says whether he is listening, hearing you, thinking or talking, and turns yellow when he didn't catch you.
 - **Be put right.** Tap a word he misheard, pick what you said or type it, and he answers again and listens for that word from then on.
 - **Wait and ignore.** He gives you longer when you stop mid-thought, and lets the TV and other people's talk pass. **That was for you** brings him back.
@@ -35,6 +37,9 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | `public/js/services.js` | Finds what he thinks, speaks and hears with: claude.ai's services, or our own server. Holds the audio player, the microphone, the sense of when you have finished, and the live listening line. |
 | `public/assets/rooms/` | His diwaniya at four hours, rendered in 3D by `tools/room.py`, and the matte that cuts him out of his grey photos, from `tools/matte.py`. |
 | `public/js/tone.js` | How you sound against your own usual, worked out on your device. |
+| `public/js/phone.js` | The video call: ringing, the screen, its sounds, the hand that holds his phone, and the short things he says to a wave. |
+| `public/js/watch.js`, `watch-worker.js` | Notices your smile, wave, thumbs up and where you are, on your own device. Reads only while the camera is on. |
+| `public/vendor/mediapipe/` | Google's MediaPipe and its two models, which find faces and hands. Kept here so nothing is fetched from elsewhere, and changed so it no longer reports usage to Google. About 16 MB, loaded the first time the camera is on. |
 | `public/js/camera.js` | His eyes: one small picture with each thing you say, only while the camera is on. |
 | `public/calls.js`, `server/calls.js` | Messages from him: the part that shows them on your device, and the part that knows when. |
 | `public/js/mic-worklet.js` | Cuts the microphone's sound into short pieces. |
@@ -80,6 +85,7 @@ After changing a secret, run **Put Chief live** again from the **Actions** tab. 
 - **What stays with you.** Notes he keeps about you, your own word lists and the conversation are saved in your browser, not on the server. A different browser or device starts fresh.
 - **What is sent.** Your messages and those notes go to Claude so he can answer, with a word or two on how you sounded. With the camera on, so does one small picture for each thing you say; the site keeps none, and Anthropic may keep what it receives for up to 30 days. If you let him message you first, the server keeps your browser's notification address and time zone until you turn it off, and nothing else. What he says goes to ElevenLabs or Azure to be spoken. While you talk, your voice goes straight from the page to ElevenLabs, using a pass that works once, so the page never holds the key. If that line fails, the recording goes through the server instead. Silence isn't sent.
 - **Your voice.** To tell you from others he compares pitch, sound and loudness on your device, for as long as the page is open. Only hints such as "another pitch" go to Claude.
+- **Your camera.** Your smile, waves and movement are read on your device and never sent.
 - **The microphone** turns off when you press Mute, switch tabs, or say nothing for four minutes.
 - **This repo is public.** Put names and private words in the page's menu, never in `server/words.js`.
 
@@ -91,7 +97,8 @@ Prices as of December 2026. Check them before relying on them.
 |---|---|
 | His voice (ElevenLabs) | 4 cents per 1,000 characters, in every language |
 | Listening (ElevenLabs) | 27 cents per hour of your speech |
-| The camera | About a tenth of a cent for each thing you say while it is on |
+| The camera | About a tenth of a cent for each thing you say while it is on. Noticing you is free. |
+| A video call | The same as talking to him otherwise. His hello is about 1 to 3 cents, a "hello" to a wave far less. |
 | A message from him | About 1 to 3 cents each, once a day at most. Cloudflare's part fits its free plan. |
 | A long story | About 15 to 20 cents, nearly all of it his voice. Stopping him stops the cost. |
 | Fixing a misheard word | Under 1 cent for the guesses, then a new answer |
@@ -129,6 +136,7 @@ node tools/webkit_check.mjs        # by hand, on Linux: records his voice coming
 
 - In Safari you press **Cut in** to interrupt him, and he makes no small sounds while you talk. Safari's echo cancelling can silence the Mac's sound, so it is off there. The Safari sound fix was tested in Safari's engine on Linux, not on a Mac.
 - Tone is measured, not understood: he needs about three turns to learn your usual, and only the words "quieter", "faster" and so on reach him. It works with ElevenLabs listening, not the browser's.
+- He doesn't see video: he notices a few things on your device, and Claude gets one still picture with each thing you say. In poor light, or on a slow phone, he may miss a smile or a wave.
 - He can't always tell two voices apart, above all two men. He goes mostly by the words, so talk on the TV that sounds like it is meant for him may get an answer.
 - The face check catches folds, jumps and mismatched eyes. It missed the dent an older version had under the ear, so look at its pictures after changing his face.
 - His messages need a browser with push notifications. On iPhone, that means adding him to the Home Screen first.
