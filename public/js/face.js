@@ -39,7 +39,7 @@ const WARM = ['laugh', 'amused', 'smile'], GRAVE = ['concern', 'serious'];
 // Things a face does for a moment without meaning to: part, photo, how much, how long in ms.
 const FLICKERS = [['low', 'mm', .4, 420], ['low', 'smile', .32, 1100], ['up', 'surprised', .22, 320], ['up', 'focused', .4, 520], ['low', 'question', .3, 700]];
 // How long before the same movement may come again by itself, in ms, and where each look goes.
-const REST = {nod: 5000, down: 9000, lean: 9000, back: 9000, shake: 14000, wink: 60000, shrug: 25000, away: 6000, brows: 7000};
+const REST = {nod: 5000, down: 14000, lean: 25000, back: 20000, shake: 14000, wink: 60000, shrug: 25000, away: 6000, brows: 7000};
 // Moods come over him and leave him slowly; a fright or a laugh is quicker. Per second.
 const COMES = {surprised: 9, laugh: 5.5}, SLOWLY = 2.4, LEAVES = 1.25, AT_ONCE = 8;
 // A smile is never quite even, and he has a side he favours.
@@ -81,7 +81,7 @@ export const ROOMS = {
   day:     [[.84, .82, .81], [1.08, 1.05, 1.01], [-.9, .4]],
   sunset:  [[.7, .6, .55], [1.16, .97, .77], [-1, .15]],
   night:   [[.66, .56, .49], [1.04, .87, .69], [-.7, .75], [.07, .08, .1]],
-  'car-day': [[.62, .64, .68], [1.14, 1.12, 1.1], [1, -.05]], 'car-sunset': [[.56, .47, .45], [1.2, .97, .75], [1, -.05]], 'car-night': [[.42, .42, .5], [.92, .76, .58], [1, .1], [.26, .29, .35]],
+  'car-day': [[.62, .64, .68], [1.14, 1.12, 1.1], [1, -.05]], 'car-sunset': [[.56, .47, .45], [1.14, .97, .81], [1, -.05]], 'car-night': [[.42, .42, .5], [.92, .76, .58], [1, .1], [.26, .29, .35]],
   'cafe-day': [[.78, .74, .7], [1.05, 1, .93], [-.5, .8]], 'cafe-sunset': [[.68, .57, .48], [1.12, .94, .72], [-.6, .8]], 'cafe-night': [[.6, .5, .42], [1.05, .86, .63], [-.3, 1], [.08, .09, .11]],
   'balcony-day': [[.88, .89, .93], [1.08, 1.07, 1.05], [.4, .9]], 'balcony-sunset': [[.68, .6, .64], [1.12, .9, .75], [.9, .2]], 'balcony-night': [[.46, .46, .56], [.98, .8, .6], [.3, 1], [.24, .26, .32]],
 };

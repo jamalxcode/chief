@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {env, install, REPLY, fakeCalls, unfold} from './fakes.mjs';
+import {env, install, REPLY, fakeCalls, unfold, talks} from './fakes.mjs';
 const seen = install();
 const {default: chief, Caller} = await import('../server/index.js');
 const settings = {...env, CALLS: fakeCalls(Caller)};
@@ -30,7 +30,7 @@ try {
     PushManager.prototype.getSubscription = async () => to;
   });
   await p.goto(url); await p.fill('#code', env.ACCESS_CODE); await p.press('#code', 'Enter'); await p.waitForSelector('#form:not([hidden])');
-  const say = async text => { const n = seen.claude.length; await p.fill('#message', text); await p.press('#message', 'Enter'); while (seen.claude.length === n) await p.waitForTimeout(50); return seen.claude.at(-1).body.messages.at(-1).content; };
+  const say = async text => { const n = talks(seen).length; await p.fill('#message', text); await p.press('#message', 'Enter'); while (talks(seen).length === n) await p.waitForTimeout(50); return talks(seen).at(-1).body.messages.at(-1).content; };
 
   // Eyes closed: words only. Open: one small picture. Closed again, or behind another tab: words only.
   assert.equal(await say('hello'), 'hello');

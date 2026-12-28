@@ -44,7 +44,7 @@ async function watch({talk, seed, sheet}) {
   const w = f.canvas.width, h = f.canvas.height, px = new Uint8Array(w*h*4);
   let looking = false; const real = [gl.drawElements, gl.drawArrays].map(d => d.bind(gl));
   gl.drawElements = (...x) => looking && real[0](...x); gl.drawArrays = (...x) => looking && real[1](...x);
-  const at = (x, y) => [(x*f.view[0] + f.view[2] + 1)/2*w, (y*f.view[1] + f.view[3] + 1)/2*h];       // from the bottom, as pixels are read
+  const at = (x, y) => [(x*(f.shown ?? f.view)[0] + (f.shown ?? f.view)[2] + 1)/2*w, (y*(f.shown ?? f.view)[1] + (f.shown ?? f.view)[3] + 1)/2*h];       // from the bottom, as pixels are read
   const rings = new Set([...m.eyes.flatMap(e => [...e.up, ...e.low]), ...m.lipUp, ...m.lipLow]);
   const area = (p, [i, j, k]) => (p[j*2] - p[i*2])*(p[k*2+1] - p[i*2+1]) - (p[k*2] - p[i*2])*(p[j*2+1] - p[i*2+1]);
   // Skin around the mouth and eyes closes on purpose; everything else must keep facing out.
@@ -104,7 +104,8 @@ async function watch({talk, seed, sheet}) {
     for (; t - from < long; i++) {
       t += 16.7; count++;
       if (line && i % 55 === 30) f.accent();
-      if (i % 70 === 45) f.gesture(['nod', 'shake', 'shrug'][count % 3]);
+      if (i % 70 === 45) f.gesture(['nod', 'shake', 'shrug', 'down', 'lean', 'back'][count % 6], 1, count % 6 > 2);
+      if (i === 10 && mood === 'laugh') f.chuckle(1500); if (i === 10 && mood === 'concern') f.sigh();
       if (i % 90 === 70) f.blink();
       if (mode === 'listening' && i % 40 < 25) f.hearing(.6);
       // In half the talk you are on camera, moving about, and he follows you to the edges.

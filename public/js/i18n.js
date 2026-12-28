@@ -1,6 +1,6 @@
 // The page in Arabic. English text is its own key, so anything missing here still shows in English.
 const AR = {
-  'New: he answers sooner.': 'الجديد: صار يرد أسرع.',
+  'New: he has a life of his own now. Ask him what’s new.': 'الجديد: صارت له حياته وسوالفه. اسأله شنو الجديد.',
   'Wherever he likes': 'على كيفه', 'Parked car': 'بالسيارة', 'Café': 'بالكافيه', 'Balcony': 'بالبلكونة',
   'Have him ring you at a time': 'خله يدق عليك بوقت معين', 'Or just ask him: “ring me at nine tonight”.': 'أو قول له: "دق علي الليلة الساعة تسع".',
   'Time': 'الوقت', 'How often': 'كم مرة', 'Once': 'مرة وحدة', 'Every day': 'كل يوم', 'Set the call': 'ثبّت المكالمة', 'Today': 'اليوم', 'Tomorrow': 'باچر', 'Cancel: {0}': 'إلغاء: {0}',

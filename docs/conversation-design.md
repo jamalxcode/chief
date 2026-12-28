@@ -87,6 +87,15 @@ It works folded and open, upright and on its side, and folding in the middle of 
 - When it goes quiet he takes one of ten kinds of thing to bring up, and most of the others come before one returns. He is told his last twelve openings, so he can't say them again.
 - **Asked for, he does it** at once and a little bigger: wink, nod, shake, shrug, brows, eyes shut, a look any way, or any mood. For what he can't do, such as waving or dancing, he jokes his way out.
 
+## A life that goes on
+
+The first time you talk each day, his next day is written by Claude (`server/life.js`): three small things that happened, one step in two or three stories that run for weeks, where he stands with his fish, his mood and why, an opinion he defends, something of yours worth asking about, and a riddle or bet up his sleeve. It follows from the day before and from how your last talk went. A small model looks up how Qadsia really did. Until it is there, about ten seconds, he talks from the day before and says so.
+
+- **The same people come back:** فهد the cousin and rival, ضاري who invents card rules, uncle بو يوسف and his voice notes, بو ناصر and his endless renovation, his mother, and مشمشة the cat. All invented.
+- **It is his life with you.** It is kept in your browser, or in the shared memory, so another visitor's Chief lives another one.
+- **It costs** about 3 to 4 cents on a day you talk, by estimate.
+- **It stays a story.** Asked whether فهد is real, he says he is an AI and فهد is made up.
+
 ## How fast he answers
 
 What made him slow was mostly distance: he ran near you, while Claude and the voice service are in America, and every answer went back and forth several times. Now:
@@ -145,6 +154,13 @@ He is told what he said just before, so his tone carries on from one sentence to
 - **Small habits.** Every 20 to 50 seconds, and never while he talks, he swallows, wets his lips or shifts in his seat. More often would be a tic.
 - **Breath and shoulders.** His shoulders rise and fall as he breathes. He takes a breath before he speaks.
 - **Eyes.** He looks aside at the start of a long thought, and now and then while talking to find the next words, then back at you for the point.
+- **At rest he doesn't smile.** His face is calm and awake, so a smile means something when it comes.
+- **Feelings build and fade.** A mood comes over about half a second and lingers for a second or so after. Only a fright and a laugh are quick.
+- **No two smiles are alike.** Each is a little stronger or weaker, and pulls more to one side, mostly the same one.
+- **He has a body.** His shoulders shake when he laughs and rise and drop when he sighs. He comes closer for a secret and pulls back in surprise. He lowers his eyes when he is shy, sad or caught out, now and then.
+- **His face goes first.** The feeling shows as soon as his first words are written, a moment before he says them.
+- **Late at night** his lids are a little heavier and his blinks slower.
+- **Light.** It falls on him as on something round, from where each place has its window or lamp, and one side of his face is darker. At night the phone in his hand lights him from the front.
 - **Blink.** The upper lid slides down over the eye; it never fades. It shuts in 80 ms and opens more slowly, about 0.3 seconds in all, every 3 to 7 seconds.
 
 ## His place
