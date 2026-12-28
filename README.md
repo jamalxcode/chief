@@ -21,6 +21,7 @@ What he can do:
 - **See you,** if you turn the camera on, and **message you first,** if you turn that on. Both start off.
 - **Change language.** Ask him to, or pick one in the menu, and he listens for it from then on.
 - **Remember you** between visits, in your own browser, or on all your devices if you turn that on. You can see and erase it all.
+- **Have a life of his own.** Each day he has new small news, running stories, people around him and opinions he keeps. He asks how your things went too.
 - **Look things up**, such as news, weather and scores.
 - **Look and sound alive.** He breathes, laughs and sighs aloud, glances away to think, blinks, shifts and nods, reacts to what you are saying, leans on the words he stresses, makes small sounds, and changes his tone with his mood.
 - **Run as an app.** Add him to a phone's home screen. The page comes in English and Arabic.
@@ -107,6 +108,7 @@ Prices as of December 2026. Check them before relying on them.
 | A video call | The same as talking to him otherwise. His hello is about 1 to 3 cents, a "hello" to a wave far less. |
 | A message from him | About 1 to 3 cents each, once a day at most. Cloudflare's part fits its free plan. |
 | A long story | About 15 to 20 cents, nearly all of it his voice. Stopping him stops the cost. |
+| His own day | About 3 to 4 cents, once on each day you talk. It is written from what he already knows of your last talk, and kept with his memory of you. |
 | Fixing a misheard word | Under 1 cent for the guesses, then a new answer |
 | A web search | 7 cents, in the answer that needs it |
 | His thinking (Claude) | An estimated 1 to 3 cents for the first answer, then about 1. Starting early means an answer is sometimes thrown away. |

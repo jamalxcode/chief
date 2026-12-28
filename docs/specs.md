@@ -102,3 +102,14 @@ Fixed after the first real call, with a TV on and the phone on loudspeaker: he t
 | 2.2 | A new line says he can tell you from the TV and stays quiet while you are busy |
 | 4.1 | Nothing leaves him stuck: every wait has an end, and he says so and listens again |
 | 5.1 | No new choices on any screen |
+
+### 28 December 2026, fifth and sixth releases
+
+He answers sooner. Then: a calmer face at rest, feelings that build and fade, a body, light that fits the place, and a life that goes on.
+
+| Rule | What was checked |
+|---|---|
+| 1.1 | His face shows the first feeling before his first word |
+| 2.2 | A new line says he has news of his own, and can be put away |
+| 4.1 | His day is written while you talk, and never holds up an answer |
+| 5.1 | No new choices on any screen |
