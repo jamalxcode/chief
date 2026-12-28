@@ -54,6 +54,7 @@ const STRONG = {ah:'aaa', ee:'eee', oo:'ooo', mbp:'mm', fv:'ff'};
 const BACK = .86;      // how much of the height he fills, sitting back in his room
 const CROP = 430;      // how far down the photo shows; below this the shoulders run off its sides
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const smooth = p => p*p*(3 - 2*p);
 const around = r => (Math.random()*2 - 1)*r;
 // A slow wander between -1 and 1 that never visibly repeats.
 const drift = (t, seed) => (Math.sin(t/1310 + seed) + Math.sin(t/2090 + seed*2.3) + Math.sin(t/3370 + seed*4.1))/2.4;
@@ -142,6 +143,10 @@ const HOLE_FS = `precision highp float; uniform sampler2D A; uniform float soft;
 varying vec2 a; varying float s;
 void main(){float g=irisR>0.?1.-smoothstep(irisR*.9,irisR*2.3,distance(a,iris.xy+iris.zw)):0.;
   gl_FragColor=vec4(texture2D(A,a-iris.zw*g,soft).rgb*s*lit(),1.);}`;
+// His upper lashes, from the photo of his eyes closed. They only darken what lies under them, and ride on the lid.
+const LASH_FS = `precision highp float; uniform sampler2D A; varying vec2 a; varying float s;
+void main(){float dark=dot(texture2D(A,a).rgb,vec3(1.))/max(.05,dot(texture2D(A,a,3.5).rgb,vec3(1.)));
+  gl_FragColor=vec4(vec3(mix(1.,smoothstep(.15,.95,dark),s)),1.);}`;
 // The room, filling the stage like a photo behind him, and fading from one hour to the next.
 const ROOM_VS = `attribute vec2 pos; uniform vec2 fit; varying vec2 a; void main(){a=pos*fit*vec2(.5,-.5)+.5;gl_Position=vec4(pos,0.,1.);}`;
 const ROOM_FS = `precision highp float; uniform sampler2D A,B; uniform float turn,t,still,karak; uniform vec2 sway; varying vec2 a;
@@ -303,7 +308,7 @@ export class Face {
     const rest = [...m.mouths, ...m.panels.filter(p => !m.mouths.includes(p) && !FIRST.includes(p))];
     this.all = Promise.all([BIG && this.cut().then(() => Promise.all([turned('L'), turned('R')])).then(([L, R]) => { if (L && R) this.turns = {L, R}; }).catch(e => console.error(e)), ...[0, 1, 2, 3].map(async () => { while (rest.length) { const p = rest.shift(); await photo(p).then(im => add(p, im)).catch(e => console.error(e)); } })]);
     this.wall = this.program(ROOM_VS, ROOM_FS); this.wallBuf = buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
-    this.skin = this.program(SKIN_VS, SKIN_FS); this.hole = this.program(HOLE_VS, HOLE_FS);
+    this.skin = this.program(SKIN_VS, SKIN_FS); this.hole = this.program(HOLE_VS, HOLE_FS); this.lash = this.program(HOLE_VS, LASH_FS);
     this.zoneBuf = buffer(this.zone);
     this.tris = buffer(Uint16Array.from(m.tri.flat()), gl.ELEMENT_ARRAY_BUFFER); this.triCount = m.tri.length*3;
     this.posBuf = gl.createBuffer(); this.holeBuf = gl.createBuffer(); this.lipBuf = gl.createBuffer();
@@ -469,9 +474,10 @@ export class Face {
     // Blinks, sway and gestures sit on top of the eased pose.
     // One quick blink every few seconds, never evenly, and now and then two together.
     if (t > this.blinkAt) { this.blink0 = t; this.blinkAt = t + (Math.random() < .05 ? 420 : 2600 + Math.random()*4400); }
-    // Shut in 80 ms, a moment closed, then open more slowly.
+    // Shut in 90 ms and a moment closed. Then it flies open and settles, as a person's does: a lid that lingers just
+    // above the lower one looks like a lizard's.
     // Tired, his lids are heavier and slower.
-    const b = (t - this.blink0)/(1 + this.tired*.7), blink = b < 80 ? Math.sin(b/80*Math.PI/2) : b < 115 ? 1 : b < 290 ? (1 + Math.cos((b - 115)/175*Math.PI))/2 : 0;
+    const b = (t - this.blink0)/(1 + this.tired*.7), blink = b < 90 ? smooth(b/90) : b < 125 ? 1 : b < 335 ? Math.pow(1 - (b - 125)/210, 2.4) : 0;
     let nod = 0, turn = 0, wink = 0, closed = 0, lids = 0;
     this.moves = this.moves.filter(m => {
       const p = (t - m.at)/(m.ms ?? LASTS[m.kind] ?? 950); if (p > 1) return false;
@@ -552,12 +558,14 @@ export class Face {
       const ring = new Set(eye.up);
       for (let i = 0; i < n; i++) if (!ring.has(i)) { pos[i*2] += delta[key][i*2]*k; pos[i*2+1] += delta[key][i*2+1]*k; }
       // The lid's edge lands exactly on the lower lid, all the way along.
-      for (const u of eye.up.slice(1, -1)) {
+      // It gets there from the corners inwards, so the opening keeps its almond shape instead of turning into a flat slit.
+      eye.up.slice(1, -1).forEach((u, at, all) => {
+        const there = 1 - Math.pow(1 - shut, 1 + Math.abs(at/(all.length - 1)*2 - 1)*1.1);
         let j = 1;
         while (j < eye.low.length - 1 && pos[eye.low[j]*2] < pos[u*2]) j++;
         const a = eye.low[j-1], b = eye.low[j], f = clamp((pos[u*2] - pos[a*2])/(pos[b*2] - pos[a*2]), 0, 1);
-        pos[u*2+1] += (pos[a*2+1] + (pos[b*2+1] - pos[a*2+1])*f - pos[u*2+1])*shut;
-      }
+        pos[u*2+1] += (pos[a*2+1] + (pos[b*2+1] - pos[a*2+1])*f - pos[u*2+1])*there;
+      });
     });
 
     this.opening = pos[14*2+1] - pos[13*2+1];
@@ -674,7 +682,21 @@ export class Face {
     gl.uniform1fv(p.u('up'), six(k => k.up)); gl.uniform1fv(p.u('low'), six(k => k.low)); gl.uniform2f(p.u('shut'), shutL, shutR);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.tris);
     gl.drawElements(gl.TRIANGLES, this.triCount, gl.UNSIGNED_SHORT, 0);
+    m.eyes.forEach((eye, side) => this.lashes(eye, side ? shutR : shutL, posed));
     gl.disable(gl.BLEND);
+  }
+
+  // They point at you while his eyes are open, so they show only as the lid comes down. Once it lands, the photo has them.
+  lashes(eye, shut, posed) {
+    const seen = clamp((shut - .12)/.4, 0, 1)*clamp((1 - shut)/.14, 0, 1); if (seen < .01) return;
+    const {gl, lash: p, mesh: m} = this, uv = m.uv[m.panels.indexOf('closed')], long = 9*clamp(shut*1.3, .3, 1), low = 9/m.size;
+    const rows = eye.up.map((u, k) => { const s = seen*Math.sin(k/(eye.up.length - 1)*Math.PI)**.5; return [[posed[u*2], posed[u*2+1] - .6, uv[u][0], uv[u][1] - low*.07, s], [posed[u*2], posed[u*2+1] + long, uv[u][0], uv[u][1] + low, s]]; }).flat();
+    gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.photos.closed.texture);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.holeBuf); gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from(rows.flat()), gl.DYNAMIC_DRAW);
+    [['pos', 2, 0], ['ta', 2, 8], ['shade', 1, 16]].forEach(([name, size, at]) => { const loc = p.a(name); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 20, at); });
+    gl.uniform4fv(p.u('view'), this.shown); gl.uniform1i(p.u('A'), 0);
+    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.DST_COLOR, gl.ZERO, gl.ZERO, gl.ONE);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, rows.length);
   }
 
   // The light on him now, easing over when the room changes.

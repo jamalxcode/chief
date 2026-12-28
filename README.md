@@ -110,6 +110,7 @@ Prices as of December 2026. Check them before relying on them.
 | A long story | About 15 to 20 cents, nearly all of it his voice. Stopping him stops the cost. |
 | His own day | About 3 to 4 cents, once on each day you talk. It is written from what he already knows of your last talk, and kept with his memory of you. |
 | Fixing a misheard word | Under 1 cent for the guesses, then a new answer |
+| His first reactions | Far less than a cent each. Their sounds are made once per device, about 7 cents. |
 | A web search | 7 cents, in the answer that needs it |
 | His thinking (Claude) | An estimated 1 to 3 cents for the first answer, then about 1. Starting early means an answer is sometimes thrown away. |
 

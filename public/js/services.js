@@ -203,7 +203,7 @@ class Speaker {
   whole = !STREAMS;                // plays nothing until all of a sentence is there
   tones = true;                    // takes a mood, and what was said before
   constructor(voiceId) {
-    this.voiceId = voiceId; this.quips = new Map(); this.quipping = Promise.resolve();
+    this.voiceId = voiceId; this.quips = new Map(); this.making = new Set(); this.quipping = Promise.resolve();
     this.lines = () => {}; this.places = () => {};
     this.blocked = () => {};       // called with true when the browser holds the sound back, false when it plays
     this.queue = Promise.resolve(); this.loads = []; this.gen = 0; this.now = null;
@@ -251,12 +251,13 @@ class Speaker {
     const kept = await caches.open('chief-quips-2').catch(() => null);
     for (const {text, mood, cue} of quips) {
       const key = `https://quips.invalid/${voice}-${this.voiceId}/${cue ? cue + '-' : ''}${encodeURIComponent(text)}`;
-      if (this.quips.has(voice + text)) continue;
+      if (this.quips.has(voice + text) || this.making.has(key)) continue;
+      this.making.add(key);
       try {
         let r = await kept?.match(key);
         if (!r) { r = await post('api/speak', {text, voice, mood, cue}); await kept?.put(key, r.clone()); }
         this.quips.set(voice + text, await this.shape(await this.read(r, text)));
-      } catch { return; }
+      } catch { return; } finally { this.making.delete(key); }
     }
   }
   // Says one if it is ready and he is free, and answers with its sound.

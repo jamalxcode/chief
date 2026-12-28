@@ -116,7 +116,8 @@ What made him slow was mostly distance: he ran near you, while Claude and the vo
 - The server asks for the sound of his first sentence itself, the moment it is written, and sends it along with the words.
 - He starts on an answer 0.15 seconds into your pause, from the words heard so far. Only if the settled words turn out different does he start over.
 - He opens with a few words of their own, "لا عاد!" or "Oh, nice.", as people do. iPhones need a whole sentence's sound before they can play it, so a short one starts sooner.
-- If nothing is ready when your turn ends, he often makes a small sound at once: "اممم", "والله", or "أوف" after bad news. Less often right after he has just done so.
+- The moment you stop he reacts, with words that fit: "كفو والله، تستاهل!" after good news, "والله شوف..." when you want his opinion. A small, quick model only names the kind of moment, in about 0.4 seconds, and the sound of each reaction is already on your device. His answer then carries on from it. None of them answers a question, and none comes after a death, a goodbye, a plain question or a correction, since a wrong one is far worse than none.
+- When no reaction fits, he often makes a small sound instead: "اممم" or "والله". Less often right after he has just done so.
 - With a TV on he still starts early, if the voice is as loud as yours.
 
 Menu, Settings, Test sound shows the times on your own device. The "Time his replies" workflow times the parts without the trips.
@@ -173,7 +174,7 @@ He is told what he said just before, so his tone carries on from one sentence to
 - **His face goes first.** The feeling shows as soon as his first words are written, a moment before he says them.
 - **Late at night** his lids are a little heavier and his blinks slower.
 - **Light.** It falls on him as on something round, from where each place has its window or lamp, and one side of his face is darker. At night the phone in his hand lights him from the front.
-- **Blink.** The upper lid slides down over the eye; it never fades. It shuts in 80 ms and opens more slowly, about 0.3 seconds in all, every 3 to 7 seconds.
+- **Blink.** The upper lid slides down over the eye; it never fades. It keeps its curve on the way down, closing from the corners inwards, and carries its lashes. It shuts in 90 ms, then flies open and settles, about 0.3 seconds in all, every 3 to 7 seconds. Lingering just above the lower lid, as a flat slit without lashes, made him look like a lizard.
 
 ## His place
 

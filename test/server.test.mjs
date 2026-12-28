@@ -208,6 +208,15 @@ test('he knows an open microphone, your manner, and a dropped line', async () =>
   assert.equal(body.messages.at(-1).role, 'user'); assert.match(body.messages.at(-1).content, /connection dropped/);
 });
 
+test('the kind of moment is named for his first reaction', async () => {
+  const {MOMENTS, OPENERS} = await import('../public/js/openers.js');
+  for (const lines of Object.values(OPENERS)) assert.deepEqual(Object.keys(lines).sort(), Object.keys(MOMENTS).sort());
+  seen.feels = 'Good.'; assert.deepEqual(await (await post('open', {text: 'نجحت!', said: 'شصار؟'})).json(), {kind: 'good'});
+  assert.match(seen.claude.at(-1).body.messages[0].content, /Chief said last: شصار؟[^]*نجحت!/);
+  for (const other of ['none', 'constructor', 'no idea']) { seen.feels = other; assert.deepEqual(await (await post('open', {text: 'إي'})).json(), {kind: null}); }
+  delete seen.feels; assert.equal((await post('open', {text: ''})).status, 400);
+});
+
 test('guesses at a misheard word', async () => {
   seen.guesses = ['الجمعة', ' الجامعة ', 'الجمعة', 'الجمل'];
   const r = await post('fix', {text: 'بروح الجمل باچر', at: 1, own: ['ناصر']});

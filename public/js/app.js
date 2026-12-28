@@ -541,7 +541,7 @@ function overlap() {
 // moment you have. Only ones whose sound is ready, and none he has used lately. With a TV on he keeps still.
 let opener = null, lately1st = [];
 function openTo(text) {
-  if (opener && sameWords(opener.text, text)) return;
+  if (opener && !opener.used && sameWords(opener.text, text)) return;
   const language = languageOf(text), all = OPENERS[language], tts = voice.tts;
   opener = null;
   if (!live || !all || voice.muted || ears.crowded || !tts?.has || unfinished(text) || text.length > 1500) return;
@@ -552,7 +552,7 @@ function openTo(text) {
     .then(kind => { const fit = ready.filter(([words, , k]) => k === kind && !lately1st.includes(words)); return fit[Math.random()*fit.length | 0] ?? null; });
 }
 async function react1st() {
-  const me = opener, mine = job; if (!me) return false;
+  const me = opener, mine = job; if (!me) return false; me.used = true;
   const pick = await Promise.race([me.got, new Promise(r => setTimeout(r, 700, null))]);
   if (!pick || opener !== me || job !== mine || state !== 'thinking' || job?.signal?.aborted) return false;
   const ms = voice.quip({text: pick[0]}, .94); if (!ms) return false;

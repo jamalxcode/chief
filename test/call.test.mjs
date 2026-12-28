@@ -4,6 +4,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {OPENERS} from '../public/js/openers.js';
 import {withEleven, install, talks} from './fakes.mjs';
 const seen = install(); seen.ears = true;
 const {default: chief} = await import('../server/index.js');
@@ -91,6 +92,10 @@ try {
   await press(p, '#call-captions'); assert.equal(await p.isVisible('#caption'), true); await shot('call-captions'); await press(p, '#call-captions');
   down = true; await p.evaluate(() => dispatchEvent(new Event('offline'))); await p.waitForFunction(() => /Reconnecting/.test(document.querySelector('#call-note').textContent)); await shot('call-poor'); down = false; await p.waitForFunction(() => document.body.dataset.link === 'good', null, {timeout: 20000});
   // Goodbye: he says it too, then hangs up, and everything goes off.
+  // His first reaction comes before the answer, is kept with it, and the answer is told not to react again.
+  for (let i = 0; i < 80 && !seen.eleven.some(e => /Oh, lovely/.test(JSON.stringify(e.body ?? e))); i++) await p.waitForTimeout(500);
+  seen.feels = 'good'; seen.slow = 1000; seen.reply = '[smile] قول لي شلون صار.'; await p.evaluate(() => { talk(1300, 'ولدي نجح بالمدرسة اليوم.'); }); await p.waitForFunction(() => /قول لي شلون صار/.test(localStorage['chief.history']), null, {timeout: 20000}); delete seen.feels; delete seen.slow;
+  { const last = await p.evaluate(() => JSON.parse(localStorage['chief.history']).at(-1).content); assert.ok(OPENERS.ar.good.some(words => last.startsWith(`[smile] ${words}`)), last); assert.match(asked().system[1].text, /already let out a first small reaction/); await state('speaking'); await state('listening'); }
   seen.reply = '[smile] يلا، مع السلامة! [hangup]'; await p.evaluate(() => { talk(900, 'يلا مع السلامة.'); }); await state('speaking'); await p.waitForFunction(() => !document.body.dataset.call, null, {timeout: 20000});
   assert.match(await p.textContent('#status'), /Call ended, \d\d:\d\d/); assert.equal(await p.evaluate(() => lens.getTracks()[0].readyState + line.getTracks()[0].readyState), 'endedended'); assert.equal(await p.isVisible('#form'), true);
   await p.waitForTimeout(500); await shot('after');

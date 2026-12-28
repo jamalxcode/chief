@@ -133,3 +133,14 @@ On an opened iPhone Duo your camera picture stood sideways, a fault in Safari. H
 |---|---|
 | 3.1 | Your picture stands upright and mirrored on every screen of the call, folded and opened |
 | 5.1 | No button for it: it is put right by itself |
+
+### 28 December 2026, ninth release
+
+He reacts the moment you stop talking, while the rest of his answer is on its way. His blink no longer stops at a flat slit: the lid keeps its curve, carries its lashes and opens fast.
+
+| Rule | What was checked |
+|---|---|
+| 1.1 | Something fitting is heard soon after you stop |
+| 2.2 | A new line says what changed, in English and Arabic |
+| 4.1 | The wait is filled with him, not with a sign |
+| 5.1 | No new choices on any screen |
