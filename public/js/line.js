@@ -20,8 +20,8 @@ export function throughPhone(ctx, from, to) {
 }
 
 // The same, done ahead to a whole sentence. iPhones and Safari play a plain file more surely than anything live.
-export async function phoneCopy(file) {
-  const heard = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await file.arrayBuffer());
+export async function phoneCopy(what) {
+  const heard = what instanceof AudioBuffer ? what : await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await what.arrayBuffer());
   const ctx = new OfflineAudioContext(1, heard.length + 11000, 44100), from = ctx.createBufferSource();
   from.buffer = heard; throughPhone(ctx, from, ctx.destination); from.start();
   const out = (await ctx.startRendering()).getChannelData(0), v = new DataView(new ArrayBuffer(44 + out.length*2)), say = (at, s) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));

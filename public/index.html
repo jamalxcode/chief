@@ -58,13 +58,15 @@
 <section id="ring" hidden role="dialog" data-t="label" aria-label="Chief is calling">
   <img src="icons/192.png" alt="">
   <h2>Chief</h2>
-  <p data-t>Video call…</p>
+  <p id="ring-what" data-t>Video call…</p>
   <div class="keys">
     <button id="ring-decline" class="end" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#hang"/></svg><span data-t>Decline</span></button>
+    <button id="ring-camera" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cam"/><path class="slash" d="M4 3l16 18"/></svg><span></span></button>
     <button id="ring-voice" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mike"/></svg><span data-t>Voice only</span></button>
     <button id="ring-answer" class="yes" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cam"/></svg><span data-t>Answer</span></button>
   </div>
-  <p class="hint" data-t>Answer turns on your microphone and camera. With each thing you say, and when he speaks first, one small picture goes to Claude. Your smile and movement are read on this device and never sent.</p>
+  <p id="ring-out" class="hint" data-t hidden>Your microphone and camera are on so you can get ready, and nothing from them is sent until he picks up. Then one small picture goes to Claude with each thing you say. Your smile and movement are read on this device and never sent.</p>
+  <p id="ring-in" class="hint" data-t>Answer turns on your microphone and camera. With each thing you say, and when he speaks first, one small picture goes to Claude. Your smile and movement are read on this device and never sent.</p>
 </section>
 <section id="call" hidden data-t="label" aria-label="Video call">
   <p id="call-who"><b>Chief</b> <span id="call-time"></span></p>
@@ -89,6 +91,7 @@
   <ol id="log"></ol>
   <p id="log-empty" data-t>Nothing said yet.</p>
   <button id="clear" data-t type="button">Clear conversation</button>
+  <details id="recent" class="more" hidden><summary data-t>Recent calls</summary><ol id="recent-calls"></ol></details>
   </details>
   <details id="menu-him" name="menu"><summary data-t>How he is</summary>
   <h2 data-t>His mood</h2>
@@ -105,15 +108,25 @@
   </details>
   <details id="menu-you" name="menu"><summary data-t>What he knows about you</summary>
   <h2 data-t>What he remembers about you</h2>
-  <p class="hint" data-t>Kept in this browser only, and sent to Claude when you talk.</p>
+  <p id="notes-where" class="hint" data-t>Kept in this browser only, and sent to Claude when you talk.</p>
   <ul id="notes"></ul>
   <p id="notes-empty" data-t>Nothing yet. He picks things up as you talk.</p>
   <button id="forget-all" class="plain" data-t type="button">Forget everything</button>
+  <details class="more" name="about-you"><summary data-t>Names and words</summary>
   <label for="my-words"><b data-t>Names and words you use</b><span class="hint" data-t>One per line, so he hears them right: family, friends, places.</span></label>
   <textarea id="my-words" rows="4" dir="auto"></textarea>
   <label for="my-fixes"><b data-t>Words he says wrong</b><span class="hint" data-t>One per line: the word = how to say it.</span></label>
   <textarea id="my-fixes" rows="3" dir="auto"></textarea>
-  <p class="hint" data-t>Saved in this browser only.</p>
+  <p id="words-where" class="hint" data-t>Saved in this browser only.</p>
+  </details>
+  <details id="shared" class="more" name="about-you" hidden><summary data-t>One memory on all your devices</summary>
+    <p class="hint" data-t>Off until you turn it on. Then his notes, your conversation, your words and your calls are kept on this site’s server too, so he knows you on every device you add. Only a device you add with a code can open it. It is erased when you say so, or after a year without a visit.</p>
+    <div id="shared-off" class="chips"><button id="shared-start" data-t type="button">Turn it on here</button><button id="shared-have" data-t type="button">I have a code</button></div>
+    <form id="shared-join" class="chips" hidden><input id="shared-digits" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" data-t="label" aria-label="Code" placeholder="000 000"><button id="shared-enter" data-t type="submit">Add this device</button></form>
+    <p id="shared-code" hidden></p>
+    <div id="shared-on" class="chips" hidden><button id="shared-add" data-t type="button">Add another device</button><button id="shared-erase" data-t type="button">Stop and erase the online copy</button></div>
+    <p id="shared-status" class="hint" role="status"></p>
+  </details>
   </details>
   <details id="menu-eyes" name="menu"><summary data-t>Camera and messages</summary>
   <div id="eyes" class="group" hidden>

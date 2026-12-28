@@ -144,6 +144,10 @@ main{position:relative}
 [data-call]{background:#17161b;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 [data-call=on]{background:#000;overflow:hidden;padding:0!important}
 [data-call=on] main{position:fixed;inset:0}
+/* While you wait for him you see yourself, as a phone does, until he picks up. */
+[data-call=dialing] #sight{position:fixed;inset:0;width:auto;border-radius:0;z-index:4;display:block}[data-call=dialing] #sight :is(figcaption,button){display:none}
+[data-call=dialing] #sight video{width:100%;height:100%;object-fit:cover}#ring[data-seeing]{background:linear-gradient(#17161be6,#17161b66 45%,#17161bd9 75%)}
+[data-call=dialing] #ring{padding-top:max(20px,env(safe-area-inset-top))}[data-call=dialing] #ring img{animation:none;width:60px;height:60px;margin-bottom:4px}[data-call=dialing] #ring h2{font-size:26px}
 [data-call=on] #stage{position:absolute;inset:0;margin:0;cursor:auto;will-change:transform}
 /* A phone's camera is a little softer and flatter than his photos, with some grain, and blurs when the line is poor. */
 [data-call=on] #stage canvas{filter:saturate(.93) contrast(.97) brightness(calc(1.03*var(--shade,1))) blur(var(--soft,0px));transition:filter .9s}
@@ -177,3 +181,5 @@ main{position:relative}
   #ring img{grid-row:1/3;margin:0;width:92px;height:92px}#ring h2{align-self:end}#ring>.keys,#ring .hint{grid-column:1/-1;justify-self:center}#ring>.keys{margin-top:18px}#ring .hint{text-align:center;max-width:64ch}
 }
 @media(prefers-reduced-motion:reduce){#ring img,[data-call=on] main::after{animation:none}}
+#shared-code{font-size:34px;font-weight:700;letter-spacing:.08em;font-variant-numeric:tabular-nums;direction:ltr}#shared-digits{width:8em;min-height:44px;padding:0 16px;border:2px solid #ffffff3d;border-radius:22px;background:none;color:inherit;font:inherit;direction:ltr;font-variant-numeric:tabular-nums}
+#recent-calls{list-style:none;padding:0;margin:0;display:grid;gap:10px}#recent-calls li{display:grid;gap:1px;font-size:15px}#recent-calls span{opacity:.7;font-size:14px}#recent-calls [data-missed] b{color:#ff8d9c}

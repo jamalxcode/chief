@@ -74,14 +74,23 @@ export class Voice {
   }
   say(turn, beat) {
     if (!turn.live) return;
-    Object.assign(beat, {id: 'b' + (++this.count), spoken: this.respell(beat.text)}); beat.plain = beat.track = visemes(beat.spoken);
+    const spoken = this.respell(beat.text);
+    Object.assign(beat, {id: 'b' + (++this.count), spoken}); beat.plain = beat.track = visemes(spoken);
     const before = turn.beats.map(b => b.spoken).join(' ').slice(-300);
     turn.beats.push(beat);
     if (this.tts && !this.muted && !turn.silent) {
-      beat.sound = this.tts.add([{text: beat.spoken, voice: this.name, id: beat.id, ...(this.tts.tones && {mood: beat.mood, level: beat.level, cue: beat.cue, who: beat.who, rate: beat.rate = CAST[beat.who]?.rate ?? 1, night: this.night, manner: this.manner, before: before || undefined, volume: loudness(beat, this.night, this.manner)})}]);
+      beat.sound = this.tts.add([{id: beat.id, volume: this.tts.tones && loudness(beat, this.night, this.manner), ...this.how(beat, spoken, before)}]);
       beat.sound.catch(() => {});
     }
     turn.wake();
+  }
+  how(beat, spoken, before) {
+    return {text: spoken, voice: this.name, ...(this.tts.tones && {mood: beat.mood, level: beat.level, cue: beat.cue, who: beat.who, rate: beat.rate = CAST[beat.who]?.rate ?? 1, night: this.night, manner: this.manner, before: before || undefined})};
+  }
+  // Has the sound of his likely first sentence made while you may still go on.
+  warm(beat) {
+    if (this.muted || !this.tts?.warm) return;
+    this.tts.warm(this.how(beat, this.respell(beat.text), ''));
   }
   // A small sound such as "إي", while you talk or he thinks. True if he made one.
   quip({text}, volume) {

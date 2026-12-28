@@ -65,3 +65,16 @@ Set aside, and why:
 - **4.3, long tasks.** Nothing here takes long enough to leave running. His daily message already comes as a notification.
 - **5.1, words you said.** Each can be tapped to fix it, but they read as text and aren't counted. With the camera on outside a call its Stop button is a sixth option, kept because turning a camera off must never be hidden.
 - **5.2, "under 10% of users".** The site doesn't count what people use, so this is a judgment.
+
+### 28 December 2026, second release
+
+New: the calling screen, Recent calls, One memory on all your devices.
+
+| Rule | What was checked |
+|---|---|
+| 1.1 | New buttons press and tick like the rest |
+| 2.2 | A new line says you can ring him and ask him to wink |
+| 3.2 | Cancel sits where Decline does, and the camera button looks as it does in a call |
+| 4.1 | Joining, copying and erasing show a sign, and words after two seconds |
+| 5.1 | Two choices while calling. The menu's "What he knows about you" folds its new parts away, so at most five show |
+| 5.3 | He can be rung with nothing set up. The online memory stays off until chosen |

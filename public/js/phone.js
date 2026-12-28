@@ -20,6 +20,7 @@ function notes(list, volume = .12) {
   return () => out.disconnect();
 }
 const RING = [[0, 587, .5], [.16, 740, .5], [.32, 880, .7], [.64, 740, .5], [.8, 880, .5], [.96, 1175, .9]];
+const WAITING = [[0, 392, .34], [0, 494, .34], [.5, 392, .34], [.5, 494, .34]], WAIT_MS = 2700;      // what you hear while it rings at his end
 const PICKED_UP = [[0, 660, .16], [.11, 990, .3]], HUNG_UP = [[0, 480, .2], [.26, 480, .2], [.52, 480, .3]];
 
 // The hand that holds his phone, a little low and to one side: never quite still, and now and then it shifts its
@@ -82,9 +83,11 @@ function corners(what) {
   what.addEventListener('pointerup', drop); what.addEventListener('pointercancel', drop);
 }
 
-// `answered(camera)` runs inside the press. `ended()` closes the microphone and the camera.
-export function phone({face, answered, ended, mic, camera}) {
-  let ringing = null, hand = null, clock = 0, since = 0, noting = 0, hiding = 0, shownAt = 0, hinting = 0;
+// `answered(camera, how)` starts the talk; how is 'picked' (he rang you), 'back' (he rang you back) or 'dialled'.
+// `dialled(camera)` runs inside the press and answers {ready, busy}: when the microphone is there, and whether he
+// can't take it now. `over(how)` is a call that never was. `ended()` closes the microphone and the camera.
+export function phone({face, dialled, answered, ended, over, seen, mic, camera}) {
+  let ringing = null, how = 'picked', hand = null, clock = 0, since = 0, noting = 0, hiding = 0, shownAt = 0, hinting = 0, turned = false;
   const show = where => { if (where) document.body.dataset.call = where; else delete document.body.dataset.call; };
   const me = {
     get on() { return document.body.dataset.call === 'on'; },
@@ -96,17 +99,44 @@ export function phone({face, answered, ended, mic, camera}) {
       clearTimeout(hiding); document.body.toggleAttribute('data-bare', !on && me.on);
       if (on) { shownAt = performance.now(); if (me.on) hiding = setTimeout(() => $('call').querySelector(':focus-visible') ? me.controls() : me.controls(false), 4500); }
     },
-    ring() {
+    // You ring him. He takes a few rings to pick up, as anyone does, and now and then he can't.
+    dial() {
       if (ringing || me.on) return;
-      show('ringing'); $('ring').hidden = false; $('ring-answer').focus();
+      const withCamera = localStorage['chief.call-camera'] !== 'false', {ready, busy} = dialled(withCamera);
+      how = 'dialled'; me.face(false); $('ring-decline').focus();
+      let hush = () => {}, rings = 0, there = false;
+      const most = Number(localStorage['chief.call-hints'] ?? 0) ? 2 + (Math.random()*3 | 0) : 2;
+      const wait = () => {
+        if (there && rings >= (busy ? 2 : most)) return busy ? me.turnedDown() : me.answer(seen());
+        if (rings > 11) return me.decline();
+        rings++; hush = notes(WAITING, .05); next = setTimeout(wait, rings >= most && !busy ? WAIT_MS*(.5 + Math.random()*.4) : WAIT_MS);
+      };
+      let next; const mine = ringing = () => { clearTimeout(next); hush(); ringing = null; $('ring').hidden = true; };
+      wait();
+      ready.then(() => { there = true; }, () => { if (ringing === mine) me.decline(); });
+    },
+    turnedDown() {
+      ringing?.(); turned = true; $('ring').hidden = false; $('ring-what').textContent = t('He can’t talk right now'); notes(HUNG_UP, .05);
+      const go = setTimeout(() => ringing?.(), 1900); ringing = () => { clearTimeout(go); turned = false; ringing = null; $('ring').hidden = true; show(null); over('busy'); $('ring-me').focus(); };
+    },
+    // The ringing screen, for his call or for yours.
+    face(his) {
+      show(his ? 'ringing' : 'dialing'); $('ring').hidden = false; $('ring').setAttribute('aria-label', t(his ? 'Chief is calling' : 'Calling Chief'));
+      $('ring-what').textContent = t(his ? 'Video call…' : 'Calling…'); $('ring-decline').lastElementChild.textContent = t(his ? 'Decline' : 'Cancel');
+      $('ring-answer').hidden = $('ring-voice').hidden = $('ring-in').hidden = !his; $('ring-camera').hidden = his || $('call-camera').hidden; $('ring-out').hidden = his;
+    },
+    ring(why = 'picked') {
+      if (ringing || me.on) return;
+      how = why; me.face(true); $('ring-answer').focus();
       let hush = () => {};
       const sing = () => { hush = notes(RING); navigator.vibrate?.([350, 250, 350]); };
       sing();
-      const again = setInterval(sing, 2400), over = setTimeout(() => me.decline(), RINGS_MS);
-      ringing = () => { clearInterval(again); clearTimeout(over); hush(); navigator.vibrate?.(0); ringing = null; $('ring').hidden = true; };
+      const again = setInterval(sing, 2400), late = setTimeout(() => me.decline('missed'), RINGS_MS);
+      ringing = () => { clearInterval(again); clearTimeout(late); hush(); navigator.vibrate?.(0); ringing = null; $('ring').hidden = true; };
     },
-    decline() { ringing?.(); show(null); $('ring-me').focus(); },
+    decline(as = 'declined') { if (!ringing) return; const mine = document.body.dataset.call === 'dialing', told = turned; ringing(); if (told) return; show(null); over(mine ? 'cancelled' : as); $('ring-me').focus(); },
     answer(withCamera, unsteady = Math.random() < .3) {
+      const was = $('sight').hidden ? null : $('sight').getBoundingClientRect();
       ringing?.(); show('on'); $('call').hidden = false;
       notes(PICKED_UP, .07);
       since = 0; $('call-time').textContent = t('Connecting…');
@@ -115,7 +145,9 @@ export function phone({face, answered, ended, mic, camera}) {
       hand = new Hand($('stage'), unsteady); hand.start();
       me.stayAwake();
       $('call-mic').focus({preventScroll: true}); me.controls();
-      answered(withCamera);
+      answered(withCamera, how);
+      // Your own picture shrinks from the whole screen into its corner.
+      if (was && !calm.matches) { const is = $('sight').getBoundingClientRect(); $('sight').animate([{transformOrigin: '0 0', transform: `translate(${was.left - is.left}px,${was.top - is.top}px) scale(${was.width/is.width},${was.height/is.height})`}, {transformOrigin: '0 0', transform: 'none'}], {duration: 420, easing: 'cubic-bezier(.3,.8,.3,1)'}); }
     },
     // The screen stays on. The browser lets go of that whenever the page is out of sight.
     stayAwake() { navigator.wakeLock?.request('screen').then(l => { me.awake = l; if (!me.on) l.release(); }, () => {}); },
@@ -145,6 +177,7 @@ export function phone({face, answered, ended, mic, camera}) {
       ended(long); $('ring-me').focus();
     },
     draw({muted, seeing}) {
+      $('ring').toggleAttribute('data-seeing', seeing); $('ring-camera').setAttribute('aria-pressed', !seeing); $('ring-camera').lastElementChild.textContent = t(seeing ? 'Camera off' : 'Camera on');
       $('call-mic').setAttribute('aria-pressed', muted); $('call-camera').setAttribute('aria-pressed', !seeing);
       $('call-mic').lastElementChild.textContent = t(muted ? 'Unmute' : 'Mute'); $('call-camera').lastElementChild.textContent = t(seeing ? 'Camera off' : 'Camera on');
     },
@@ -156,7 +189,7 @@ export function phone({face, answered, ended, mic, camera}) {
   for (const kind of ['pointermove', 'keydown']) addEventListener(kind, e => { if (me.on && (kind === 'keydown' || e.pointerType === 'mouse') && (bare() || performance.now() - shownAt > 500)) me.controls(); });
   $('call').addEventListener('click', () => me.controls());
   corners($('sight'));
-  $('ring-me').onclick = () => me.ring();
+  $('ring-me').onclick = () => me.dial(); $('ring-camera').onclick = camera;
   $('ring-answer').onclick = () => me.answer(true); $('ring-voice').onclick = () => me.answer(false); $('ring-decline').onclick = () => me.decline();
   $('call-end').onclick = () => me.end(); $('call-mic').onclick = mic; $('call-camera').onclick = camera;
   $('call-captions').onclick = () => me.captions(!document.body.hasAttribute('data-captions'));

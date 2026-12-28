@@ -18,7 +18,7 @@ test('nothing paid for works without the code', async () => {
 
 test('config names what is missing and never shows a value', async () => {
   const text = await (await call('/api/config', null, {e: {AZURE_SPEECH_KEY: 'az-secret', AZURE_SPEECH_REGION: 'x'}})).text();
-  assert.deepEqual(JSON.parse(text), {chief: true, open: false, voices: ['azure'], voiceId: 'KylrHp6ZWnFm3rme6tlU', calls: false, missing: ['ACCESS_CODE', 'ANTHROPIC_API_KEY']});
+  assert.deepEqual(JSON.parse(text), {chief: true, open: false, voices: ['azure'], voiceId: 'KylrHp6ZWnFm3rme6tlU', calls: false, memory: false, missing: ['ACCESS_CODE', 'ANTHROPIC_API_KEY']});
 });
 
 test('chat streams words, with the persona added by the server', async () => {

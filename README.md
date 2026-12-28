@@ -18,7 +18,7 @@ What he can do:
 - **Hear your tone.** He gets a hint when you sound quieter, faster or flatter than your usual.
 - **See you,** if you turn the camera on, and **message you first,** if you turn that on. Both start off.
 - **Change language.** Ask him to, or pick one in the menu, and he listens for it from then on.
-- **Remember you** between visits, in your own browser, where you can see and erase it all.
+- **Remember you** between visits, in your own browser, or on all your devices if you turn that on. You can see and erase it all.
 - **Look things up**, such as news, weather and scores.
 - **Look and sound alive.** He breathes, laughs and sighs aloud, glances away to think, blinks, shifts and nods, reacts to what you are saying, leans on the words he stresses, makes small sounds, and changes his tone with his mood.
 - **Run as an app.** Add him to a phone's home screen. The page comes in English and Arabic.
@@ -43,6 +43,7 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | `public/js/watch.js`, `watch-worker.js` | Notices your smile, wave, thumbs up and where you are, on your own device. Reads only while the camera is on. |
 | `public/vendor/mediapipe/` | Google's MediaPipe and its two models, which find faces and hands. Kept here so nothing is fetched from elsewhere, and changed so it no longer reports usage to Google. About 16 MB, loaded the first time the camera is on. |
 | `public/js/camera.js` | His eyes: one small picture with each thing you say, only while the camera is on. |
+| `public/js/shared.js`, `server/memory.js` | One memory on every device, off until turned on. |
 | `public/calls.js`, `server/calls.js` | Messages from him: the part that shows them on your device, and the part that knows when. |
 | `public/js/mic-worklet.js` | Cuts the microphone's sound into short pieces. |
 | `public/js/languages.js` | The languages he speaks and hears, and how to tell which one a line is in. |
@@ -84,8 +85,8 @@ After changing a secret, run **Put Chief live** again from the **Actions** tab. 
 
 ## Privacy
 
-- **What stays with you.** Notes he keeps about you, your own word lists and the conversation are saved in your browser, not on the server. A different browser or device starts fresh.
-- **What is sent.** Your messages and those notes go to Claude so he can answer, with a word or two on how you sounded. With the camera on, so does one small picture for each thing you say; the site keeps none, and Anthropic may keep what it receives for up to 30 days. If you let him message you first, the server keeps your browser's notification address and time zone until you turn it off, and nothing else. What he says goes to ElevenLabs or Azure to be spoken. While you talk, your voice goes straight from the page to ElevenLabs, using a pass that works once, so the page never holds the key. If that line fails, the recording goes through the server instead. Silence isn't sent.
+- **What stays with you.** Notes he keeps about you, your own word lists and the conversation are saved in your browser. If you turn on **One memory on all your devices** (Menu, What he knows about you) they are also kept in a Cloudflare Durable Object, which only devices you add with a code can open, until you erase it or a year passes unused. Nothing of it is ever in this repository.
+- **What is sent.** While you talk, your words so far go to a small Claude model every few words, so his face can follow. Your messages and those notes go to Claude so he can answer, with a word or two on how you sounded. With the camera on, so does one small picture for each thing you say; the site keeps none, and Anthropic may keep what it receives for up to 30 days. If you let him message you first, the server keeps your browser's notification address and time zone until you turn it off, and nothing else. What he says goes to ElevenLabs or Azure to be spoken. While you talk, your voice goes straight from the page to ElevenLabs, using a pass that works once, so the page never holds the key. If that line fails, the recording goes through the server instead. Silence isn't sent.
 - **Your voice.** To tell you from others he compares pitch, sound and loudness on your device, for as long as the page is open. Only hints such as "another pitch" go to Claude.
 - **Your camera.** Your smile, waves and movement are read on your device and never sent.
 - **The microphone** turns off when you press Mute, switch tabs, or say nothing for four minutes.

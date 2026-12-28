@@ -1,18 +1,24 @@
 // Turns what Chief says into beats: one sentence, its mood and its gesture. The model
 // writes each sentence behind a [mood gesture] tag, and BeatParser reads the stream as
 // it arrives, so he starts talking early.
-import {MOODS, GESTURES, LEVELS, SOUNDS, CAST, persona, situation} from './persona.js';
+import {MOODS, GESTURES, ON_REQUEST, LEVELS, SOUNDS, CAST, persona, situation} from './persona.js';
 
 export function parseTag(tag) {
   const words = tag.toLowerCase().match(/[a-z]+/g) ?? [];
   const one = list => words.find(w => list.includes(w));
-  return {mood: one(MOODS), gesture: one(GESTURES), level: one(LEVELS), sound: one(SOUNDS), who: one(Object.keys(CAST))};
+  const asked = words.includes('asked');
+  return {mood: one(MOODS), gesture: one(GESTURES) ?? (asked ? one(ON_REQUEST) : undefined), ...(asked && {asked}), level: one(LEVELS), sound: one(SOUNDS), who: one(Object.keys(CAST))};
 }
+
+// Where a long first sentence can be broken so its start is said sooner: after its first comma.
+const breakAt = body => { const m = [...body.matchAll(/(?:[،,;؛]|—)\s+(?=\S)/g)].find(m => m.index >= 8); return m && m.index < 60 ? m.index + 1 : 0; };
 
 export class BeatParser {
   // `note` gets the silent tags: what to remember or forget, the language to hear in, the manner to take,
   // and whether to wait for more or let the words pass.
-  constructor(emit, note = () => {}) { this.emit = emit; this.note = note; this.used = 0; this.mood = 'neutral'; }
+  // `first` hears the mood of the first sentence before the sentence itself is there.
+  // With `soon` set, he starts on the first part of a sentence before the rest of it is written.
+  constructor(emit, note = () => {}, first = () => {}, soon = false) { this.first = first; this.soon = soon; this.emit = emit; this.note = note; this.used = 0; this.mood = 'neutral'; }
   // `text` is the whole reply so far.
   push(text, final = false) {
     for (;;) {
@@ -24,21 +30,24 @@ export class BeatParser {
       const quiet = tag?.[1].match(/^\s*(?:(remember|forget|hear|manner)\s*:\s*([^]*?)|(wait|ignore|hangup))\s*$/i);
       if (quiet?.[3]) { this.used += tag[0].length; this.note(quiet[3].toLowerCase()); continue; }
       if (quiet) { this.used += tag[0].length; if (quiet[2]) this.note(quiet[1].toLowerCase(), quiet[2]); continue; }
+      if (tag && !this.told) { this.told = true; this.first(parseTag(tag[1])); }
       const start = tag ? tag[0].length : 0, body = rest.slice(start);
       const next = body.search(/\[/), stop = [...body.matchAll(/[.!?؟…]+["'”’)]*(?=\s)/g)].find(m => !/^(\.{2,}|…)$/.test(m[0]));   // "..." is a pause, not an end
       let len = stop && (next < 0 || stop.index < next) ? stop.index + stop[0].length : next;
+      const part = this.soon && !this.begun && breakAt(len < 0 ? body : body.slice(0, len));
+      if (part && (len < 0 || len - part > 9)) len = part;
       if (len < 0) { if (!final) return; len = body.length; }
       const words = body.slice(0, len).replace(/[*_#`\]]/g, '').replace(/\s+/g, ' ').trim();
-      const {mood, gesture, level, sound, who} = tag ? parseTag(tag[1]) : {};
+      const {mood, gesture, level, sound, who, asked} = tag ? parseTag(tag[1]) : {};
       if (mood) this.mood = mood;
       this.used += start + len;
-      if (/[\p{L}\p{N}]/u.test(words)) this.emit({text: words, mood: this.mood, gesture, level, cue: sound, ...(who && {who})});
+      if (/[\p{L}\p{N}]/u.test(words)) this.begun = true, this.emit({text: words, mood: this.mood, gesture, level, cue: sound, ...(who && {who}), ...(asked && {asked})});
       if (this.used >= text.length || (!start && !len)) return;
     }
   }
 }
 
-export async function reply(sample, history, {onBeat, onNote, signal, ...about}) {
+export async function reply(sample, history, {onBeat, onNote, onMood, soon, signal, ...about}) {
   let turns = history.slice(-30);
   while (!sample.knowsChief && turns.length && turns[0].role !== 'user') turns = turns.slice(1);
   turns = turns.map(({role, content}) => ({role, content}));
@@ -48,7 +57,7 @@ export async function reply(sample, history, {onBeat, onNote, signal, ...about})
     {role: 'assistant', content: '[soft] Got it. I’m Chief.'},
     ...turns,
   ];
-  const parser = new BeatParser(onBeat, onNote);
+  const parser = new BeatParser(onBeat, onNote, onMood, soon);
   const {text} = await sample(input, {signal, cache: false, ...(sample.knowsChief && {about}), onText: ({text}) => { if (!signal.aborted) parser.push(text); }});
   if (!signal.aborted) parser.push(text, true);
   return text;

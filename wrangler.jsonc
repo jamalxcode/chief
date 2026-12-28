@@ -7,9 +7,10 @@
   // Keep settings made in the Cloudflare dashboard when a new version deploys.
   "keep_vars": true,
   "observability": {"enabled": true},
-  // Remembers when to message each visitor who asked for it. See server/calls.js.
-  "durable_objects": {"bindings": [{"name": "CALLS", "class_name": "Caller"}]},
-  "migrations": [{"tag": "v1", "new_sqlite_classes": ["Caller"]}],
+  // Remembers when to message each visitor who asked for it. See server/calls.js. MEMORY is
+  // one memory on every device, for those who turn it on. See server/memory.js.
+  "durable_objects": {"bindings": [{"name": "CALLS", "class_name": "Caller"}, {"name": "MEMORY", "class_name": "Memory"}]},
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["Caller"]}, {"tag": "v2", "new_sqlite_classes": ["Memory"]}],
   "ratelimits": [
     {"name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": {"limit": 5, "period": 60}},
     {"name": "TALK_LIMIT", "namespace_id": "1002", "simple": {"limit": 90, "period": 60}}

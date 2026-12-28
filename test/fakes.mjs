@@ -19,6 +19,7 @@ export function install() {
     if (url.startsWith('https://api.anthropic.com/')) {
       seen.claude.push({url, headers, body: JSON.parse(init.body)});
       if (seen.fail.claude) return Response.json({type: 'error', error: {type: 'x', message: 'no'}}, {status: seen.fail.claude});
+      if (/haiku/.test(seen.claude.at(-1).body.model)) return Response.json({id: 'm', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', content: [{type: 'text', text: seen.feels ?? 'soft'}], stop_reason: 'end_turn', stop_sequence: null, usage: {input_tokens: 9, output_tokens: 2}});
       if (!seen.claude.at(-1).body.stream) return Response.json({id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [{type: 'text', text: JSON.stringify({words: seen.guesses ?? []})}], stop_reason: 'end_turn', stop_sequence: null, usage: {input_tokens: 9, output_tokens: 9}});
       const parts = (seen.replies?.shift() ?? seen.reply ?? REPLY).match(/.{1,9}/gsu);
       const events = [
@@ -61,7 +62,10 @@ const at = chars.map((_, i) => i*each), half = chars.length >> 1, sound = wav(ch
   return seen;
 }
 
-// Durable Objects, near enough: one Caller for each name, with its own storage and alarm.
+// What he was asked for himself, without the quick looks at how a story feels.
+export const talks = seen => seen.claude.filter(c => !/haiku/.test(c.body.model));
+
+// Durable Objects, near enough: one Caller (or Memory) for each name, with its own storage and alarm.
 export function fakeCalls(Caller) {
   const all = new Map(), space = {all, idFromName: n => n, get(name) {
     if (!all.has(name)) {
