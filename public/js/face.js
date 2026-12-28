@@ -196,7 +196,8 @@ export class Face {
   hearing(level) { this.heard = Math.max(this.heard, clamp(level, 0, 1)); }
   // Where you are in front of him, from the camera, -1 to 1 each way. Null when he can't tell.
   see(x, y) { this.you = x === null ? null : {x: clamp(x, -1, 1), y: clamp(y, -1, 1)}; }
-  look(x, y) { this.point = {x: clamp(x, -1, 1), y: clamp(y, -1, 1), until: performance.now() + 2500}; }
+  // Somewhere for a moment. With `away` set he takes his eyes off you to do it.
+  look(x, y, away = 0) { this.point = {x: clamp(x, -1, 1), y: clamp(y, -1, 1), away: !!away, until: performance.now() + (away || 2500)}; }
 
   // Loads what cuts him out of the grey behind him.
   cut() {
@@ -306,10 +307,12 @@ export class Face {
     // Stand him on the bottom edge, as large as fits with his hair below the header.
     const s = Math.min((h - 40)/(CROP - 14)*BACK, w/390), side = clamp(w/h - 1.1, 0, .5)*.2;    // a little to one side where there is room
     this.view = [2*s/w, -2*s/h, -2*s*this.mesh.pivot[0]/w - side, 2*s*CROP/h - 1];
-    // On a call he holds the phone himself: closer, in the middle, with a little space over his hair.
+    // On a call he holds the phone himself, at arm's length.
     if (this.near) {
-      const s = Math.min(h*.875/(CROP - 14), Math.max(w/290, h*.6/(CROP - 14))), top = h - s*(CROP - 14);
-      this.view = [2*s/w, -2*s/h, -2*s*this.mesh.pivot[0]/w, 1 - 2*(top - 14*s)/h];
+      const {size} = this.mesh;
+      // Held upright his whole photo fits across, shoulders and all. On its side only its upper part fills the edges.
+      const upright = w/450*(size - 20) < h*.86, s = upright ? w/450 : Math.max(w > h ? h*.76/(CROP - 14) : w/470, h*.62/(CROP - 14)), low = upright ? size - 6 : CROP;
+      this.view = [2*s/w, -2*s/h, -2*s*this.mesh.pivot[0]/w, 2*s*low/h - 1];
     }
   }
 
@@ -398,12 +401,12 @@ export class Face {
     up[pose.face] = (up[pose.face] ?? 0) + pose.brow;
     up.listen = (up.listen ?? 0) + (this.mode === 'listening' ? this.heard*.25 : 0);
     to.gx += this.gaze.x; to.gy += this.gaze.y;
-    if (this.you) {
+    if (this.you && !(this.point.away && t < this.point.until)) {
       // Quick to start and slow to settle, as eyes and then a head are. He still looks away to think.
       const near = this.mode === 'thinking' ? .2 : 1, at = this.eyed ??= {x: 0, y: 0}, k = 1 - Math.exp(-dt*7);
       at.x += (this.you.x*near - at.x)*k; at.y += (this.you.y*near - at.y)*k;
       to.gx += at.x*.6; to.gy += at.y*.45;
-    } else if (t < this.point.until && this.mode !== 'thinking') { to.gx += this.point.x*.35; to.gy += this.point.y*.3; }
+    } else if (t < this.point.until && this.mode !== 'thinking') { const far = this.point.away ? 1.7 : 1; to.gx += this.point.x*.35*far; to.gy += this.point.y*.3*far; }
     to.gx = clamp(to.gx, -.9, .9); to.gy = clamp(to.gy, -.9, .7);
     to.turn += to.gx*(this.gaze.back ? 1.1 : .6);
 

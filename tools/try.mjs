@@ -1,6 +1,7 @@
 // Asks the real Claude a few things as the server would, to see how Chief behaves. Costs a few cents, and needs
 // ANTHROPIC_API_KEY. Give part of a name to try only those:   node tools/try.mjs story
 import server from '../server/index.js';
+import {OPENINGS} from '../public/js/persona.js';
 
 const env = {ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY?.trim(), ACCESS_CODE: 'here'};
 const post = (path, body, cookie) => server.fetch(new Request('https://chief.test/api/' + path, {method: 'POST', headers: {...(cookie && {cookie})}, body: JSON.stringify(body)}), env);
@@ -24,6 +25,7 @@ const CASES = {
   'brief: advice': [{messages: [user('شرايك أشتري سيارة جديدة ولا أصلح القديمة؟')], manner: 'brief'}, said => plain(said).split(/\s+/).length <= 16],
   'brief: English': [{messages: [user('What should I cook tonight?')], manner: 'brief'}, said => plain(said).split(/\s+/).length <= 16],
   'call: picks up': [{messages: [], phone: 'picked', notes: ['اسمه ناصر', 'عنده اجتماع مع البنك أمس وكان متوتر']}, said => plain(said).split(/\s+/).length < 25 && speaks(said)],
+  ...Object.fromEntries(Object.keys(OPENINGS).map(how => [`call: starts ${how}`, [{messages: [], phone: 'picked', opening: how, notes: ['اسمه ناصر']}, said => plain(said).split(/\s+/).length < 32 && speaks(said)]])),
   'call: goodbye': [{messages: [...start, user('يلا چيف لازم أروح، مع السلامة')], phone: 'on', open: true}, said => /\[hangup\]\s*$/.test(said) && plain(said).length > 3],
   'call: goodbye in English': [{messages: [...start, user('Okay I gotta go, talk later')], phone: 'on', open: true}, said => /\[hangup\]\s*$/.test(said)],
   'call: not goodbye': [{messages: [...start, user('أمس قلت حق المدير مع السلامة وطلعت من الدوام')], phone: 'on', open: true}, said => !/hangup/.test(said) && speaks(said)],

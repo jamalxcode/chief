@@ -45,6 +45,8 @@ try {
     window.talk = async (ms, words) => { wire.says = words; loud.gain.value = .3; await new Promise(r => setTimeout(r, ms)); loud.gain.value = .0005; };
   };
   await p.addInitScript(pretend);
+  // The buttons fade away in a call, so they are brought back first, as a tap would.
+  const show = page => page.evaluate(() => { if (document.body.hasAttribute('data-bare')) document.querySelector('#stage').click(); }), press = async (page, what) => { await show(page); await page.click(what); };
   const state = s => p.waitForFunction(s => document.body.dataset.state === s, s, {timeout: 30000}), call = () => p.evaluate(() => document.body.dataset.call);
   const shot = async name => { if (shots) await p.screenshot({path: `${shots}/${name}.png`}); }, asked = () => seen.claude.at(-1).body;
   await p.goto(url); await p.fill('#code', withEleven.ACCESS_CODE); await p.press('#code', 'Enter'); await p.waitForSelector('#form:not([hidden])');
@@ -75,12 +77,12 @@ try {
   // Talking still works, and he knows what went on.
   await p.evaluate(() => { talk(900, 'شفتك!'); }); await state('speaking'); assert.match(JSON.stringify(asked().messages), /gone out of the picture[^]*come back after/); assert.match(asked().system[1].text, /on a video call/); await state('listening');
   // On mute he hears nothing, and the microphone itself is off.
-  const n = seen.claude.length; await p.click('#call-mic'); assert.equal(await p.evaluate(() => line.getAudioTracks()[0].enabled), false);
-  await p.evaluate(() => talk(900, 'سر')); await p.waitForTimeout(1500); assert.equal(seen.claude.length, n); assert.match(await p.textContent('#call-note'), /muted/); await p.click('#call-mic');
+  const n = seen.claude.length; await press(p, '#call-mic'); assert.equal(await p.evaluate(() => line.getAudioTracks()[0].enabled), false);
+  await p.evaluate(() => talk(900, 'سر')); await p.waitForTimeout(1500); assert.equal(seen.claude.length, n); assert.match(await p.textContent('#call-note'), /muted/); await press(p, '#call-mic');
   // Camera off: he goes on without it.
-  await p.click('#call-camera'); assert.equal(await p.isVisible('#sight'), false); assert.equal(await p.evaluate(() => lens.getTracks()[0].readyState), 'ended'); await p.click('#call-camera'); await p.waitForSelector('#sight:not([hidden])');
+  await press(p, '#call-camera'); assert.equal(await p.isVisible('#sight'), false); assert.equal(await p.evaluate(() => lens.getTracks()[0].readyState), 'ended'); await press(p, '#call-camera'); await p.waitForSelector('#sight:not([hidden])');
   // Captions, if you want them. The line drops and comes back.
-  await p.click('#call-captions'); assert.equal(await p.isVisible('#caption'), true); await shot('call-captions'); await p.click('#call-captions');
+  await press(p, '#call-captions'); assert.equal(await p.isVisible('#caption'), true); await shot('call-captions'); await press(p, '#call-captions');
   down = true; await p.evaluate(() => dispatchEvent(new Event('offline'))); await p.waitForFunction(() => /Reconnecting/.test(document.querySelector('#call-note').textContent)); await shot('call-poor'); down = false; await p.waitForFunction(() => document.body.dataset.link === 'good', null, {timeout: 20000});
   // Goodbye: he says it too, then hangs up, and everything goes off.
   seen.reply = '[smile] يلا، مع السلامة! [hangup]'; await p.evaluate(() => { talk(900, 'يلا مع السلامة.'); }); await state('speaking'); await p.waitForFunction(() => !document.body.dataset.call, null, {timeout: 20000});
@@ -106,7 +108,7 @@ try {
   assert.equal(await q.evaluate(() => asks.findLast(a => a !== 'video').echoCancellation), true);
   await is('listening'); await q.waitForFunction(() => chiefFace.you, null, {timeout: 40000});
   for (const [name, [width, height]] of Object.entries(DUO)) {
-    await q.setViewportSize({width, height}); await q.waitForTimeout(1300); await snap(`duo-${name}`);
+    await q.setViewportSize({width, height}); await q.waitForTimeout(1300); await snap(`duo-bare-${name}`); await show(q); await q.waitForTimeout(450); await snap(`duo-${name}`);
     const boxes = await q.evaluate(() => { const b = e => { const {left, top, right, bottom} = document.querySelector(e).getBoundingClientRect(); return {left, top, right, bottom}; }; return {who: b('#call-who'), you: b('#sight'), mic: b('#call-mic'), camera: b('#call-camera'), captions: b('#call-captions'), end: b('#call-end')}; });
     const all = Object.entries(boxes);
     for (const [what, r] of all) assert.ok(r.left >= 0 && r.top >= 0 && r.right <= width && r.bottom <= height, `${what} fits when ${name}: ${JSON.stringify(r)}`);
@@ -114,6 +116,13 @@ try {
     assert.equal(await q.evaluate(() => { const c = chiefFace.canvas; return c.width === Math.round(c.clientWidth*2) && c.height === Math.round(c.clientHeight*2); }), true);
   }
   assert.equal(await q.evaluate(() => document.body.dataset.call), 'on');
+  // Left alone, the buttons go. A tap brings them back and another sends them away.
+  await q.setViewportSize({width: 382, height: 580}); await show(q); await q.waitForSelector('[data-bare]', {timeout: 9000}); assert.equal(await q.isVisible('#call-end'), false);
+  await q.touchscreen.tap(180, 330); await q.waitForSelector('body:not([data-bare])'); assert.equal(await q.isVisible('#call-end'), true); await q.waitForTimeout(400); await q.touchscreen.tap(180, 330); await q.waitForSelector('[data-bare]');
+  // Your picture goes to the corner you drag it to.
+  const mine = await q.locator('#sight').boundingBox(), hold = [mine.x + 40, mine.y + 50];
+  assert.ok(mine.x > 191 && mine.y < 290); await q.mouse.move(...hold); await q.mouse.down(); for (let i = 1; i < 9; i++) await q.mouse.move(hold[0] - i*26, hold[1] + i*45); await q.waitForTimeout(80); await q.mouse.move(80, 420); await q.mouse.up(); await q.waitForTimeout(500);
+  const now = await q.locator('#sight').boundingBox(); assert.ok(now.x < 60 && now.y > 290, JSON.stringify(now)); await snap('duo-dragged');
   // Folding takes the camera and the microphone away for a moment. Both come back by themselves, once each, and he hears you.
   await q.evaluate(() => { asks.length = 0; for (const s of [lens, line]) { const t = s.getTracks()[0]; t.stop(); t.dispatchEvent(new Event('ended')); } });
   await q.waitForFunction(() => asks.length === 2 && [lens, line].every(s => s.getTracks()[0].readyState === 'live')); assert.equal(await q.isVisible('#sight'), true);
@@ -121,7 +130,7 @@ try {
   // So do the graphics.
   await q.evaluate(async () => { const x = chiefFace.gl.getExtension('WEBGL_lose_context'); x.loseContext(); await new Promise(r => setTimeout(r, 300)); x.restoreContext(); });
   await q.waitForFunction(() => chiefFace.gl && chiefFace.canvas.isConnected && chiefFace.room && Object.keys(chiefFace.photos).length > 5, null, {timeout: 20000}); await q.waitForTimeout(3500); await snap('duo-restored');
-  await q.tap('#call-end'); assert.equal(await q.evaluate(() => document.body.dataset.call), undefined); assert.equal(await q.evaluate(() => lens.getTracks()[0].readyState + line.getTracks()[0].readyState), 'endedended');
+  await press(q, '#call-end'); assert.equal(await q.evaluate(() => document.body.dataset.call), undefined); assert.equal(await q.evaluate(() => lens.getTracks()[0].readyState + line.getTracks()[0].readyState), 'endedended');
   assert.deepEqual(out, [], 'nothing is sent anywhere else'); assert.deepEqual(errors, []);
   console.log('Video call passed.');
 } finally { await browser.close(); http.close(); http.closeAllConnections(); }

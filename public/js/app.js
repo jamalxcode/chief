@@ -3,7 +3,8 @@ import {Voice} from './voice.js';
 import {reply} from './brain.js';
 import {connect, unfinished, net} from './services.js';
 import {MANNERS} from './persona.js';
-import {phone as telephone, REMARKS} from './phone.js';
+import {phone as telephone, REMARKS, opening} from './phone.js';
+import {Room} from './line.js';
 import {watch} from './watch.js';
 import {EARS, languageOf} from './languages.js';
 import {VERSION} from './version.js';
@@ -28,6 +29,7 @@ function setState(s) {
   state = document.body.dataset.state = face.mode = s;
   document.body.dataset.live = live;
   $('mic-label').textContent = t((live ? LIVE_LABELS : LABELS)[s]);
+  if (phone?.on) room.loud(s === 'speaking');
   if (live && ears?.words && (s === 'thinking' || s === 'speaking')) ears.watch(s === 'speaking');
   sign({listening: 'listening', thinking: 'thinking', speaking: 'speaking'}[s] ?? null);
 }
@@ -46,6 +48,7 @@ function sign(kind = shown) {
 net.on = up => { sign(); if (!phone?.on) status(up ? 'Back online.' : 'The internet dropped. He’ll carry on by himself when it’s back.'); };
 const status = (text, usual = false) => { $('status').textContent = t(text); if (text && !usual && phone?.on) phone.note(text); };
 let phone = null;
+const room = new Room();
 const caption = text => { $('caption').textContent = t(text); };
 
 function setMood(mood, gesture, level) {
@@ -250,7 +253,7 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
       ready.kept.forEach(n => keep(...n)); ready.keep = keep;
       await ready.done;
     } else {
-      await reply(sample, history, {signal: me.signal, greet, nudge, waited, meant, ...about(), ...(picked && {phone: 'picked'}), onBeat, onNote: onNote([...notes])});
+      await reply(sample, history, {signal: me.signal, greet, nudge, waited, meant, ...about(), ...(picked && {phone: 'picked', opening: picked}), onBeat, onNote: onNote([...notes])});
     }
     if (me.signal.aborted) return;
     if (!beats.length && instead && aloud) {
@@ -505,7 +508,7 @@ function listen() {
 }
 
 // Opens the conversation.
-async function converse({picked = null} = {}) {
+async function converse({picked = null, start} = {}) {
   interrupt();
   live = true; carried = ''; misses = 0; opened = lastWords = performance.now();
   drawHeard(''); caption('I’m listening.');
@@ -517,7 +520,7 @@ async function converse({picked = null} = {}) {
     return;
   }
   prepareQuips();
-  if (picked) { await picked; if (!live || !phone.on) return; phone.connected(); return send('', {picked: true}); }
+  if (picked) { await picked; if (!live || !phone.on) return; phone.connected(); return send('', {picked: start}); }
   if (!live || state !== 'idle') return;
   // He speaks first when you come back after a while, or for the first time.
   await caughtUp;
@@ -661,7 +664,7 @@ addEventListener('pointermove', e => {
 });
 
 function setMuted(m) {
-  voice.muted = m; store.set('muted', m);
+  voice.muted = m; store.set('muted', m); room.mute(m);
   $('sound').textContent = t(m ? 'Sound off' : 'Sound on');
   $('sound').setAttribute('aria-pressed', !m);
   noSound(m ? NO_SOUND.muted : null);
@@ -778,11 +781,14 @@ services.then(s => {
 
 // What he notices without a word from you, all worked out on this device. A smile gets a smile at once. For a
 // wave, or when you come back, he says something short, if it isn't in the middle of your talk or his.
+// Goes through them all, in any order, before one comes again.
+const bags = new Map();
+function fresh(lines) { let bag = bags.get(lines); if (!bag?.length) bags.set(lines, bag = lines.map(l => [Math.random(), l]).sort().map(([, l]) => l)); return bag.pop(); }
 let seer = null, wondered = -Infinity;
 const free = () => live && !held && state === 'listening' && !ears.talking && !carried && !(finals + partial).trim() && $('fix').hidden && net.up;
 function remark(kind, mood, seen) {
   if (!free()) return false;
-  const lines = REMARKS[kind][ears.language], text = lines[Math.random()*lines.length | 0];
+  const text = fresh(REMARKS[kind][ears.language]);
   round++; if (!ears.words) ears.cancel();
   remember('user', seen); remember('assistant', `[${mood}] ${text}`);
   speakLine({text, mood});
@@ -802,6 +808,32 @@ const NOTICES = {
 };
 const settleFace = () => setTimeout(() => { if (state === 'idle' || state === 'listening') rest(); }, 2500);
 
+// Life goes on where he is. Now and then a sound makes him look, or he has a sip out of the picture, or he
+// asks you to hold on for a second. Small on purpose, and never while you talk.
+let lately = 0, stepped = false;
+setInterval(() => {
+  const now = performance.now(), still = now - quietSince;
+  if (!phone?.on || !phone.minutes || document.hidden || state !== 'listening' || !free() || still < 2500 || now - lately < 38000) return;
+  if (Math.random() > .12) return;
+  lately = now;
+  if (!stepped && phone.minutes > 2.5 && still > 5000 && Math.random() < .5) { stepped = true; return stepAway(); }
+  const what = ['sip', 'car', 'door', 'sip'][Math.random()*4 | 0]; happen(what);
+}, 1000);
+const hush = ms => ears?.canCutIn !== false && (ears?.quip?.(ms), true);     // the microphone lets it pass; where it can't, no sound
+function happen(what) {
+  if (what === 'sip') { phone.dip(1900); face.look(.8, 1, 1700); if (hush(2600)) room.make('cup', 2.1); setTimeout(() => { if (state === 'listening' && !ears.talking) { setMood('soft'); face.blink(); } }, 2300); }
+  else { if (hush(what === 'car' ? 5000 : 600)) room.make(what); setTimeout(() => { if (state === 'listening') face.look(Math.random() < .5 ? -1 : 1, -.2, 1000 + Math.random()*500); }, what === 'car' ? 1500 : 350); }
+}
+function stepAway() {
+  if (!remark('hold', 'soft', '(Something on your side needs you for a second.)')) return;
+  const back = setInterval(() => {
+    if (!phone.on || !live) return clearInterval(back);
+    if (state !== 'listening') return;
+    clearInterval(back); face.look(-1, .1, 2200); phone.dip(2200);
+    setTimeout(() => { if (free()) remark('again', 'smile', '(You are back with them.)'); }, 2600);
+  }, 150);
+}
+
 // The video call.
 let held = false;                // on mute in a call: he goes on, but hears nothing
 function setHeld(on) { held = on; ears?.hold?.(on); }
@@ -813,10 +845,12 @@ services.then(async s => {
     answered(camera) {
       openPanel(false); closeFix(); phone.captions(voice.muted);
       if (live) mute();
-      const picked = Promise.all([camera && eyes && openEyes(), new Promise(r => setTimeout(r, 900))]);
-      converse({picked}); drawCall();
+      const start = opening(store.get('opening'), new Date().getHours()); store.set('opening', start);
+      const picked = Promise.all([camera && eyes && openEyes(), new Promise(r => setTimeout(r, 900))]).then(() => { if (start === 'laughing' && phone.on) { setMood('laugh'); face.chuckle(1100); } });
+      room.start(); s.tts?.call?.(true); lately = performance.now(); stepped = false;
+      converse({picked, start}); drawCall();
     },
-    ended(long) { interrupt(); mute(long ? t('Call ended, {0}.', long) : 'Call ended.'); eyes?.close(); caption('I’m here when you want me.'); },
+    ended(long) { room.stop(); s.tts?.call?.(false); interrupt(); mute(long ? t('Call ended, {0}.', long) : 'Call ended.'); eyes?.close(); caption('I’m here when you want me.'); },
     mic() {
       if (!live) return converse();
       if (!ears.hold) return mute();

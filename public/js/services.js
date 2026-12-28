@@ -4,25 +4,39 @@
 
 import {Tone} from './tone.js';
 import {eyes, keep} from './camera.js';
+import {sounds, throughPhone, phoneCopy} from './line.js';
 
 // His voice comes out of one plain audio player, apart from the microphone and the lips, since that
 // is what every browser plays most reliably. Browsers only allow sound after a press, so the player
 // is started with silence on the first one, wherever it lands.
-const player = new Audio();
+const plain = new Audio();
 // A second one for the small sounds he makes while you talk or he thinks.
-const aside = new Audio();
+const plainAside = new Audio();
 let unlocked = false, busy = false, talking = false;
 const wake = async () => {
   if (unlocked || busy || talking) return;
   busy = true;
   try {
-    player.src = aside.src = URL.createObjectURL(tone(0, .05));
-    await Promise.all([player.play(), aside.play()]);
+    plain.src = plainAside.src = URL.createObjectURL(tone(0, .05));
+    await Promise.all([plain.play(), plainAside.play()]);
     unlocked = true;
   } catch {}
   busy = false;
 };
 for (const kind of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(kind, wake, true);
+
+// On a call his voice comes through a phone. Where sound can safely be shaped as it plays, a pair of players of
+// its own does that, so the ones above are never touched; elsewhere each sentence is shaped before it plays.
+let line = null;
+function phoneLine() {
+  if (SAFARI || PHONE) return null;
+  if (!line) {
+    const ctx = sounds(), out = ctx.createGain(); out.connect(ctx.destination);
+    const make = () => { const a = new Audio(); throughPhone(ctx, ctx.createMediaElementSource(a), out); return a; };
+    line = {ctx, player: make(), aside: make()};
+  }
+  return line.ctx.state === 'running' ? line : null;
+}
 
 // A short note, or silence when hz is 0.
 function tone(hz, seconds, rate = 16000) {
@@ -152,6 +166,9 @@ class Speaker {
     this.blocked = () => {};       // called with true when the browser holds the sound back, false when it plays
     this.queue = Promise.resolve(); this.loads = []; this.gen = 0; this.now = null;
   }
+  // Whether he is on the phone, which changes how he sounds.
+  call(on) { this.calling = on; if (on && !phoneLine()) this.quips.forEach(q => this.shape(q)); }
+  async shape(sound) { if (this.calling && !phoneLine() && sound.ended && sound.file) sound.phoned ??= await phoneCopy(sound.file).catch(() => null); return sound; }
   onLine(f) { this.lines = f; }
   onPosition(f) { this.places = f; }
 
@@ -183,7 +200,7 @@ class Speaker {
       try {
         let r = await kept?.match(key);
         if (!r) { r = await post('api/speak', {text, voice, mood}); await kept?.put(key, r.clone()); }
-        this.quips.set(voice + text, await this.read(r, text));
+        this.quips.set(voice + text, await this.shape(await this.read(r, text)));
       } catch { return; }
     }
   }
@@ -191,7 +208,7 @@ class Speaker {
   quip(text, voice, volume = 1) {
     const sound = this.quips.get(voice + text);
     if (!sound || this.now || !unlocked) return null;
-    const src = URL.createObjectURL(sound.file);
+    const src = URL.createObjectURL(this.calling && sound.phoned || sound.file), aside = this.aside = this.calling && phoneLine()?.aside || plainAside;
     aside.src = src; aside.volume = volume;
     this.quipping = new Promise(done => {
       aside.onended = aside.onerror = aside.onpause = done;
@@ -200,13 +217,13 @@ class Speaker {
     }).then(() => URL.revokeObjectURL(src));
     return sound;
   }
-  hush() { aside.pause(); }
+  hush() { this.aside?.pause(); }
 
   async load(text, voice, signal, tone = {}, early = false) {
     const {rate, ...how} = tone;
     for (let tries = 0;; tries++) {
       const r = await post('api/speak', {text, voice, ...how}, signal);
-      try { return await this.read(r, text, early); }
+      try { return await this.shape(await this.read(r, text, early)); }
       catch (e) { if (signal?.aborted || tries > 1 || !(e instanceof TypeError)) throw e; await back(); }
     }
   }
@@ -266,6 +283,7 @@ class Speaker {
 
   // At another rate his voice goes higher or lower with it, for the characters in his stories.
   play(sound, id = null, volume = 1, rate = 1) {
+    const player = this.calling && phoneLine()?.player || plain;
     return new Promise((done, failed) => {
       const off = new AbortController(), {signal} = off, live = !sound.ended;
       let began = false, still = 0, held = false, last = 0, src;
@@ -279,7 +297,7 @@ class Speaker {
         media.addEventListener('sourceopen', () => { buffer = media.addSourceBuffer('audio/mpeg'); buffer.addEventListener('updateend', feed); feed(); }, {once: true});
         sound.more = () => { feed(); tell(); };
         src = URL.createObjectURL(media);
-      } else src = URL.createObjectURL(sound.file);
+      } else src = URL.createObjectURL(this.calling && sound.phoned || sound.file);
       const finish = (settle, value) => {
         if (signal.aborted) return;
         off.abort(); clearInterval(watch); talking = false; sound.more = () => {}; player.pause(); URL.revokeObjectURL(src); this.now = null; settle(value);

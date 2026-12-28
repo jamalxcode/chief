@@ -52,7 +52,7 @@ async function login(request, env) {
 const STORY = /سالف|سولف|قص[ةه]|حكاي|حزاو|خراف|كمّ?ل|stor(?:y|ies)|tale|go on|histoire|conte|raconte|сказк|истори|расскаж|ზღაპ|ამბავ|მოყევი/i;
 async function chat(request, env) {
   if (!env.ANTHROPIC_API_KEY) return fail('not_set_up', 503);
-  const {messages, timeZone, notes = [], minutesAway, greet = false, nudge = false, call = false, hears, tone = [], sight, manner, open = false, voice = [], waited = false, meant = false, resume = false, phone} = await request.json();
+  const {messages, timeZone, notes = [], minutesAway, greet = false, nudge = false, call = false, hears, tone = [], sight, manner, open = false, voice = [], waited = false, meant = false, resume = false, phone, opening} = await request.json();
   const text = (s, most) => typeof s === 'string' && s.length > 0 && s.length <= most;
   const fine = Array.isArray(messages) && messages.length <= 40 && (greet || nudge || call || resume || phone === 'picked' || messages.at(-1)?.role === 'user')
     && messages.every(m => (m.role === 'user' || m.role === 'assistant') && text(m.content, 12000))
@@ -82,7 +82,7 @@ async function chat(request, env) {
     tools: [{type: 'web_search_20260318', name: 'web_search', max_uses: 2, allowed_callers: ['direct']}],
     system: [
       {type: 'text', text: PERSONA, cache_control: {type: 'ephemeral'}},
-      {type: 'text', text: situation({timeZone: text(timeZone, 60) ? timeZone : undefined, notes, minutesAway: Number(minutesAway) || 0, greet, nudge, call, tone, sees: !!sight, hears: EARS[hears] ? hears.slice(0, 2) : undefined, manner: Object.hasOwn(MANNERS, manner) ? manner : undefined, open: !!open, voice, waited: !!waited, meant: !!meant, story: STORY.test(last), phone: ['picked', 'on'].includes(phone) ? phone : undefined})},
+      {type: 'text', text: situation({timeZone: text(timeZone, 60) ? timeZone : undefined, notes, minutesAway: Number(minutesAway) || 0, greet, nudge, call, tone, sees: !!sight, hears: EARS[hears] ? hears.slice(0, 2) : undefined, manner: Object.hasOwn(MANNERS, manner) ? manner : undefined, open: !!open, voice, waited: !!waited, meant: !!meant, story: STORY.test(last), phone: ['picked', 'on'].includes(phone) ? phone : undefined, opening})},
     ],
     messages: turns,
   }, {signal: request.signal});

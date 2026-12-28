@@ -44,9 +44,13 @@ The aim is that it feels like a call, so anything that gives it away is left out
 
 - **Ringing.** He rings and you pick up, with sound and vibration. Nothing is switched on until you answer. If he wrote to you while you were away, he is ringing when you open the page.
 - **Picking up.** A moment of blur while the picture comes through and he steadies his phone, then he says hello first, with a reason for ringing if there is one.
-- **The picture.** Closer than on the page, as one holds a phone. It is never quite still, and now and then he shifts his grip. A little softer, flatter and grainier than his photos.
+- **The picture.** At arm's length, with his shoulders and the room in view, from a little below and to one side. It is never quite still. Now and then he shifts his grip and the camera finds its focus again, and the light changes by a shade. A little softer, flatter and grainier than his photos.
+- **Buttons** go after a few seconds, and a tap brings them back. Your own picture goes to any corner you drag it to.
+- **Sound.** There is a faint hum of his room, lower while he listens. His voice loses its deepest and highest notes and gains a little echo, as on a phone. A speech reader understood six clips in five languages as well after this as before.
+- **How it starts** changes from call to call: still propping up the phone, mid-laugh, busy with someone, eager to tell something, or sleepy or half awake if the hour is right. Never the same twice running.
+- **His side.** Every minute or so of quiet something small may happen: a sip out of the picture, a car, a door, and at most once a call "one second". Only his eyes and the phone move, since big moves broke his face before.
 - **No labels.** Captions are off and there is no "Thinking" sign; his face says it. Only trouble is written: muted, didn't catch that, reconnecting.
-- **Without words.** A smile gets a smile at once. A wave, or coming back after ten seconds or so, gets a few words, from a short list so that it is quick. If you leave he wonders aloud, once every few minutes at most. None of this interrupts you.
+- **Without words.** A smile gets a smile at once. A wave, or coming back after ten seconds or so, gets a few words, from a list so that it is quick, and he goes through the whole list before repeating himself. If you leave he wonders aloud, once every few minutes at most. None of this interrupts you.
 - **His eyes** follow you, a little less than all the way. Wide glances and big head turns are what broke his face before.
 - **A bad line** blurs him and says Reconnecting, then he goes on from where he was.
 - **Goodbye.** When you say it, he says it back and hangs up himself.

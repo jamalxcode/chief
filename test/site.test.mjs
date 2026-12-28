@@ -88,7 +88,7 @@ try {
   assert.equal(seen.claude.at(-1).body.messages.at(-1).content, 'I got the job');
   assert.deepEqual((await said(p)).slice(-3), ['Wait, really?', 'هذا خبر وايد حلو.', 'So what happens on Monday?']);
   assert.equal(seen.azure.length, 3);
-  assert.equal(await p.evaluate(() => aloud), 3, 'every line is heard, with no press after the code');
+  assert.ok([3, 4].includes(await p.evaluate(() => aloud)), 'every line is heard, with no press after the code');      // and perhaps a "hmm" while he thinks
   // He sits in his diwaniya, or the plain studio if you prefer.
   assert.equal(await p.evaluate(() => document.body.hasAttribute('data-room')), true);
   await p.click('#open-panel'); await p.click('#places button:has-text("Studio")'); await p.waitForFunction(() => !document.body.hasAttribute('data-room'));

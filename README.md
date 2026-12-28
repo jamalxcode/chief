@@ -37,6 +37,7 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | `public/js/services.js` | Finds what he thinks, speaks and hears with: claude.ai's services, or our own server. Holds the audio player, the microphone, the sense of when you have finished, and the live listening line. |
 | `public/assets/rooms/` | His diwaniya at four hours, rendered in 3D by `tools/room.py`, and the matte that cuts him out of his grey photos, from `tools/matte.py`. |
 | `public/js/tone.js` | How you sound against your own usual, worked out on your device. |
+| `public/js/line.js` | What a call sounds like: his room, and his voice as a phone would send it. |
 | `public/js/phone.js` | The video call: ringing, the screen, its sounds, the hand that holds his phone, and the short things he says to a wave. |
 | `public/js/watch.js`, `watch-worker.js` | Notices your smile, wave, thumbs up and where you are, on your own device. Reads only while the camera is on. |
 | `public/vendor/mediapipe/` | Google's MediaPipe and its two models, which find faces and hands. Kept here so nothing is fetched from elsewhere, and changed so it no longer reports usage to Google. About 16 MB, loaded the first time the camera is on. |

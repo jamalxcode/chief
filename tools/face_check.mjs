@@ -109,6 +109,7 @@ async function watch({talk, seed, sheet}) {
       if (mode === 'listening' && i % 40 < 25) f.hearing(.6);
       // In half the talk you are on camera, moving about, and he follows you to the edges.
       f.see?.(...count % 1400 < 700 ? [Math.sin(count/47)*1.3, Math.sin(count/31)*1.2] : [null]);
+      if (count % 500 === 250) f.look(...[[.8, 1, 1700], [-1, .1, 2200], [1, -.2, 1400]][count/500 % 3 | 0]);     // a sip, or something in the room
       looking = count % 9 === 0; frame(t);
       const P = f.posed, what = `${mood} while ${mode}, ${((t - from)/1000).toFixed(1)} s in`;
       let folded = 0; for (const [tri, side] of skin) if (area(P, tri)*side < -2) folded++;

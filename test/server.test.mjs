@@ -201,6 +201,8 @@ test('on a video call he picks up, knows if he can see, and can hang up', async 
   assert.equal((await post('chat', {messages: [], phone: 'picked', sight: 'QUJD'})).status, 200);
   let body = seen.claude.at(-1).body;
   assert.match(body.system[1].text, /just picked up/); assert.match(body.system[1].text, /You see them too/); assert.equal(body.messages.at(-1).content[1].text, '(They picked up your video call.)');
+  await post('chat', {messages: [], phone: 'picked', opening: 'busy'}); assert.match(seen.claude.at(-1).body.system[1].text, /someone in the room/);
+  await post('chat', {messages: [], phone: 'picked', opening: 'constructor'}); assert.doesNotMatch(seen.claude.at(-1).body.system[1].text, /someone in the room|undefined|function/);
   await post('chat', {messages: [{role: 'user', content: 'يلا مع السلامة'}], phone: 'on'}); body = seen.claude.at(-1).body;
   assert.match(body.system[1].text, /\[hangup\]/); assert.match(body.system[1].text, /camera is off/); assert.doesNotMatch(body.system[1].text, /just picked up/);
   await post('chat', {messages: [{role: 'user', content: 'هلا'}], phone: 'x'}); assert.doesNotMatch(seen.claude.at(-1).body.system[1].text, /video call/);
