@@ -142,7 +142,7 @@ export function phone({face, dialled, answered, ended, over, seen, mic, camera})
       notes(PICKED_UP, .07);
       since = 0; $('call-time').textContent = t('Connecting…');
       document.body.dataset.link = 'poor';       // the picture is still coming through
-      face.near = true; face.resize();
+      face.near = true; face.settleIn(); face.resize();
       hand = new Hand($('stage'), unsteady); hand.start();
       me.stayAwake();
       $('call-mic').focus({preventScroll: true}); me.controls();

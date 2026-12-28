@@ -1,6 +1,6 @@
 // The page in Arabic. English text is its own key, so anything missing here still shows in English.
 const AR = {
-  'New: he reacts the moment you stop talking, and blinks more like a person.': 'الجديد: يتفاعل معاك أول ما تخلص كلامك، ورمشته صارت طبيعية أكثر.',
+  'New: he reacts the moment you stop talking, blinks more like a person, and shifts in his seat on a call.': 'الجديد: يتفاعل معاك أول ما تخلص كلامك، ورمشته صارت طبيعية أكثر، ويغير قعدته بالمكالمة.',
   'Wherever he likes': 'على كيفه', 'Parked car': 'بالسيارة', 'Café': 'بالكافيه', 'Balcony': 'بالبلكونة',
   'Have him ring you at a time': 'خله يدق عليك بوقت معين', 'Or just ask him: “ring me at nine tonight”.': 'أو قول له: "دق علي الليلة الساعة تسع".',
   'Time': 'الوقت', 'How often': 'كم مرة', 'Once': 'مرة وحدة', 'Every day': 'كل يوم', 'Set the call': 'ثبّت المكالمة', 'Today': 'اليوم', 'Tomorrow': 'باچر', 'Cancel: {0}': 'إلغاء: {0}',

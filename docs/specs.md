@@ -144,3 +144,14 @@ He reacts the moment you stop talking, while the rest of his answer is on its wa
 | 2.2 | A new line says what changed, in English and Arabic |
 | 4.1 | The wait is filled with him, not with a sign |
 | 5.1 | No new choices on any screen |
+
+### 28 December 2026, tenth release
+
+On a call he sits a little off the middle, differently each time, and changes posture every few minutes.
+
+| Rule | What was checked |
+|---|---|
+| 1.1 | He never shifts while you or he is talking |
+| 2.2 | The new line says what changed, in English and Arabic |
+| 3.1 | The buttons and your picture stay where they were |
+| 5.1 | No new choices on any screen |

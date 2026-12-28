@@ -92,6 +92,9 @@ try {
   await press(p, '#call-captions'); assert.equal(await p.isVisible('#caption'), true); await shot('call-captions'); await press(p, '#call-captions');
   down = true; await p.evaluate(() => dispatchEvent(new Event('offline'))); await p.waitForFunction(() => /Reconnecting/.test(document.querySelector('#call-note').textContent)); await shot('call-poor'); down = false; await p.waitForFunction(() => document.body.dataset.link === 'good', null, {timeout: 20000});
   // Goodbye: he says it too, then hangs up, and everything goes off.
+  // He sits off the middle, and shifts to another place when it is time.
+  { const x = await p.evaluate(() => { const {x} = chiefFace.chair; chiefFace.chair.next = 0; return x; }); const space = await p.evaluate(() => chiefFace.space); assert.ok(Math.abs(x) >= .25 && space > .05, `${x} ${space}`);
+    await p.waitForFunction(x => Math.abs(chiefFace.sat.x - x) > .2 && chiefFace.chair.next > performance.now() + 60000, x, {timeout: 20000}); }
   // His first reaction comes before the answer, is kept with it, and the answer is told not to react again.
   for (let i = 0; i < 80 && !seen.eleven.some(e => /Oh, lovely/.test(JSON.stringify(e.body ?? e))); i++) await p.waitForTimeout(500);
   seen.feels = 'good'; seen.slow = 1000; seen.reply = '[smile] قول لي شلون صار.'; await p.evaluate(() => { talk(1300, 'ولدي نجح بالمدرسة اليوم.'); }); await p.waitForFunction(() => /قول لي شلون صار/.test(localStorage['chief.history']), null, {timeout: 20000}); delete seen.feels; delete seen.slow;

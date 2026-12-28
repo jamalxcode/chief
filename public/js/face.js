@@ -178,7 +178,8 @@ export class Face {
     this.mouth = () => null;       // while speaking, returns {open, photos, force}: see voice.js
     this.opening = 0;              // current lip gap
     this.now = {up: {}, low: {}, shut:0, tilt:0, nod:0, turn:0, gx:0, gy:0, lean:0, close:0, energy:0};
-    this.follow = {turn:0, tilt:0}; this.settled = {x:0, tilt:0};     // his body, a moment behind his head
+    this.follow = {turn:0, tilt:0}; this.settled = {x:0, tilt:0};
+    this.chair = {x:0, low:0, size:0, tilt:0, from:null, at:0, next:Infinity}; this.sat = {x:0, low:0, size:0, tilt:0}; this.space = 0;     // his body, a moment behind his head
     this.play = {next:0}; this.human = 14000;
     this.point = {x:0, y:0, until:0};
     this.gaze = {x:0, y:0, next:0};
@@ -356,7 +357,21 @@ export class Face {
       // Held upright his whole photo fits across, shoulders and all. On its side only its upper part fills the edges.
       const upright = w/450*(size - 20) < h*.86, s = upright ? w/450 : Math.max(w > h ? h*.76/(CROP - 14) : w/470, h*.62/(CROP - 14)), low = upright ? size - 6 : CROP;
       this.view = [2*s/w, -2*s/h, -2*s*this.mesh.pivot[0]/w, 2*s*low/h - 1];
-    }
+      // How far from the middle he may sit. Upright, his shoulders have to go on filling the picture.
+      this.space = upright ? .07 : clamp((w/h - .9)*.34, .06, .17);
+    } else this.space = 0;
+  }
+
+  // Nobody holds a phone dead centre. Each call he sits somewhere else in the picture, and every few minutes he shifts.
+  settleIn() {
+    const side = Math.random() < .5 ? -1 : 1;
+    this.chair = {...this.sat = {x: side*(.5 + Math.random()*.5), low: Math.random(), size: around(1), tilt: around(1)}, from: null, at: 0, next: performance.now() + 80000 + Math.random()*80000};
+  }
+  shift(t) {
+    const from = {...this.sat}, side = Math.sign(from.x) || 1, stays = Math.random() < .65;
+    let x; do x = (stays ? side : -side)*(stays ? .3 + Math.random()*.7 : .25 + Math.random()*.35); while (Math.abs(x - from.x) < .25);
+    this.chair = {x, low: Math.random(), size: around(1), tilt: -Math.sign(from.tilt || 1)*(.4 + Math.random()*.6), from, at: t, next: t + 130000 + Math.random()*170000};
+    this.air = {kind: 'in', at: t, until: t + 420}; this.blink(500);
   }
 
   frame(t) {
@@ -433,6 +448,12 @@ export class Face {
       if (m.kind === 'settle' && !m.done) { m.done = true; this.settled = {x: around(9), tilt: around(1.6)}; this.air = {kind: 'in', at: t, until: t + 420}; }
     }
 
+    // A real change of posture: he lifts himself a little and comes down somewhere else.
+    if (this.near && t > this.chair.next && this.mode === 'listening' && this.heard < .05) this.shift(t);
+    const seat = this.chair, moved = seat.from ? clamp((t - seat.at)/1500, 0, 1) : 1;
+    for (const k of ['x', 'low', 'size', 'tilt']) this.sat[k] = seat.from ? seat.from[k] + (seat[k] - seat.from[k])*smooth(moved) : seat[k];
+    this.rising = Math.sin(moved*Math.PI)*still;
+
     // Small eye movements, so he never stares. He looks at you while listening.
     if (t > this.gaze.next && this.gaze.back) { this.gaze = {x: 0, y: 0, next: t + 1500 + Math.random()*900}; if (Math.random() < .6) this.blink(); }
     if (t > this.gaze.next) {
@@ -507,13 +528,13 @@ export class Face {
     for (const m of this.moves) if (m.kind === 'shrug') { const w = Math.sin(Math.min(1, (t - m.at)/950)*Math.PI); lift += w*w*13*m.size; }
     // His shoulders come round after his head, less far and later, and stay a while.
     const body = this.follow, goal = this.settled;
-    body.turn = ease(body.turn, (s.turn + turn*.3)*still, 2.1); body.tilt = ease(body.tilt, (s.tilt*.5 + goal.tilt)*still, 1.8);
+    body.turn = ease(body.turn, (s.turn + turn*.3)*still, 2.1); body.tilt = ease(body.tilt, (s.tilt*.5 + goal.tilt + (this.near ? this.sat.tilt*1.3 : 0))*still, 1.8);
     body.x = ease(body.x ?? 0, goal.x*still, 2.2);
     this.draw({
-      body, shoulders: lift + shake*5,
+      body, shoulders: lift + shake*5 + this.rising*7,
       turn: s.turn + turn + drift(t, 1)*.8*still,
       nod: s.nod + nod + shake*2 + (t < air.until && air.kind === 'sigh' && since > 600 ? Math.sin(Math.min(1, (since - 600)/1500)*Math.PI)*5 : 0) + s.gy*2 + s.energy*3*still + drift(t, 2)*1.8*still,
-      tilt: s.tilt + drift(t, 3)*1.1*still + Math.sin(t/900)*s.energy*.6*still,
+      tilt: s.tilt + (this.near ? this.sat.tilt*.9 + this.rising*(this.chair.x - (this.chair.from?.x ?? this.chair.x))*2 : 0)*still + drift(t, 3)*1.1*still + Math.sin(t/900)*s.energy*.6*still,
       breath: this.lungs*2.2,
       shutL: clamp(Math.max(s.shut + lids + blink, wink, closed), 0, 1), shutR: clamp(Math.max(s.shut + lids + blink, closed), 0, 1),
     });
@@ -597,7 +618,8 @@ export class Face {
     if (!this.room) for (let i = 468; i < n; i++) if (base[i*2] < 1 || base[i*2] > m.size-1 || base[i*2+1] < 1) { posed[i*2] = base[i*2]; posed[i*2+1] = base[i*2+1]; }
 
     // Leaning in or back, he comes nearer or goes further off as a whole, from where he sits.
-    const near = 1 + (this.now.close ?? 0); this.shown = [this.view[0]*near, this.view[1]*near, this.view[2]*near, (this.view[3] + 1)*near - 1];
+    const sat = this.near ? this.sat : {x: 0, low: 0, size: 0}, near = (1 + (this.now.close ?? 0))*(1 + sat.size*.035);
+    this.shown = [this.view[0]*near, this.view[1]*near, this.view[2]*near + sat.x*this.space, (this.view[3] + 1)*near - 1 - sat.low*.05];
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     this.lit();
     if (this.room) this.behind(); else {
