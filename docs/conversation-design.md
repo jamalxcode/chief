@@ -42,7 +42,10 @@ Small sounds are kept rare on purpose. Every turn would make them a tic.
 
 The aim is that it feels like a call, so anything that gives it away is left out.
 
-- **Ringing.** He rings and you pick up, with sound and vibration. Nothing is switched on until you answer. If he wrote to you while you were away, he is ringing when you open the page.
+- **You ring him.** You see yourself while it rings, with a notice of what the camera is for, and nothing from it is sent yet. He picks up after two to four rings. His hello is thought of while it rings, so there is no wait.
+- **Sometimes he can't.** After a few calls, about one in seven is turned down with a line such as "دقايق وأدق عليك", never twice running. He rings back within a minute if you are free.
+- **He rings you** when he owes you a call, or wrote to you while you were away. Nothing is switched on until you answer.
+- **Recent calls** are listed under Conversation. If you let his ring out, he teases you once.
 - **Picking up.** A moment of blur while the picture comes through and he steadies his phone, then he says hello first, with a reason for ringing if there is one.
 - **The picture.** At arm's length, with his shoulders and the room in view, from a little below and to one side. It is never quite still. Now and then he shifts his grip and the camera finds its focus again, and the light changes by a shade. A little softer, flatter and grainier than his photos.
 - **Buttons** go after a few seconds, and a tap brings them back. Your own picture goes to any corner you drag it to.
@@ -65,6 +68,27 @@ It works folded and open, upright and on its side, and folding in the middle of 
 - **Sound.** With a plain microphone an iPhone plays him through the quiet earpiece. So there, unlike on a Mac, the microphone cancels echo, which keeps him on the loudspeaker and lets you cut in. On iOS 26.2 to 27.1 Apple has a fault that can make this crackle (WebKit bug 326286); it is reported gone in 27.2.
 - **What a page can't do there:** ring while it is closed, go on in a small window or behind another app, or hide Safari's bars. From the Home Screen there are no bars.
 - All of this was built from published measurements and tested in a browser made to act like the phone, not on a real one.
+
+## Following your story
+
+- **Words first.** A few dozen words in each language move his face at once.
+- **Then the story.** Every few words a small, quick model reads what you have said so far and names one feeling. It takes about 0.4 seconds, and nothing waits for it. In twelve real tries it was right eleven times and near once.
+- **Sounds that fit.** At a pause after something strong he may say "لا!" or "أوف", quietly and rarely.
+- **Nods** take turns with a lift of the brows and a small dip.
+
+## Not repeating himself
+
+- The same movement by itself waits: a nod 5 seconds, a shake 14, a shrug 25, a wink a minute.
+- When it goes quiet he takes one of ten kinds of thing to bring up, and most of the others come before one returns. He is told his last twelve openings, so he can't say them again.
+- **Asked for, he does it** at once and a little bigger: wink, nod, shake, shrug, brows, eyes shut, a look any way, or any mood. For what he can't do, such as waving or dancing, he jokes his way out.
+
+## How fast he answers
+
+Timed with the real services on 28 December 2026, from the pause that sets him off: about 0.7 seconds to the first word, 1.0 to a whole sentence, then 0.35 for its sound to start arriving or 0.6 for all of it. iPhones and Safari need all of it, so there he starts at the first comma of a long sentence, which saves up to half a second. A question is answered 0.15 seconds sooner than before. Menu, Settings, Test sound shows the times on your own device.
+
+## One memory on every device
+
+Off until turned on. Notes, conversation, words and calls are then kept on the site's server under a random name only your own devices hold. The access code doesn't open it, since you may share that. Another device joins with a six-digit code that works once, for ten minutes. A note erased on one device is erased on all. For the conversation the latest device wins. It goes when you erase it, or after a year unused.
 
 ## Stories
 

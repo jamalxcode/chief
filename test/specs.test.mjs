@@ -49,7 +49,7 @@ try {
   assert.match(await p.textContent('#card-text'), /2 of 4/, 'opening Settings shows how to add him to the Home Screen');
   // With the sound off there are no ticks, and he doesn't ring aloud. Phones still vibrate.
   await p.click('#sound'); await p.click('#close-panel'); await p.evaluate(() => { ticks = 0; felt.length = 0; }); await p.click('#ring-me'); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => ticks), 0); assert.ok(await p.evaluate(() => felt.length));
-  await few('Ringing', '#ring'); await p.click('#ring-voice'); await p.waitForFunction(() => /Tap for the buttons/.test(document.querySelector('#call-note').textContent), null, {timeout: 20000}); await few('Call', '#call'); await shot('spec-call');
+  await few('Calling', '#ring'); await shot('spec-dialing'); await p.waitForFunction(() => /Tap for the buttons/.test(document.querySelector('#call-note').textContent), null, {timeout: 20000}); await few('Call', '#call'); await shot('spec-call');
   await p.evaluate(() => document.querySelector('#call-end').click());
   // Later, someone who has been here before is told what is new, once.
   await p.evaluate(() => { localStorage['chief.steps'] = 'null'; localStorage['chief.history'] = JSON.stringify([{role: 'user', content: 'هلا'}, {role: 'assistant', content: '[smile] هلا'}]); });

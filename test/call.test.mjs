@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {withEleven, install} from './fakes.mjs';
+import {withEleven, install, talks} from './fakes.mjs';
 const seen = install(); seen.ears = true;
 const {default: chief} = await import('../server/index.js');
 const types = {html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', webp: 'image/webp', png: 'image/png', wasm: 'application/wasm'};
@@ -29,7 +29,7 @@ try {
     window.WebSocket = class {
       constructor() { setTimeout(() => { this.readyState = 1; this.tell({message_type: 'session_started'}); }, 30); }
       tell(m) { this.onmessage?.({data: JSON.stringify(m)}); }
-      send(s) { if (JSON.parse(s).commit) setTimeout(() => this.tell({message_type: 'committed_transcript', text: wire.says}), 40); }
+      send(s) { if (wire.half && !JSON.parse(s).commit) this.tell({message_type: 'partial_transcript', text: wire.half}); if (JSON.parse(s).commit) setTimeout(() => this.tell({message_type: 'committed_transcript', text: wire.says}), 40); }
       close() { this.readyState = 3; this.onclose?.({}); }
     };
     // Your camera: a photo that can move about, smile or leave.
@@ -48,15 +48,15 @@ try {
   // The buttons fade away in a call, so they are brought back first, as a tap would.
   const show = page => page.evaluate(() => { if (document.body.hasAttribute('data-bare')) document.querySelector('#stage').click(); }), press = async (page, what) => { await show(page); await page.click(what); };
   const state = s => p.waitForFunction(s => document.body.dataset.state === s, s, {timeout: 30000}), call = () => p.evaluate(() => document.body.dataset.call);
-  const shot = async name => { if (shots) await p.screenshot({path: `${shots}/${name}.png`}); }, asked = () => seen.claude.at(-1).body;
+  const shot = async name => { if (shots) await p.screenshot({path: `${shots}/${name}.png`}); }, asked = () => talks(seen).at(-1).body;
   await p.goto(url); await p.fill('#code', withEleven.ACCESS_CODE); await p.press('#code', 'Enter'); await p.waitForSelector('#form:not([hidden])');
   await state('listening'); await p.click('#mic'); await state('idle');
 
   // Turned down, nothing is switched on.
-  await p.click('#ring-me'); assert.equal(await call(), 'ringing'); await p.waitForTimeout(400); await shot('ringing');
+  await p.evaluate(() => chiefCall.ring()); assert.equal(await call(), 'ringing'); await p.waitForTimeout(400); await shot('ringing');
   await p.click('#ring-decline'); assert.equal(await call(), undefined); assert.equal(await p.evaluate(() => !!window.lens), false);
   // Answered, he says hello first, sees you, and the call starts to count.
-  seen.reply = '[smile] ألو؟ هلا والله!'; await p.click('#ring-me'); await p.click('#ring-answer'); await state('speaking');
+  seen.reply = '[smile] ألو؟ هلا والله!'; await p.evaluate(() => chiefCall.ring()); await p.click('#ring-answer'); await state('speaking');
   assert.equal(await call(), 'on'); assert.match(asked().system[1].text, /just picked up/); assert.equal(asked().messages.at(-1).content[0].type, 'image');
   await p.waitForFunction(() => /00:0[1-9]/.test(document.querySelector('#call-time').textContent)); await state('listening');
   assert.equal(await p.isVisible('#form'), false); assert.equal(await p.isVisible('#caption'), false); assert.equal(await p.isVisible('#sight'), true);
@@ -68,17 +68,17 @@ try {
   await p.evaluate(() => { you.x = -90; }); await p.waitForFunction(() => chiefFace.you?.x > .25); await shot('call-right'); await p.evaluate(() => { you.x = 90; }); await p.waitForFunction(() => chiefFace.you?.x < -.25); await shot('call-left');
   await p.evaluate(() => { you.x = 0; }); await p.waitForFunction(() => Math.abs(chiefFace.you?.x) < .1);
   // A smile is met with a smile, and nothing is asked of Claude.
-  const before = seen.claude.length; await p.evaluate(() => { you.who = '03-delighted-smile'; }); await p.waitForFunction(() => chiefFace.name === 'smile', null, {timeout: 15000}); await shot('call-smile');
+  const before = talks(seen).length; await p.evaluate(() => { you.who = '03-delighted-smile'; }); await p.waitForFunction(() => chiefFace.name === 'smile', null, {timeout: 15000}); await shot('call-smile');
   await p.evaluate(() => { you.who = '01-neutral'; });
   // You leave: he wonders. You come back: he says so.
   await p.evaluate(() => { you.who = ''; }); await state('speaking'); await state('listening'); assert.equal(await eyes(), null);
   await p.waitForTimeout(6000); await p.evaluate(() => { you.who = '01-neutral'; }); await state('speaking'); await state('listening');
-  assert.equal(seen.claude.length, before);
+  assert.equal(talks(seen).length, before);
   // Talking still works, and he knows what went on.
   await p.evaluate(() => { talk(900, 'شفتك!'); }); await state('speaking'); assert.match(JSON.stringify(asked().messages), /gone out of the picture[^]*come back after/); assert.match(asked().system[1].text, /on a video call/); await state('listening');
   // On mute he hears nothing, and the microphone itself is off.
-  const n = seen.claude.length; await press(p, '#call-mic'); assert.equal(await p.evaluate(() => line.getAudioTracks()[0].enabled), false);
-  await p.evaluate(() => talk(900, 'سر')); await p.waitForTimeout(1500); assert.equal(seen.claude.length, n); assert.match(await p.textContent('#call-note'), /muted/); await press(p, '#call-mic');
+  const n = talks(seen).length; await press(p, '#call-mic'); assert.equal(await p.evaluate(() => line.getAudioTracks()[0].enabled), false);
+  await p.evaluate(() => talk(900, 'سر')); await p.waitForTimeout(1500); assert.equal(talks(seen).length, n); assert.match(await p.textContent('#call-note'), /muted/); await press(p, '#call-mic');
   // Camera off: he goes on without it.
   await press(p, '#call-camera'); assert.equal(await p.isVisible('#sight'), false); assert.equal(await p.evaluate(() => lens.getTracks()[0].readyState), 'ended'); await press(p, '#call-camera'); await p.waitForSelector('#sight:not([hidden])');
   // Captions, if you want them. The line drops and comes back.
@@ -88,6 +88,25 @@ try {
   seen.reply = '[smile] يلا، مع السلامة! [hangup]'; await p.evaluate(() => { talk(900, 'يلا مع السلامة.'); }); await state('speaking'); await p.waitForFunction(() => !document.body.dataset.call, null, {timeout: 20000});
   assert.match(await p.textContent('#status'), /Call ended, \d\d:\d\d/); assert.equal(await p.evaluate(() => lens.getTracks()[0].readyState + line.getTracks()[0].readyState), 'endedended'); assert.equal(await p.isVisible('#form'), true);
   await p.waitForTimeout(500); await shot('after');
+
+  // You ring him. You see yourself while it rings, nothing of you is sent, and he has his hello ready when he picks up.
+  seen.reply = '[smile] هلا والله! شلونك؟'; let asks = talks(seen).length; await p.click('#ring-me'); assert.equal(await call(), 'dialing'); await p.waitForSelector('#sight:not([hidden])'); await p.waitForTimeout(500); await shot('dialing');
+  const wide = await p.locator('#sight').boundingBox(); assert.ok(wide.width >= 1280 && wide.height >= 720, JSON.stringify(wide)); assert.equal(await p.isVisible('#ring-answer'), false); assert.match(await p.textContent('#ring'), /nothing from them is sent until he picks up/);
+  await p.waitForFunction(() => document.body.dataset.call === 'on', null, {timeout: 20000}); await state('speaking'); assert.equal(talks(seen).length, asks + 1); assert.match(asked().system[1].text, /They rang you, and you have just picked up/); assert.equal(typeof asked().messages.at(-1).content, 'string');
+  await state('listening'); assert.ok((await p.locator('#sight').boundingBox()).width < 220);
+  // What you ask his face to do, he does, even if he did it a moment ago.
+  seen.reply = '[smile wink asked] چذي؟'; for (let i = 0; i < 2; i++) { await p.evaluate(() => { talk(900, 'اغمز لي.'); }); await state('speaking'); assert.ok(await p.evaluate(() => chiefFace.moves.some(m => m.kind === 'wink' && m.size > 1.2))); await state('listening'); }
+  // His face follows a story while you are still telling it.
+  seen.feels = 'concern strong'; await p.evaluate(() => { talk(2600, 'أمس كنت قاعد بالبيت مع يدتي و'); wire.half = 'أمس كنت قاعد بالبيت مع يدتي و'; }); await p.waitForFunction(() => chiefFace.name === 'concern' && document.body.dataset.state === 'listening', null, {timeout: 9000}); delete seen.feels; await p.evaluate(() => { wire.half = null; });
+  delete seen.reply; await state('speaking'); await state('listening'); await press(p, '#call-end');
+  // Hung up before he answers, everything goes off, and the call is in the list.
+  asks = talks(seen).length; await p.click('#ring-me'); await p.waitForFunction(() => window.lens?.active); await p.click('#ring-decline'); assert.equal(await call(), undefined); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => lens.getTracks()[0].readyState + line.getTracks()[0].readyState), 'endedended');
+  for (let i = 0; i < 2; i++) { await p.click('#ring-me'); await p.click('#ring-decline'); }
+  // Now and then he can't take it. He says so, and rings you back.
+  await p.evaluate(() => { const r = Math.random; Math.random = () => .01; document.querySelector('#ring-me').click(); setTimeout(() => { Math.random = r; }, 200); });
+  await p.waitForFunction(() => /can’t talk/.test(document.querySelector('#ring-what').textContent), null, {timeout: 15000}); await shot('busy'); await p.waitForFunction(() => !document.body.dataset.call); assert.match(await p.evaluate(() => JSON.parse(localStorage['chief.history']).at(-1).content), /أدق|أكلمك/);
+  await p.waitForFunction(() => document.body.dataset.call === 'ringing', null, {timeout: 75000}); await p.click('#ring-voice'); await state('speaking'); assert.match(asked().system[1].text, /said you would ring back/); await state('listening'); await press(p, '#call-end');
+  assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage['chief.calls']).map(c => `${c.from} ${c.how}`)), ['him declined', 'him answered', 'you answered', 'you cancelled', 'you cancelled', 'you cancelled', 'you busy', 'him answered']);
   await p.close();
 
   // An iPhone Duo, folded and unfolded in the middle of a call. These are the page sizes Safari gives there.
@@ -96,14 +115,14 @@ try {
   q.on('pageerror', e => errors.push(e.message)); await q.addInitScript(pretend);
   const is = s => q.waitForFunction(s => document.body.dataset.state === s, s, {timeout: 40000}), snap = async name => { if (shots) await q.screenshot({path: `${shots}/${name}.png`}); };
   await q.goto(url); await q.fill('#code', withEleven.ACCESS_CODE); await q.press('#code', 'Enter'); await is('listening'); await q.tap('#mic'); await is('idle');
-  seen.reply = '[smile] ألو؟ هلا والله!'; await q.tap('#ring-me');
+  seen.reply = '[smile] ألو؟ هلا والله!'; await q.evaluate(() => chiefCall.ring());
   for (const [name, [width, height]] of Object.entries(DUO)) {
     await q.setViewportSize({width, height}); await q.waitForTimeout(250);
-    await q.evaluate(() => { document.querySelector('#ring-decline').click(); document.querySelector('#ring-me').click(); });      // slow machines outlast one ring
+    await q.evaluate(() => { document.querySelector('#ring-decline').click(); chiefCall.ring(); });      // slow machines outlast one ring
     await snap(`duo-ring-${name}`);
-    for (const b of ['#ring h2', '#ring-decline', '#ring-voice', '#ring-answer', '#ring .hint']) { const r = await q.locator(b).boundingBox(); assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, `${b} fits when ${name}: ${JSON.stringify(r)}`); }
+    for (const b of ['#ring h2', '#ring-decline', '#ring-voice', '#ring-answer', '#ring-in']) { const r = await q.locator(b).boundingBox(); assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, `${b} fits when ${name}: ${JSON.stringify(r)}`); }
   }
-  await q.setViewportSize({width: 382, height: 580}); await q.evaluate(() => { document.querySelector('#ring-decline').click(); document.querySelector('#ring-me').click(); }); await q.tap('#ring-answer'); await is('speaking');
+  await q.setViewportSize({width: 382, height: 580}); await q.evaluate(() => { document.querySelector('#ring-decline').click(); chiefCall.ring(); }); await q.tap('#ring-answer'); await is('speaking');
   // On an iPhone his voice is on the loudspeaker only while the microphone cancels echo.
   assert.equal(await q.evaluate(() => asks.findLast(a => a !== 'video').echoCancellation), true);
   await is('listening'); await q.waitForFunction(() => chiefFace.you, null, {timeout: 40000});

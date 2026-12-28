@@ -574,7 +574,7 @@ function listen() {
 }
 
 // Opens the conversation.
-async function converse({picked = null, ...how} = {}) {
+async function converse({picked = null, start, how, made} = {}) {
   interrupt();
   live = true; carried = ''; misses = 0; opened = lastWords = performance.now();
   drawHeard(''); caption('I’m listening.');
@@ -586,7 +586,7 @@ async function converse({picked = null, ...how} = {}) {
     return;
   }
   prepareQuips();
-  if (picked) { await picked; if (!live || !phone.on) return; phone.connected(); return send('', how); }
+  if (picked) { await picked; if (!live || !phone.on) return; phone.connected(); return send('', {picked: start, how, made}); }
   if (!live || state !== 'idle') return;
   // He speaks first when you come back after a while, or for the first time.
   await caughtUp; await Promise.race([joined, new Promise(r => setTimeout(r, 2500))]);
@@ -973,7 +973,7 @@ services.then(async s => {
       if (how === 'dialled') setHeld(false); else { if (live) mute(); begin(how); }
       const picked = Promise.all([camera && eyes && openEyes(), new Promise(r => setTimeout(r, how === 'dialled' ? 600 : 900))]).then(() => { if (start === 'laughing' && phone.on) { setMood('laugh'); face.chuckle(1100); } });
       room.start(); s.tts?.call?.(true); lately = performance.now(); stepped = false;
-      converse({picked, how, made: words, start}); drawCall();
+      converse({picked, how, start, made: words}); drawCall();
     },
     ended(long) { logCall(called, 'answered', long); room.stop(); s.tts?.call?.(false); interrupt(); mute(long ? t('Call ended, {0}.', long) : 'Call ended.'); eyes?.close(); caption('I’m here when you want me.'); },
     mic() {
@@ -984,20 +984,21 @@ services.then(async s => {
     },
     camera() { if (!eyes) return; store.set('call-camera', !eyes.stream); if (eyes.stream) eyes.close(); else openEyes(); },
   });
+  window.chiefCall = phone;
   $('ring-me').hidden = false; $('call-camera').hidden = !eyes;
   // Coming back to a message he sent you, you find him ringing.
   if (await caughtUp && !live && $('gate').hidden) phone.ring();
 });
 
 // One memory on every device, once you turn it on.
-const mine = () => ({notes, talk: history, talkAt: store.get('talk-at', store.get('last', 0)), own: {words: $('my-words').value, fixes: $('my-fixes').value, at: store.get('own-at', 0)}, calls: store.get('calls', []), last: store.get('last', 0)});
+const mine = () => ({notes, talk: history, talkAt: store.get('talk-at', store.get('last', 0)), own: {words: $('my-words').value, fixes: $('my-fixes').value, at: store.get('own-at', $('my-words').value || $('my-fixes').value ? 1 : 0)}, calls: store.get('calls', []), last: store.get('last', 0)});
 const joined = services.then(({memory}) => {
   if (!memory) return;
   everywhere = shared({store, send: memory, mine, take(theirs) {
     notes = theirs.notes; store.set('notes', notes); drawNotes();
     // While you are talking, this device has the latest.
     if (theirs.talkAt > mine().talkAt && !job && !live) { history = theirs.talk; store.set('history', history); store.set('talk-at', theirs.talkAt); drawLog(); }
-    if (theirs.own?.at > store.get('own-at', 0)) { for (const [id, text] of [['my-words', theirs.own.words], ['my-fixes', theirs.own.fixes]]) { $(id).value = text; store.set(id, text); } store.set('own-at', theirs.own.at); tune(); }
+    if (theirs.own?.at > mine().own.at) { for (const [id, text] of [['my-words', theirs.own.words], ['my-fixes', theirs.own.fixes]]) { $(id).value = text; store.set(id, text); } store.set('own-at', theirs.own.at); tune(); }
     calls = theirs.calls; store.set('calls', calls); drawCalls(); store.set('last', Math.max(store.get('last', 0), theirs.last)); if (minutesSince() < away) away = minutesSince();
     keepForCalls();
   }});

@@ -1,5 +1,6 @@
 // The page in Arabic. English text is its own key, so anything missing here still shows in English.
 const AR = {
+  'New: ring him with Video call and he picks up. Ask him to wink.': 'جديد: دق عليه مكالمة فيديو ويرد عليك. وقول له يغمز.',
   'Names and words': 'الأسماء والكلمات',
   'One memory on all your devices': 'ذاكرة وحدة لكل أجهزتك',
   'Off until you turn it on. Then his notes, your conversation, your words and your calls are kept on this site’s server too, so he knows you on every device you add. Only a device you add with a code can open it. It is erased when you say so, or after a year without a visit.': 'مسكّرة لين تشغلها. بعدها ملاحظاته وسوالفكم وكلماتك ومكالماتك تنحفظ بعد بسيرفر الموقع، عشان يعرفك بكل جهاز تضيفه. ما يفتحها إلا جهاز تضيفه برمز. وتنمسح متى ما قلت، أو بعد سنة بدون زيارة.',
@@ -23,7 +24,7 @@ const AR = {
   'On the other device, open this same place in the menu, press “I have a code” and type it. It works once, for ten minutes.': 'بالجهاز الثاني افتح نفس المكان بالقائمة، اضغط «عندي رمز» واكتبه. يشتغل مرة وحدة، لمدة عشر دقايق.',
   'Erasing…': 'قاعد أمسح…',
   'Erased from the server. What is on this device stays here.': 'انمسحت من السيرفر. اللي بهالجهاز باقي هني.',
-  'Your microphone and camera are on so you can get ready. Nothing is sent until he picks up. Then one small picture goes to Claude with each thing you say. Your smile and movement are read on this device and never sent.': 'المايك والكاميرا شغالين عشان تتجهز. ما ينرسل شي لين يرد. بعدها تنرسل صورة صغيرة وحدة لـ Claude مع كل شي تقوله. ابتسامتك وحركتك تنقرا بهالجهاز وما تنرسل أبد.',
+  'Your microphone and camera are on so you can get ready, and nothing from them is sent until he picks up. Then one small picture goes to Claude with each thing you say. Your smile and movement are read on this device and never sent.': 'المايك والكاميرا شغالين عشان تتجهز. وما ينرسل منهم شي لين يرد. بعدها تنرسل صورة صغيرة وحدة لـ Claude مع كل شي تقوله. ابتسامتك وحركتك تنقرا بهالجهاز وما تنرسل أبد.',
   'He can’t talk right now': 'ما يقدر يرد الحين',
   'Calling…': 'قاعد يدق…',
   'Calling Chief': 'تدق على چيف',

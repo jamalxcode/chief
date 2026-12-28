@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {env, withEleven, install, REPLY, unfold} from './fakes.mjs';
+import {env, withEleven, install, talks, REPLY, unfold} from './fakes.mjs';
 const seen = install();
 const {default: chief} = await import('../server/index.js');
 
@@ -85,7 +85,7 @@ try {
   const shapes = await p.evaluate(async () => { const s = new Set(); for (let i = 0; i < 30; i++) { s.add(chiefFace.opening.toFixed(1)); await new Promise(r => setTimeout(r, 25)); } return s.size; });
   assert.ok(shapes > 8, `mouth shapes: ${shapes}`);
   await state(p, 'listening');
-  assert.equal(seen.claude.at(-1).body.messages.at(-1).content, 'I got the job');
+  assert.equal(talks(seen).at(-1).body.messages.at(-1).content, 'I got the job');
   assert.deepEqual((await said(p)).slice(-3), ['Wait, really?', 'هذا خبر وايد حلو.', 'So what happens on Monday?']);
   assert.equal(seen.azure.length, 3);
   assert.ok([3, 4].includes(await p.evaluate(() => aloud)), 'every line is heard, with no press after the code');      // and perhaps a "hmm" while he thinks
@@ -130,7 +130,7 @@ try {
     window.talk = async (ms, level = .3) => { voiceLevel.gain.value = level; await new Promise(r => setTimeout(r, ms)); voiceLevel.gain.value = .0005; };
     window.micOn = () => window.line?.getTracks()[0].readyState === 'live';
   });
-  const replies = () => seen.claude.length, start = replies();
+  const replies = () => talks(seen).length, start = replies();
   await p.reload(); await p.waitForSelector('#languages button >> nth=1', {state: 'attached'});
   await p.click('#mic'); await state(p, 'listening');
   await p.waitForTimeout(2500);
@@ -138,7 +138,7 @@ try {
   assert.ok(await p.evaluate(() => wire.words.includes('ديوانية')));
   await p.evaluate(() => { talk(900); }); await p.waitForFunction(() => document.querySelector('#caption').textContent.startsWith('شلونك'));
   await state(p, 'speaking');
-  assert.equal(seen.claude.at(-1).body.messages.at(-1).content, 'شلونك يا چيف؟');
+  assert.equal(talks(seen).at(-1).body.messages.at(-1).content, 'شلونك يا چيف؟');
   // The words came while he listened, so no recording was sent, and one answer was asked for.
   assert.equal(seen.heard.length, 0); assert.equal(replies(), start + 1); assert.equal(await p.evaluate(() => wire.opened), 1);
   // His own voice, faint in the microphone, doesn't stop him; yours does, and nothing needs pressing.
@@ -150,10 +150,10 @@ try {
   // Breaking off in the middle makes him wait, and the two halves become one message.
   await p.evaluate(async () => { wire.says = 'أبي أسافر بس'; await talk(700); await new Promise(r => setTimeout(r, 900)); window.waited = document.body.dataset.state; wire.says = 'محتار وين.'; await talk(700); });
   assert.equal(await p.evaluate(() => waited), 'listening');
-  await state(p, 'speaking'); assert.equal(seen.claude.at(-1).body.messages.at(-1).content, 'أبي أسافر بس محتار وين.');
+  await state(p, 'speaking'); assert.equal(talks(seen).at(-1).body.messages.at(-1).content, 'أبي أسافر بس محتار وين.');
   await state(p, 'listening');
   const signed = is => p.waitForFunction(is => document.querySelector('#sign').dataset.is === is, is, {timeout: 25000});
-  const lastAsked = () => seen.claude.at(-1).body, open = () => p.evaluate(() => document.querySelector('#sign').textContent);
+  const lastAsked = () => talks(seen).at(-1).body, open = () => p.evaluate(() => document.querySelector('#sign').textContent);
   // He says what he is doing, and says so when he heard a voice but no words.
   assert.equal(await open(), 'Listening');
   await p.evaluate(() => { wire.says = ''; talk(1300); }); await signed('hearing'); await signed('missed');
@@ -227,7 +227,7 @@ try {
   if (process.argv[2]) { await p.locator('#my-words').scrollIntoViewIfNeeded(); await p.screenshot({path: process.argv[2] + '/settings.png'}); }
   await p.click('#close-panel');
   await p.fill('#message', 'hello'); await p.press('#message', 'Enter'); await state(p, 'speaking'); await state(p, 'idle');
-  assert.match(seen.claude.at(-1).body.system[1].text, /1\. اسمه ناصر/); assert.doesNotMatch(seen.claude.at(-1).body.system[1].text, /قطوة/);
+  assert.match(talks(seen).at(-1).body.system[1].text, /1\. اسمه ناصر/); assert.doesNotMatch(talks(seen).at(-1).body.system[1].text, /قطوة/);
   assert.ok(seen.eleven.some(e => e.body.text.includes('حِلو')));
 
   // Credits run out: it says so, and stays in sight while he listens again.
