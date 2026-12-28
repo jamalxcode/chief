@@ -54,7 +54,7 @@ export async function connect(askForCode) {
   if (config.missing.length) return {brain: null, tts: null, ears: null, voices: [], where: 'unfinished', missing: config.missing};
   if (!config.open) await askForCode(code => post('api/login', {code}));
   const tts = config.voices.length ? new Speaker(config.voiceId) : null;
-  return {brain: brain(tts), tts, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null, guesses, feel, whose, live: body => post('api/life', body).then(r => r.json()), memory: config.memory ? body => post('api/memory', body).then(r => r.json()) : null};
+  return {brain: brain(tts), tts, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null, guesses, feel, opening, whose, live: body => post('api/life', body).then(r => r.json()), memory: config.memory ? body => post('api/memory', body).then(r => r.json()) : null};
 }
 
 // ElevenLabs listens if its key allows, since it knows Kuwaiti better; otherwise the browser does.
@@ -191,6 +191,9 @@ const guesses = (text, at, language, own) => post('api/fix', {text, at, language
 // How what you are saying feels, in a word for his face. It is late or it isn't there; nothing waits for it.
 const feel = text => fetch('api/feel', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text}), signal: AbortSignal.timeout(2500)}).then(r => r.ok ? r.json() : null);
 
+// Which first reaction fits what you said, by its number, or -1. Late is no use, so it isn't waited for long.
+const opening = ask => fetch('api/open', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(ask), signal: AbortSignal.timeout(2500)}).then(r => r.ok ? r.json() : null).then(r => r?.n ?? -1, () => -1);
+
 // Whose words these are, in talk that goes on without a gap, as a TV does. Answers {who: 'them', 'others' or 'asked', words}.
 const whose = (text, said) => fetch('api/whose', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text, said}), signal: AbortSignal.timeout(4000)}).then(r => r.ok ? r.json() : null);
 
@@ -269,6 +272,7 @@ class Speaker {
     }).then(() => URL.revokeObjectURL(src));
     return sound;
   }
+  has(text, voice) { return this.quips.has(voice + text); }
   hush() { this.aside?.pause(); }
 
   async load(text, voice, signal, tone = {}, early = false) {

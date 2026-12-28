@@ -1,6 +1,7 @@
 import {Face, EXPRESSIONS} from './face.js';
 import {Voice} from './voice.js';
 import {reply, parseTag} from './brain.js';
+import {OPENERS} from './openers.js';
 import {connect, unfinished, net} from './services.js';
 import {MANNERS, TOPICS, PLACES, LAUGHED} from './persona.js';
 import {rings, dateFrom} from './rings.js';
@@ -310,8 +311,8 @@ const bare = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(),
 let early = null;
 function startEarly(text) {
   if (early && sameWords(early.text, text)) return;
-  forgetEarly(); spoken = true;
-  early = prepare([...history, {role: 'user', content: text}], {});
+  forgetEarly(); spoken = true; openTo(text);
+  early = prepare([...history, {role: 'user', content: text}], {opened: !!opener});
   // How his answer begins is the best guess at how what you are saying feels.
   Object.assign(early, {text, mood: ({mood}) => { if (state === 'listening' && mood && performance.now() - feltAt > 1500) { feltAt = performance.now(); setMood(mood, null, 'slight'); } }});
 }
@@ -341,6 +342,7 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
   early = null;
   const me = job = ready?.control ?? new AbortController();
   if (minutesSince() >= 30) away = minutesSince();
+  if (first || laughs || waited || meant || !aloud) opener = null; else if (!ready) openTo(text);
   if (!first) { nudges = 0; asked = {text, aloud, at: Date.now()}; remember('user', text); think(text); steps.did('talk'); }
   voice.night = late(); spoken = aloud;
   drawHeard(first || laughs ? '' : text);
@@ -366,14 +368,14 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
   let instead = null, leaving = false, looks = '';
   const onNote = known => (kind, what) => { if (kind === 'wait' || kind === 'ignore') instead = kind; else if (kind === 'hangup') leaving = true; else if (kind === 'look') looks = what; else note(kind, what, known); };
   try {
-    const onBeat = b => { if (!beats.length) { gap.words ??= Math.max(ready?.firstAt ?? performance.now(), gap.sent ?? 0); face.inhale(); if (b.mood !== 'thinking') setMood(b.mood, null, 'slight'); } beats.push(b); voice.say(turn, b); };
+    const onBeat = b => { if (!beats.length) { gap.words ??= Math.max(ready?.firstAt ?? performance.now(), gap.sent ?? 0); face.inhale(); if (b.mood !== 'thinking') setMood(b.mood, null, 'slight'); if (opener?.said) b.after = opener.said; } beats.push(b); voice.say(turn, b); };
     if (ready) {
       const keep = onNote(ready.known);
       ready.beats.forEach(onBeat); ready.tell = onBeat;
       ready.kept.forEach(n => keep(...n)); ready.keep = keep;
       await ready.done;
     } else {
-      await reply(sample, history, {signal: me.signal, soon: voice.tts?.whole, greet, nudge, waited, meant, ...about(), ...(laughs && {open: false}), ...(picked && {phone: how, opening: picked, ...(promise && {reason: promise})}), ...(nudge && {topic: topic()}), ...(first && {lately: openedWith(), missed: ignored()}), onBeat, onNote: onNote([...notes])});
+      await reply(sample, history, {signal: me.signal, soon: voice.tts?.whole, greet, nudge, waited, meant, opened: !!opener, ...about(), ...(laughs && {open: false}), ...(picked && {phone: how, opening: picked, ...(promise && {reason: promise})}), ...(nudge && {topic: topic()}), ...(first && {lately: openedWith(), missed: ignored()}), onBeat, onNote: onNote([...notes])});
     }
     if (me.signal.aborted) return;
     if (!beats.length && instead && aloud) {
@@ -535,7 +537,34 @@ function overlap() {
   if (!live || !feltHard || state !== 'listening' || !ears.talking || !ears.canCutIn || ears.crowded || voice.muted || performance.now() - quipAt < 12000 || Math.random() > .6) return;
   const kind = {surprised: 'wow', laugh: 'yes', smile: 'yes', amused: 'yes', concern: 'sad'}[lastFelt]; if (kind) quip(kind, .4);
 }
+// His first reaction. It is picked as soon as you may have finished, along with the start of his answer, and said the
+// moment you have. Only ones whose sound is ready, and none he has used lately. With a TV on he keeps still.
+let opener = null, lately1st = [];
+function openTo(text) {
+  if (opener && sameWords(opener.text, text)) return;
+  const language = languageOf(text), all = OPENERS[language], tts = voice.tts;
+  opener = null;
+  if (!live || !all || voice.muted || ears.crowded || !tts?.has || unfinished(text) || text.length > 1500) return;
+  const can = all.flatMap(([words], n) => !lately1st.includes(words) && tts.has(words, voice.name) ? [n] : []);
+  if (can.length < 8) return;
+  const me = opener = {text, pick: null};
+  me.got = services.then(({opening}) => opening({text, language, can, said: history.findLast(m => m.role === 'assistant')?.content.replace(/\[[^\]]*\]\s*/g, '').slice(-600) || ''})).then(n => (me.pick = all[n] ?? null));
+}
+async function react1st() {
+  const me = opener, mine = job; if (!me) return false;
+  const pick = await Promise.race([me.got, new Promise(r => setTimeout(r, 700, null))]);
+  if (!pick || opener !== me || job !== mine || state !== 'thinking' || job?.signal?.aborted) return false;
+  const ms = voice.quip({text: pick[0]}, .94); if (!ms) return false;
+  const [text, mood] = pick; quipAt = performance.now(); ears.quip?.(ms); uttered(text); lately1st = [...lately1st, text].slice(-9); filled = false;
+  me.said = {text, mood}; const [b] = job?.said?.beats ?? []; if (b) b.after = me.said;
+  setMood(mood); if (mood === 'laugh') face.chuckle(ms); gap.opened = performance.now();
+  return true;
+}
 function think(text) {
+  if (opener) { const mine = job; react1st().then(did => { if (!did && job === mine && state === 'thinking') hum(text); }); return; }
+  hum(text);
+}
+function hum(text) {
   // Not every time, seldom twice running, and not for a word or two, or it becomes a habit. When his first words are
   // already here their sound is about to be, so he just says them.
   if (!live || text.split(/\s+/).length < 3 || Math.random() > (filled ? .35 : .8)) { filled = false; return; }
@@ -543,7 +572,7 @@ function think(text) {
   filled = true;
   filler = setTimeout(() => { if (state === 'thinking' && !job?.said?.beats.length) quip(kind && feltHard ? kind : 'think', .9); }, 120);
 }
-const prepareQuips = () => services.then(s => s.tts).then(tts => { const q = QUIPS[ears?.language]; if (q) tts?.prepare?.([...q.think.map(text => ({text, mood: 'thinking'})), ...q.hear.map(text => ({text, mood: 'soft'})), ...q.laugh.map(text => ({text, mood: 'laugh', cue: 'haha'})), ...q.yes.map(text => ({text, mood: 'smile'})), ...q.wow.map(text => ({text, mood: 'surprised'})), ...q.sad.map(text => ({text, mood: 'concern'}))], voice.name); });
+const prepareQuips = () => services.then(s => s.tts).then(async tts => { const q = QUIPS[ears?.language]; if (q) await tts?.prepare?.([...q.think.map(text => ({text, mood: 'thinking'})), ...q.hear.map(text => ({text, mood: 'soft'})), ...q.laugh.map(text => ({text, mood: 'laugh', cue: 'haha'})), ...q.yes.map(text => ({text, mood: 'smile'})), ...q.wow.map(text => ({text, mood: 'surprised'})), ...q.sad.map(text => ({text, mood: 'concern'}))], voice.name);  const first = ears?.language === 'en-US' ? ['en', 'ar'] : ears?.language === 'ar-KW' ? ['ar', 'en'] : []; for (const l of first) await tts?.prepare?.(OPENERS[l].map(([text, mood]) => ({text, mood})), voice.name); });
 
 function ahead(text) { if (state === 'listening' && !unfinished(text) && !carried && (!ears.crowded || ears.sureOf()) && !isEcho(text)) startEarly(text); }
 // You paused for breath, and these are the words so far.
@@ -620,7 +649,7 @@ for (const id of ['my-words', 'my-fixes']) {
 }
 tune();
 
-const save = (beats, end = '') => { if (beats.length) remember('assistant', beats.map(b => `[${[b.mood, b.level, b.gesture, b.way, b.cue, b.who].filter(Boolean).join(' ')}] ${b.text}`).join(' ') + end); };
+const save = (beats, end = '') => { if (beats.length) remember('assistant', beats.map(b => `${b.after ? `[${b.after.mood}] ${b.after.text} ` : ''}[${[b.mood, b.level, b.gesture, b.way, b.cue, b.who].filter(Boolean).join(' ')}] ${b.text}`).join(' ') + end); };
 
 // The mood you choose for him. It shapes what he says, his voice, and his face at rest.
 let manner = 'natural';

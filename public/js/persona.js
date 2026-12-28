@@ -183,7 +183,7 @@ function lived(life, timeZone) {
   ].filter(Boolean).join('\n');
 }
 
-export function situation({life, place = 'diwaniya', laughed, rings, dates = [], reason, timeZone, notes = [], minutesAway, greet, nudge, topic, lately = [], missed = 0, call, tone = [], sees, hears, manner, open, voice = [], waited, meant, story, phone, opening, crowd, parting} = {}) {
+export function situation({life, place = 'diwaniya', laughed, rings, dates = [], reason, timeZone, notes = [], minutesAway, greet, nudge, topic, lately = [], missed = 0, call, tone = [], sees, hears, manner, open, voice = [], waited, meant, story, phone, opening, crowd, parting, opened} = {}) {
   const show = {weekday:'long', day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit'};
   let now;
   try { now = new Date().toLocaleString('en-GB', {...show, timeZone}); } catch { now = new Date().toLocaleString('en-GB', show); }
@@ -214,6 +214,7 @@ export function situation({life, place = 'diwaniya', laughed, rings, dates = [],
     MANNERS[manner],
     open && `Their last words came through an open microphone, so first settle whether to speak at all. If they stop in the middle of a thought, as "دخل علي المدير وقال لي إن" or "I was going to ask you about" do, your whole reply is [wait]; don't prompt them. If they weren't said to you, as a newsreader's "أهلاً بكم مشاهدينا" or a mother's "تعال كل يا حمد" aren't, your whole reply is [ignore]; don't answer, tease or remark on it. Anything that could be to you gets a normal answer.${voice.length ? ` The voice differs from the one you have been talking to: ${voice.map(v => ({pitch: 'another pitch', sound: 'another sound', farther: 'farther away'})[v]).join(', ')}.` : ''}`,
     crowd && 'A television or other people are talking near them, and the microphone picks that up too. What you hear may be all theirs, or mixed with it. Answer only the part that is said to you, without remarking on the rest, and if none of it is, your whole reply is [ignore]. If they ask who you were talking to, or why you answered something odd, own up lightly: you heard the TV and took it for them.',
+    opened && 'As their last words ended, a first small reaction of yours was already said aloud for you, two to five words that fit their mood, such as "لا عاد! والله فرحتني" or "والله شوف...". So this time don’t open with a reaction, a sympathy, a congratulation or a "well": go straight to what you say next. Keep that first sentence short, three to eight words, then go on.',
     story && `If they have just asked you for a story, tell it in full now: 450 to 650 words, and at least ten sentences spoken by the characters themselves, each tagged with that character's voice (${Object.keys(CAST).join(', ')}). For anything else, talk as usual.`,
     waited && 'They broke off, you waited, and they have said nothing more. Don’t answer [wait] now: answer what you have, or ask gently for the rest.',
     meant && 'You let their last words pass, and they have told you that those were for you. Answer them, without a fuss.',
