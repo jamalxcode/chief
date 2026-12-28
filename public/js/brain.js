@@ -1,13 +1,13 @@
 // Turns what Chief says into beats: one sentence, its mood and its gesture. The model
 // writes each sentence behind a [mood gesture] tag, and BeatParser reads the stream as
 // it arrives, so he starts talking early.
-import {MOODS, GESTURES, ON_REQUEST, LEVELS, SOUNDS, CAST, persona, situation} from './persona.js';
+import {MOODS, GESTURES, ON_REQUEST, LEVELS, SOUNDS, CAST, WAYS, persona, situation} from './persona.js';
 
 export function parseTag(tag) {
   const words = tag.toLowerCase().match(/[a-z]+/g) ?? [];
   const one = list => words.find(w => list.includes(w));
   const asked = words.includes('asked');
-  return {mood: one(MOODS), gesture: one(GESTURES) ?? (asked ? one(ON_REQUEST) : undefined), ...(asked && {asked}), level: one(LEVELS), sound: one(SOUNDS), who: one(Object.keys(CAST))};
+  return {mood: one(MOODS), gesture: one(GESTURES) ?? (asked ? one(ON_REQUEST) : undefined), ...(asked && {asked}), level: one(LEVELS), sound: one(SOUNDS), who: one(Object.keys(CAST)), way: one(Object.keys(WAYS))};
 }
 
 // Where a long first sentence can be broken so its start is said sooner: after its first comma.
@@ -15,7 +15,7 @@ const breakAt = body => { const m = [...body.matchAll(/(?:[،,;؛]|—)\s+(?=\S)
 
 export class BeatParser {
   // `note` gets the silent tags: what to remember or forget, the language to hear in, the manner to take,
-  // and whether to wait for more or let the words pass.
+  // and whether to wait for more, let the words pass, or answer with a look.
   // `first` hears the mood of the first sentence before the sentence itself is there.
   // With `soon` set, he starts on the first part of a sentence before the rest of it is written.
   constructor(emit, note = () => {}, first = () => {}, soon = false) { this.first = first; this.soon = soon; this.emit = emit; this.note = note; this.used = 0; this.mood = 'neutral'; }
@@ -27,7 +27,7 @@ export class BeatParser {
       // Until the first tag arrives the stream may hold a placeholder such as "Thinking...".
       if (!final && !this.used && !tag) return;
       if (!final && /^\s*\[[^\]]*$/.test(rest)) return;
-      const quiet = tag?.[1].match(/^\s*(?:(remember|forget|hear|manner|ring|unring)\s*:\s*([^]*?)|(wait|ignore|hangup))\s*$/i);
+      const quiet = tag?.[1].match(/^\s*(?:(remember|forget|hear|manner|ring|unring|look)\s*:\s*([^]*?)|(wait|ignore|hangup))\s*$/i);
       if (quiet?.[3]) { this.used += tag[0].length; this.note(quiet[3].toLowerCase()); continue; }
       if (quiet) { this.used += tag[0].length; if (quiet[2]) this.note(quiet[1].toLowerCase(), quiet[2]); continue; }
       if (tag && !this.told) { this.told = true; this.first(parseTag(tag[1])); }
@@ -38,10 +38,10 @@ export class BeatParser {
       if (part && (len < 0 || len - part > 9)) len = part;
       if (len < 0) { if (!final) return; len = body.length; }
       const words = body.slice(0, len).replace(/[*_#`\]]/g, '').replace(/\s+/g, ' ').trim();
-      const {mood, gesture, level, sound, who, asked} = tag ? parseTag(tag[1]) : {};
+      const {mood, gesture, level, sound, who, way, asked} = tag ? parseTag(tag[1]) : {};
       if (mood) this.mood = mood;
       this.used += start + len;
-      if (/[\p{L}\p{N}]/u.test(words)) this.begun = true, this.emit({text: words, mood: this.mood, gesture, level, cue: sound, ...(who && {who}), ...(asked && {asked})});
+      if (/[\p{L}\p{N}]/u.test(words)) this.begun = true, this.emit({text: words, mood: this.mood, gesture, level, cue: sound, ...(who && {who}), ...(way && {way}), ...(asked && {asked})});
       if (this.used >= text.length || (!start && !len)) return;
     }
   }

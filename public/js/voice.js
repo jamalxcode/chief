@@ -78,6 +78,9 @@ export class Voice {
     const spoken = this.respell(beat.text);
     Object.assign(beat, {id: 'b' + (++this.count), spoken}); beat.plain = beat.track = visemes(spoken);
     const before = turn.beats.map(b => b.spoken).join(' ').slice(-300);
+    // He draws breath before some of the long sentences, never before the first, which has to come at once.
+    const ago = turn.beats.findLastIndex(b => b.breath);
+    beat.breath = turn.beats.length > 0 && spoken.length > 75 && !beat.cue && !beat.who && (ago < 0 || turn.beats.length - ago > 3);
     turn.beats.push(beat);
     if (this.tts && !this.muted && !turn.silent) {
       beat.sound = this.tts.add([{id: beat.id, volume: this.tts.tones && loudness(beat, this.night, this.manner), ...this.how(beat, spoken, before)}]);
@@ -86,7 +89,7 @@ export class Voice {
     turn.wake();
   }
   how(beat, spoken, before) {
-    return {text: spoken, voice: this.name, ...(this.tts.tones && {mood: beat.mood, level: beat.level, cue: beat.cue, who: beat.who, rate: beat.rate = CAST[beat.who]?.rate ?? 1, night: this.night, manner: this.manner, before: before || undefined})};
+    return {text: spoken, voice: this.name, ...(this.tts.tones && {mood: beat.mood, level: beat.level, cue: beat.cue ?? (beat.breath ? 'breath' : undefined), who: beat.who, way: beat.way, rate: beat.rate = CAST[beat.who]?.rate ?? 1, night: this.night, manner: this.manner, before: before || undefined})};
   }
   respell(text) { return respell(text, this.fixes); }
   // What the server needs to know to send the sound of his first sentence along with the words.

@@ -19,8 +19,7 @@ jobs:
             jq -n --arg t "$how$line" '{text: $t, model_id: "eleven_v4_turbo", language_code: "ar", voice_settings: {similarity_boost: .75, stability: .4}}' |
               curl -sS -m 90 -o "out/$who.mp3" -H "xi-api-key: $KEY" -H 'content-type: application/json' "https://api.elevenlabs.io/v1/text-to-speech/$VOICE?output_format=mp3_44100_64" -d @-
             heard=$(curl -sS -m 60 -H "xi-api-key: $KEY" -F model_id=scribe_v2 -F language_code=ar -F tag_audio_events=true -F timestamps_granularity=none -F "file=@out/$who.mp3" https://api.elevenlabs.io/v1/speech-to-text | jq -c '.text // .')
-            loud=$(ffmpeg -hide_banner -i "out/$who.mp3" -af volumedetect -f null - 2>&1 | sed -n 's/.*\(mean_volume.*\|Duration: [0-9:.]*\).*/\1/p' | tr '\n' ' ')
-            echo "::notice::$who $how, $loud, heard back: $heard"
+            echo "::notice::$who $how, heard back: $heard"
           done < cast
           # For listening to, from the log.
           for f in out/*.mp3; do echo "CLIP $f $(base64 -w0 "$f")"; done

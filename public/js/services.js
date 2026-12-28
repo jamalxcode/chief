@@ -195,7 +195,7 @@ const feel = text => fetch('api/feel', {method: 'POST', headers: {'content-type'
 const whose = (text, said) => fetch('api/whose', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text, said}), signal: AbortSignal.timeout(4000)}).then(r => r.ok ? r.json() : null);
 
 // Plays sentences in order, fetching up to two ahead so he doesn't pause between them.
-const keyOf = (text, voice, tone) => JSON.stringify([text, voice, tone.mood, tone.level, tone.cue, tone.who, tone.night, tone.manner, tone.before]);
+const keyOf = (text, voice, tone) => JSON.stringify([text, voice, tone.mood, tone.level, tone.cue, tone.who, tone.way, tone.night, tone.manner, tone.before]);
 class Speaker {
   whole = !STREAMS;                // plays nothing until all of a sentence is there
   tones = true;                    // takes a mood, and what was said before

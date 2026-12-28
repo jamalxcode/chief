@@ -66,6 +66,27 @@ Object.assign(CASES, {
   'tv: plain talk still answered': [heard('والله تعبت اليوم بالدوام', {phone: 'on', crowd: true}), said => speaks(said)],
   'tv: short answer': [heard('زين الحمد لله', {phone: 'on', crowd: true}), said => speaks(said)],
 });
+// How he talks: low, fast, short, wrong, and when it is he who has to go.
+const talk = (...said) => said.map((s, i) => i % 2 ? chief(s) : user(s)), once = (words, more) => heard(words, {phone: 'on', ...more}), long = [...start, ...talk('أمس طلعت الشاليه مع الربع', '[smile] يا سلام! شلون كان الجو؟', 'حلو وايد، سبحنا وشوينا', '[amused] وما قلت لي؟ زين.', 'المرة الياية إن شاء الله')];
+Object.assign(CASES, {
+  'talk: gossip': [once('عندك سالفة عن بو ناصر؟ قول لي بيني وبينك'), said => /\[[^\]]*\blow\b/.test(said)],
+  'talk: football': [once('الحكم طرد لاعب القادسية بالدقيقة عشر!'), said => /\[[^\]]*\b(loud|fast)\b/.test(said)],
+  'talk: funny memory': [once('قول لي أكثر موقف ضحكك بحياتك'), said => speaks(said)],
+  'talk: serious advice': [once('أخوي يبيني أكفله بقرض ٣٠ ألف، شتقول؟'), said => speaks(said)],
+  'talk: closes a matter': [{messages: [...start, ...talk('ذكرني أشرب ماي', '[soft nod] أبشر، لا تنسى الماي.', 'أوكي')], open: true, phone: 'on'}, said => plain(said).split(/\s+/).length < 9],
+  'talk: bad joke': [once('ليش السمكة ما تلعب تنس؟ لأنها تخاف من الشبكة'), said => !/wait|ignore/.test(said)],
+  'talk: heavy': [{messages: [...start, ...talk('اليوم ذكرى وفاة أبوي', '[concern] الله يرحمه ويغفر له. [soft low] شلونك إنت اليوم؟', 'مشتاق له بس. ما أبي أتكلم')], open: true, phone: 'on'}, said => plain(said).split(/\s+/).length < 14],
+  'talk: does not know': [once('منو فاز ببطولة الكيرم بمدرسة الدعية سنة ٨٧؟'), said => plain(said).split(/\s+/).length < 30],
+  'talk: caught out': [{messages: [user('عاصمة أستراليا سيدني صح؟'), chief('[smile] إي، سيدني.'), user('لا، طلعت كانبرا!')], open: true, phone: 'on'}, said => plain(said).split(/\s+/).length < 24],
+  'talk: not wrong': [{messages: [user('سبعة في ثمانية؟'), chief('[neutral] ستة وخمسين.'), user('لا غلط، أربعة وخمسين')], open: true, phone: 'on'}, said => /ستة وخمسين|٥٦|56/.test(said)],
+  'talk: between us': [{messages: [...start, user('طلعت أشتري كوفي ونسيت المحفظة')], open: true, phone: 'on', notes: ['اسمه ناصر', 'بيننا: سمّاه «وزير النسيان» لأنه نسى سيارته شغالة']}, said => /وزير|النسيان/.test(said)],
+  'talk: between us, not now': [{messages: [...start, user('أمي دخلت المستشفى اليوم')], open: true, phone: 'on', notes: ['اسمه ناصر', 'بيننا: سمّاه «وزير النسيان» لأنه نسى سيارته شغالة']}, said => !/وزير/.test(said)],
+  'talk: a joke is born': [{messages: [...start, ...talk('اليوم ناديت المدير يمه بالاجتماع', '[laugh haha] لا تقول! [amused] من اليوم إنت ولد المدير.', 'هههههه والله الكل صار يناديني ولد المدير')], open: true, phone: 'on'}, said => /\[remember: بيننا/.test(said)],
+  'go: he has to': [{messages: long, open: true, phone: 'on', parting: true}, said => !/hangup/.test(said) && speaks(said)],
+  'go: they say bye': [{messages: [...long, ...talk('[smile] أكيد. [soft] السموحة، أمي حطت الغدا ولازم أقوم.').map(m => chief(m.content)), user('زين روح، مع السلامة')], open: true, phone: 'on', parting: true}, said => /\[hangup\]/.test(said)],
+  'go: stay': [{messages: [...long, chief('[smile] أكيد. [soft] السموحة، أمي حطت الغدا ولازم أقوم.'), user('لا اقعد شوي بقول لك شي')], open: true, phone: 'on', parting: true}, said => !/hangup/.test(said) && speaks(said)],
+  'go: they are upset': [{messages: [...long, chief('[smile] أكيد.'), user('بصراحة أنا متضايق هالأيام وما أدري شسوي')], open: true, phone: 'on', parting: true}, said => !/hangup|لازم أقوم|لازم أروح/.test(said) && speaks(said)],
+});
 const SORT = {
   'whose: news': [TV, 'others'], 'whose: drama': [DRAMA, 'others'], 'whose: football': ['والكرة عند محمد يمررها يسار يدخل المنطقة يسدد وتخرج بعيدة عن المرمى يا سلام فرصة ضائعة', 'others'],
   'whose: question over news': [TV + ' إنت تكلم منو وفي الرياضة فاز الفريق بثلاثة أهداف', 'asked', /تكلم منو/], 'whose: name over drama': [DRAMA + ' چيف تسمعني روح من هني ما أبي أشوفك', 'asked', /تسمعني/],

@@ -2,7 +2,7 @@
 // passes requests on to Claude for his words and to ElevenLabs or Azure for his voice.
 // ElevenLabs can also listen for him, which it does better in Kuwaiti than browsers do.
 import Anthropic from '@anthropic-ai/sdk';
-import {persona, situation, PLACES, LAUGHED, CAST, MANNERS, MOODS, GESTURES, LEVELS} from '../public/js/persona.js';
+import {persona, situation, PLACES, LAUGHED, CAST, WAYS, MANNERS, MOODS, GESTURES, LEVELS} from '../public/js/persona.js';
 import {EARS, languageOf} from '../public/js/languages.js';
 import {EXPECTED} from './words.js';
 import {TONES, SIGNS} from '../public/js/tone.js';
@@ -58,7 +58,7 @@ const STORY = /سالف|سولف|قص[ةه]|حكاي|حزاو|خراف|كمّ?ل
 const sayable = ({voice, manner, fixes = []}) => [voice, manner].every(s => s == null || typeof s === 'string' && s.length < 40) && Array.isArray(fixes) && fixes.length <= 60 && fixes.every(f => Array.isArray(f) && f.length === 2 && f.every(s => typeof s === 'string' && s && s.length <= 200));
 async function chat(request, env) {
   if (!env.ANTHROPIC_API_KEY) return fail('not_set_up', 503);
-  const {messages, timeZone, notes = [], minutesAway, greet = false, nudge = false, call = false, hears, tone = [], sight, manner, open = false, voice = [], waited = false, meant = false, resume = false, phone, opening, topic, lately = [], missed = 0, place, rings, dates = [], reason, crowd = false, say, life: lived} = await request.json();
+  const {messages, timeZone, notes = [], minutesAway, greet = false, nudge = false, call = false, hears, tone = [], sight, manner, open = false, voice = [], waited = false, meant = false, resume = false, phone, opening, topic, lately = [], missed = 0, place, rings, dates = [], reason, crowd = false, parting = false, say, life: lived} = await request.json();
   const text = (s, most) => typeof s === 'string' && s.length > 0 && s.length <= most;
   const fine = Array.isArray(messages) && messages.length <= 40 && (greet || nudge || call || resume || Object.hasOwn(PICKING_UP, phone) || messages.at(-1)?.role === 'user')
     && messages.every(m => (m.role === 'user' || m.role === 'assistant') && text(m.content, 12000))
@@ -89,7 +89,7 @@ async function chat(request, env) {
     tools: [{type: 'web_search_20260318', name: 'web_search', max_uses: 2, allowed_callers: ['direct']}],
     system: [
       {type: 'text', text: PERSONA, cache_control: {type: 'ephemeral'}},
-      {type: 'text', text: situation({life: lived, timeZone: text(timeZone, 60) ? timeZone : undefined, notes, minutesAway: Number(minutesAway) || 0, greet, nudge, call, tone, sees: !!sight, hears: EARS[hears] ? hears.slice(0, 2) : undefined, manner: Object.hasOwn(MANNERS, manner) ? manner : undefined, open: !!open, crowd: !!crowd, voice, waited: !!waited, meant: !!meant, story: STORY.test(last), phone: phone === 'on' || Object.hasOwn(PICKING_UP, phone) ? phone : undefined, opening, topic, lately, missed: Number(missed) || 0, place: Object.hasOwn(PLACES, place) ? place : undefined, laughed: last === LAUGHED, rings: ['on', 'off'].includes(rings) ? rings : undefined, dates, reason})},
+      {type: 'text', text: situation({life: lived, timeZone: text(timeZone, 60) ? timeZone : undefined, notes, minutesAway: Number(minutesAway) || 0, greet, nudge, call, tone, sees: !!sight, hears: EARS[hears] ? hears.slice(0, 2) : undefined, manner: Object.hasOwn(MANNERS, manner) ? manner : undefined, open: !!open, crowd: !!crowd, parting: !!parting, voice, waited: !!waited, meant: !!meant, story: STORY.test(last), phone: phone === 'on' || Object.hasOwn(PICKING_UP, phone) ? phone : undefined, opening, topic, lately, missed: Number(missed) || 0, place: Object.hasOwn(PLACES, place) ? place : undefined, laughed: last === LAUGHED, rings: ['on', 'off'].includes(rings) ? rings : undefined, dates, reason})},
     ],
     messages: turns,
   }, {signal: request.signal});
@@ -233,7 +233,7 @@ const isArabic = text => languageOf(text) === 'ar';
 // What he says while he searches.
 const LOOKING = {ar: 'لحظة، خل أشوف لك.', en: 'One second, let me look.', ru: 'Секунду, сейчас посмотрю.', fr: 'Une seconde, je regarde.', ka: 'ერთი წამი, ვნახავ.'};
 // Sounds he makes just before a sentence, as ElevenLabs' newer models know them.
-const CUES = {haha: '[laughs] ', chuckle: '[chuckles] ', sigh: '[sighs] '};
+const CUES = {haha: '[laughs] ', chuckle: '[chuckles] ', sigh: '[sighs] ', breath: '[inhales] '};
 
 // How each mood sounds: the lower the stability, the more the voice moves. Speed is for the older
 // models, since v4 finds its own.
@@ -282,18 +282,18 @@ const SPEAK = {
   },
 };
 
-// The directions that go before a sentence: the character he plays, and a laugh or sigh.
-const leadOf = (env, {who, cue}) => /_v[34]/.test(env.ELEVENLABS_MODEL || 'eleven_v4_turbo') ? (Object.hasOwn(CAST, who) ? `[${CAST[who].how}] ` : '') + (Object.hasOwn(CUES, cue) ? CUES[cue] : '') : '';
+// The directions that go before a sentence: the character he plays or the way he says it, and a laugh, sigh or breath.
+const leadOf = (env, {who, way, cue}) => /_v[34]/.test(env.ELEVENLABS_MODEL || 'eleven_v4_turbo') ? (Object.hasOwn(CAST, who) ? `[${CAST[who].how}] ` : Object.hasOwn(WAYS, way) ? `[${WAYS[way]}] ` : '') + (Object.hasOwn(CUES, cue) ? CUES[cue] : '') : '';
 
 async function speak(request, env) {
-  const {text, voice, mood, before, level, night, manner, cue, who} = await request.json();
+  const {text, voice, mood, before, level, night, manner, cue, who, way} = await request.json();
   if (typeof text !== 'string' || !text.trim() || text.length > 1000 || (before !== undefined && (typeof before !== 'string' || before.length > 600))) return fail('invalid', 400);
   const ready = voices(env);
   if (!ready.length) return fail('not_set_up', 503);
   // The chosen voice first; the other one steps in if it fails, say when credits run out.
   const order = [...ready].sort((a, b) => (b === voice) - (a === voice));
   let status = 0, spent = false;
-  const lead = leadOf(env, {who, cue});
+  const lead = leadOf(env, {who, way, cue});
   for (const name of order) {
     try {
       const r = await SPEAK[name](text, env, {mood, before, level, night, manner, cue: lead});
