@@ -249,7 +249,9 @@ async function running(text) {
   if (found.who === 'others' && !ears.crowded && ears.sureOf()) return;
   forgetEarly(); carried = '';
   const kept = aside; aside = null; ears.skip(); ears.passed();
-  if (found.who === 'asked' && !isEcho(found.words)) return send(found.words, {aloud: true, meant: true});
+  if (found.words && !isEcho(found.words)) return send(found.words, {aloud: true, meant: true});
+  // Asked, but it isn't clear in which words, or his name is in there: he looks through all of it himself.
+  if (found.who === 'asked' || text.match(NAME)) return send(text.slice(-1500), {aloud: true});
   if (!carryOn(kept)) letPass(text, false);
 }
 
