@@ -535,7 +535,7 @@ class Listener {
     this.stream.text().then(text => { if (text && this.talking && this.pieces === pieces) this.on.running(text); });
   }
   // As loud as you usually are, so not an echo of him.
-  get sure() { const {usual} = this.ear; return usual > 0 && !!this.last?.length && loudness(this.last) > usual*.7; }
+  sureOf(pieces = this.pieces) { const {usual} = this.ear; return usual > 0 && !!pieces?.length && loudness(pieces) > usual*.7; }
   // Lets go of what is being said and listens afresh.
   skip() { this.last = this.pieces; this.talking = false; this.hot = 0; this.pieces = []; this.stream?.drop(); this.connect(); }
   // Whether the microphone still sends anything. Phones sometimes stop it without a word.

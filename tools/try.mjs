@@ -72,6 +72,11 @@ const SORT = {
   'whose: a long story': ['أمس رحت السوق مع أخوي ولقينا واحد يبيع طيور وقعد يسولف لنا عن صقر عنده طار ورجع بعد سنة وأخوي مصدق', 'them'],
   'whose: story in English': ['so yesterday I went to the bank and the guy there kept telling me the card was fine but it kept getting declined and I was standing there like an idiot', 'them'],
 };
+Object.assign(SORT, {
+  'whose: quarrel in a series': ['طلعي برا بيتي يا سارة ما أبي أشوف ويهج بعد اللي سويتيه بولدي', 'others'], 'whose: advert': ['الآن في جميع الفروع خصم خمسين بالمية على كل الأجهزة سارع قبل نفاد الكمية', 'others'],
+  'whose: moaning about work': ['المدير اليوم قالب علينا المكتب ويبي التقرير باچر وأنا للحين ما بديت فيه وراسي يعورني', 'them'], 'whose: their plans': ['أفكر نسافر تركيا بالعطلة بس زوجتي تبي لندن والعيال يبون دبي وأنا والله أبي أقعد بالبيت', 'them'],
+  'whose: hears him?': ['وفي أسواق النفط ارتفع سعر البرميل دولارين ألو شريف وينك ليش ساكت ليصل إلى ثمانين دولارا', 'asked', /وينك|ساكت/],
+});
 let bad = 0;
 await Promise.all(Object.entries(SORT).filter(([name]) => name.includes(process.argv[2] ?? '')).map(async ([name, [text, who, words]]) => {
   const from = Date.now(), got = await (await post('whose', {text, said: 'زين الحمد لله، إنت شخبارك؟'}, cookie)).json(), ok = got.who === who && (!words || words.test(got.words)); bad += !ok;

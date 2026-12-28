@@ -43,7 +43,7 @@ const pretend = () => {
   };
   let ctx, to, loud, set; const all = [], Real = AudioContext;
   window.AudioContext = class extends Real { constructor(...a) { super(...a); all.push(this); } };
-  window.deaden = () => { for (const c of all) if (c !== ctx && c.audioWorklet && c.mic) { c.resume = async () => {}; c.suspend(); } };
+  window.deaden = () => { for (const c of all) if (c !== ctx && c.mic && c.state !== 'closed') { c.resume = async () => {}; c.suspend(); } };
   const add = AudioWorklet.prototype.addModule; AudioWorklet.prototype.addModule = function (...a) { all.find(c => c.audioWorklet === this).mic = true; return add.apply(this, a); };
   // A TV in the room: a steady voice that never stops for breath.
   const NEWS = 'أعلنت الوزارة اليوم عن خطة جديدة لتطوير الطرق في المناطق السكنية وقال المتحدث إن العمل يبدأ الشهر القادم وفي الرياضة فاز الفريق بثلاثة أهداف مقابل هدف واحد أما الطقس فحار نهارا ومعتدل ليلا'.split(' ');

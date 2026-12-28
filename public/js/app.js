@@ -245,6 +245,8 @@ async function running(text) {
   looking = true;
   const now = round, {whose} = await services, found = await whose?.(text.slice(-2500), recently()).catch(() => null); looking = false;
   if (!found?.who || found.who === 'them' || state !== 'listening' || now !== round || !ears.talking) return;
+  // Loud and close as you are, and no TV known of: better to hear it out than to drop your story.
+  if (found.who === 'others' && !ears.crowded && ears.sureOf()) return;
   forgetEarly(); carried = '';
   const kept = aside; aside = null; ears.skip(); ears.passed();
   if (found.who === 'asked' && !isEcho(found.words)) return send(found.words, {aloud: true, meant: true});
@@ -765,7 +767,7 @@ function isEcho(said) {
   const pairs = w => { const p = []; for (let i = 0; i < w.length - 1; i++) p.push(w.slice(i, i + 2)); return p; };
   const near = (a, b) => { if (a === b) return true; const x = pairs(a), y = pairs(b); return a.length > 3 && b.length > 3 && 2*x.filter(p => y.includes(p)).length/(x.length + y.length) >= .6; };
   const share = theirs.filter(w => mine.some(m => near(w, m))).length/theirs.length;
-  if (ears?.sure) return false;
+  if (ears?.sureOf?.(ears.last)) return false;
   if (theirs.length >= 3) return share > .75;
   if (!theirs.length || !ears?.over) return false;
   const end = plain(lines.at(-1) ?? '').slice(-3); return theirs.every(w => end.includes(w));
@@ -780,11 +782,12 @@ function stillThere() {
 }
 setInterval(() => { if (live && state === 'listening' && !ears.talking) stillThere(); }, 5000);
 
-// When you go quiet he starts something himself, once, then lets you be. With a TV on you are busy, so he doesn't.
-let quietSince = 0, nudges = 0;
+// When you go quiet he starts something himself, once in five minutes at most, then keeps you
+// company quietly. With a TV on you are busy, so he doesn't.
+let quietSince = 0, nudges = 0, nudgedAt = -Infinity;
 setInterval(() => {
-  if (nudges || ears?.crowded || !live || held || seer?.noticer.away != null || carried || !$('fix').hidden || !net.up || state !== 'listening' || ears.talking || (finals + partial).trim() || $('message').value || !history.length || performance.now() - quietSince < 26000) return;
-  nudges++;
+  if (nudges || ears?.crowded || !live || held || seer?.noticer.away != null || carried || !$('fix').hidden || !net.up || state !== 'listening' || ears.talking || (finals + partial).trim() || $('message').value || !history.length || performance.now() - quietSince < 40000 || performance.now() - nudgedAt < 5*60000) return;
+  nudges++; nudgedAt = performance.now();
   services.then(({where}) => { if (where === 'own' && live && state === 'listening' && !ears.talking) send('', {nudge: true}); });
 }, 1000);
 
