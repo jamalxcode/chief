@@ -9,6 +9,7 @@
 // shut: eyelids lowered. tilt in degrees, nod in pixels, turn and gaze (gx, gy) from -1 to 1.
 export const EXPRESSIONS = {
   neutral:   {},
+  rest:      {up:{soft:.3, listen:.12}, low:{soft:.34, smile:.1}},   // nothing in particular: calm and awake, not smiling
   soft:      {up:{soft:.6, smile:.35, joy:.1}, low:{soft:.55, smile:.45}, tilt:1},
   smile:     {up:{smile:.65, joy:.45}, low:{smile:1}, tilt:1.5},
   amused:    {up:{amused:.75, joy:.35}, low:{amused:1}, tilt:-1.5},
@@ -32,14 +33,20 @@ const WIDEST = 1, BIG = WIDEST > 1.35;
 const PUSH = {shock: 1.45};
 const LEVEL = {slight: .52, strong: 1}, USUAL = .8;
 const TRACE = {laugh: 'smile', amused: 'smile', smile: 'smile', concern: 'worried'};
+// How far each mood brings him towards you, or away.
+const CLOSE = {surprised: -.035, laugh: -.02, concern: .025, curious: .015, skeptical: -.012};
 const WARM = ['laugh', 'amused', 'smile'], GRAVE = ['concern', 'serious'];
 // Things a face does for a moment without meaning to: part, photo, how much, how long in ms.
 const FLICKERS = [['low', 'mm', .4, 420], ['low', 'smile', .32, 1100], ['up', 'surprised', .22, 320], ['up', 'focused', .4, 520], ['low', 'question', .3, 700]];
 // How long before the same movement may come again by itself, in ms, and where each look goes.
-const REST = {nod: 5000, shake: 14000, wink: 60000, shrug: 25000, away: 6000, brows: 7000};
+const REST = {nod: 5000, down: 9000, lean: 9000, back: 9000, shake: 14000, wink: 60000, shrug: 25000, away: 6000, brows: 7000};
+// Moods come over him and leave him slowly; a fright or a laugh is quicker. Per second.
+const COMES = {surprised: 9, laugh: 5.5}, SLOWLY = 2.4, LEAVES = 1.25, AT_ONCE = 8;
+// A smile is never quite even, and he has a side he favours.
+const SMILES = ['smile', 'amused', 'joy', 'laugh'];
 const LOOKS = {left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1]};
 const EVEN = .8, WIDE = 1.1;      // how alike his two eyes open, and how wide at most
-const LASTS = {wink: 420, brows: 1300, eyes: 1700, beat: 460, swallow: 700, lips: 1100, settle: 1200};      // ms
+const LASTS = {down: 1900, lean: 3200, back: 1700, wink: 420, brows: 1300, eyes: 1700, beat: 460, swallow: 700, lips: 1100, settle: 1200};      // ms
 const FIRST = ['neutral', 'soft', 'listen', 'closed'];   // enough to show him while the rest arrive
 const SLOTS = 6;       // photos blended at once, besides the neutral one and the closed eyes
 // The same sounds said with force.
@@ -67,29 +74,34 @@ const PLAYS = [
 // Small things bodies do, well apart so they never become a tic.
 const HUMAN = ['swallow', 'lips', 'settle', 'settle'];
 
-// The light each room throws on him, from the window's side to the far one.
+// The light each room throws on him: on his dark side, on his bright side, the way from one to the other (right and
+// up), and what the phone in his hand adds to the front of his face once it is dark.
 export const ROOMS = {
-  morning: [[1.05, 1, .94], [.87, .84, .82]],
-  day:     [[1.04, 1.02, .99], [.92, .9, .88]],
-  sunset:  [[1.1, .93, .76], [.79, .67, .59]],
-  night:   [[.99, .84, .68], [.74, .62, .53]],
-  'car-day': [[.9, .9, .92], [1.06, 1.04, 1.02]], 'car-sunset': [[.84, .7, .62], [1.08, .88, .72]], 'car-night': [[.62, .56, .54], [.86, .72, .58]],
-  'cafe-day': [[1, .96, .9], [.92, .86, .78]], 'cafe-sunset': [[1.04, .88, .7], [.88, .73, .58]], 'cafe-night': [[.96, .8, .62], [.88, .71, .54]],
-  'balcony-day': [[1.02, 1.02, 1.03], [1, .99, .98]], 'balcony-sunset': [[.94, .78, .72], [1, .82, .7]], 'balcony-night': [[.66, .62, .66], [.92, .74, .56]],
+  morning: [[.8, .77, .76], [1.09, 1.04, .97], [-.9, .35]],
+  day:     [[.84, .82, .81], [1.08, 1.05, 1.01], [-.9, .4]],
+  sunset:  [[.7, .6, .55], [1.16, .97, .77], [-1, .15]],
+  night:   [[.66, .56, .49], [1.04, .87, .69], [-.7, .75], [.07, .08, .1]],
+  'car-day': [[.62, .64, .68], [1.14, 1.12, 1.1], [1, -.05]], 'car-sunset': [[.56, .47, .45], [1.2, .97, .75], [1, -.05]], 'car-night': [[.42, .42, .5], [.92, .76, .58], [1, .1], [.26, .29, .35]],
+  'cafe-day': [[.78, .74, .7], [1.05, 1, .93], [-.5, .8]], 'cafe-sunset': [[.68, .57, .48], [1.12, .94, .72], [-.6, .8]], 'cafe-night': [[.6, .5, .42], [1.05, .86, .63], [-.3, 1], [.08, .09, .11]],
+  'balcony-day': [[.88, .89, .93], [1.08, 1.07, 1.05], [.4, .9]], 'balcony-sunset': [[.68, .6, .64], [1.12, .9, .75], [.9, .2]], 'balcony-night': [[.46, .46, .56], [.98, .8, .6], [.3, 1], [.24, .26, .32]],
 };
+const lightOf = room => { const [dark, bright, way, glow] = ROOMS[room]; return [dark, bright, [...way, 0], glow ?? [0, 0, 0]]; };
 // Only the diwaniya has a pot of karak on the table. The names of the other places have a dash in them.
 const placeOf = name => name.includes('-') ? name.split('-')[0] : 'diwaniya', steams = name => +!name.includes('-');
-const LIT = 'uniform vec3 lightL,lightR; varying float across;', AT = 'across=clamp(pos.x/512.,0.,1.);';
+// His head is round as far as light goes, and `head` says where it is on the canvas: its middle, and one over its size.
+const LIT = `uniform vec3 dark,bright,way,glow; uniform highp vec4 head;
+vec3 lit(){vec2 n=(gl_FragCoord.xy-head.xy)*head.zw; float far=length(n); n/=max(1.,far); float front=sqrt(max(0.,1.-dot(n,n)));
+  return mix(dark,bright,smoothstep(-.95,.8,dot(n,way.xy)+front*.22))+glow*front;}`;
 
 // zone: how much is lower face, inside the face, eyelid, and below the eye.
 const SKIN_VS = `attribute vec2 pos,t0,t1,t2,t3,t4,t5,t6,t7; attribute vec4 tv,tx,ty; attribute vec4 zone; uniform vec4 view; varying vec4 vt,vx,vy;
 varying vec4 v01,v23,v45,v67; varying vec4 vz;
 void main(){v01=vec4(t0,t1);v23=vec4(t2,t3);v45=vec4(t4,t5);v67=vec4(t6,t7);vz=zone;vt=tv;vx=tx;vy=ty;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
-// `across` is worked out here, since eight varyings are all that some phones promise.
+// The light is worked out here, since eight varyings are all that some phones promise.
 const SKIN_FS = `precision mediump float; uniform sampler2D s0,s1,s2,s3,s4,s5,s6,s7; uniform float up[6],low[6]; uniform vec2 shut; uniform sampler2D matte,turned; uniform float room,side;
-uniform sampler2D tSmile,tAa,tMm,tShut; uniform vec4 upT,lowT; uniform highp vec2 wide; uniform vec3 lightL,lightR; varying highp vec4 vt,vx,vy;
+uniform sampler2D tSmile,tAa,tMm,tShut; uniform vec4 upT,lowT; ${LIT} varying highp vec4 vt,vx,vy;
 varying highp vec4 v01,v23,v45,v67; varying vec4 vz;
-void main(){float across=clamp(gl_FragCoord.x*wide.x+wide.y,0.,1.); float w[6]; float sum=0.;
+void main(){float w[6]; float sum=0.;
   for(int i=0;i<6;i++){w[i]=mix(up[i],low[i],vz.x)*vz.y;sum+=w[i];}
   float k=1./max(1.,sum);
   vec3 c=texture2D(s0,v01.xy).rgb*max(0.,1.-sum)+(texture2D(s2,v23.xy).rgb*w[0]+texture2D(s3,v23.zw).rgb*w[1]+texture2D(s4,v45.xy).rgb*w[2]+texture2D(s5,v45.zw).rgb*w[3]+texture2D(s6,v67.xy).rgb*w[4]+texture2D(s7,v67.zw).rgb*w[5])*k;
@@ -116,7 +128,7 @@ void main(){float across=clamp(gl_FragCoord.x*wide.x+wide.y,0.,1.); float w[6]; 
     // Half way, where the two edges differ a little, he stays solid instead of letting the room through.
     float firm=mix(him.a,smoothstep(.3,.7,him.a),4.*w*(1.-w)); him=vec4(him.rgb*firm/max(him.a,.01),firm);
     if(room<.5)him=vec4(him.rgb+(1.-him.a)*m.g,1.);
-    gl_FragColor=vec4(him.rgb*mix(lightL,lightR,across),him.a); return;
+    gl_FragColor=vec4(him.rgb*lit(),him.a); return;
   }
   // Melt the photo's edges into the backdrop around it.
   vec2 v0=v01.xy, e=clamp(v0,vec2(.004),vec2(.996,.8));
@@ -124,12 +136,12 @@ void main(){float across=clamp(gl_FragCoord.x*wide.x+wide.y,0.,1.); float w[6]; 
   c=mix(texture2D(s0,vec2(e.x,.004),2.5).rgb,c,smoothstep(0.,.05,v0.y));
   gl_FragColor=vec4(c,1.);}`;
 // Eyeballs and the backdrop. The gaze slides the iris without moving the lids.
-const HOLE_VS = `attribute vec2 pos,ta; attribute float shade; uniform vec4 view; varying vec2 a; varying float s; varying float across;
-void main(){${AT}a=ta;s=shade;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
+const HOLE_VS = `attribute vec2 pos,ta; attribute float shade; uniform vec4 view; varying vec2 a; varying float s;
+void main(){a=ta;s=shade;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
 const HOLE_FS = `precision highp float; uniform sampler2D A; uniform float soft; uniform vec4 iris; uniform float irisR; ${LIT}
 varying vec2 a; varying float s;
 void main(){float g=irisR>0.?1.-smoothstep(irisR*.9,irisR*2.3,distance(a,iris.xy+iris.zw)):0.;
-  gl_FragColor=vec4(texture2D(A,a-iris.zw*g,soft).rgb*s*mix(lightL,lightR,across),1.);}`;
+  gl_FragColor=vec4(texture2D(A,a-iris.zw*g,soft).rgb*s*lit(),1.);}`;
 // The room, filling the stage like a photo behind him, and fading from one hour to the next.
 const ROOM_VS = `attribute vec2 pos; uniform vec2 fit; varying vec2 a; void main(){a=pos*fit*vec2(.5,-.5)+.5;gl_Position=vec4(pos,0.,1.);}`;
 const ROOM_FS = `precision highp float; uniform sampler2D A,B; uniform float turn,t,still,karak; uniform vec2 sway; varying vec2 a;
@@ -155,11 +167,12 @@ export class Face {
     this.canvas.setAttribute('aria-label', 'Chief, a man with dark curly hair and a short beard');
     host.append(this.canvas);
     this.name = 'neutral'; this.level = USUAL;
+    this.felt = {up: {}, low: {}}; this.favours = Math.random() < .5 ? -1 : 1; this.skew = 0; this.tired = 0;
     this.trace = null; this.flick = {next: 4000}; this.air = {until: 0}; this.lungs = 0; this.breathing = 0; this.shaking = null;
     this.mode = 'idle';            // idle | listening | thinking | speaking
     this.mouth = () => null;       // while speaking, returns {open, photos, force}: see voice.js
     this.opening = 0;              // current lip gap
-    this.now = {up: {}, low: {}, shut:0, tilt:0, nod:0, turn:0, gx:0, gy:0, lean:0, energy:0};
+    this.now = {up: {}, low: {}, shut:0, tilt:0, nod:0, turn:0, gx:0, gy:0, lean:0, close:0, energy:0};
     this.follow = {turn:0, tilt:0}; this.settled = {x:0, tilt:0};     // his body, a moment behind his head
     this.play = {next:0}; this.human = 14000;
     this.point = {x:0, y:0, until:0};
@@ -173,8 +186,12 @@ export class Face {
     this.ready = this.load().catch(e => { console.error(e); this.still(); });
   }
 
-  express(name, level) {
+  // `quick` for a face he was asked to make.
+  express(name, level, quick = false) {
     if (!EXPRESSIONS[name]) return;
+    // No two smiles are alike: a little stronger or weaker, and more on one side.
+    if (name !== this.name) { this.vary = .88 + Math.random()*.2; this.lop = this.favours*(Math.random() < .15 ? -1 : 1)*(.1 + Math.random()*.22); }
+    this.quick = quick;
     if (name !== this.name && TRACE[this.name]) this.trace = {photo: TRACE[this.name], left: .42*this.level};
     if (GRAVE.includes(name) && this.trace?.photo === 'smile' || WARM.includes(name)) this.trace = null;
     if (name === 'surprised' && this.name !== name) this.blink(180);
@@ -203,6 +220,7 @@ export class Face {
     const t = performance.now(), rest = REST[kind] ?? 0;
     if (!asked && t - (this.lastly[kind] ?? -Infinity) < rest) return false;
     this.lastly[kind] = t;
+    if (kind === 'down') { this.look(around(.5), 1, 1500); this.point.far = 2; this.moves.push({kind, size, at: t}); return true; }
     if (LOOKS[kind]) { this.look(...LOOKS[kind], 1500); this.point.far = 2.4; return true; }
     if (kind === 'away') return this.glance(900 + Math.random()*500);
     this.moves.push({kind, size: asked ? Math.max(size, 1.25) : size, at: t, ...(asked && kind === 'wink' && {ms: 700})}); return true;
@@ -231,7 +249,7 @@ export class Face {
     this.seat = name;
     if (name) {
       const load = n => this.rooms[n] ??= fetch(`assets/rooms/${n}.webp`).then(r => { if (!r.ok) throw Error(`${n}: ${r.status}`); return r.blob(); }).then(b => createImageBitmap(b)).then(im => ({ratio: im.width/im.height, texture: this.texture(im)}));
-      try { const [view] = await Promise.all([load(name), this.cut()]); if (this.seat !== name) return; name = {name, view, light: ROOMS[name], at: performance.now(), from: this.room, moved: !!this.room && placeOf(this.room.name) !== placeOf(name)}; name.from && (name.from.from = null); }
+      try { const [view] = await Promise.all([load(name), this.cut()]); if (this.seat !== name) return; name = {name, view, light: lightOf(name), at: performance.now(), from: this.room, moved: !!this.room && placeOf(this.room.name) !== placeOf(name)}; name.from && (name.from.from = null); }
       catch (e) { console.error(e); this.seat = this.room?.name ?? null; delete this.rooms[name]; return; }
     }
     this.room = name; document.body.toggleAttribute('data-room', !!name);
@@ -340,11 +358,19 @@ export class Face {
     const dt = Math.max(0, Math.min(.05, (t - this.last)/1000)); this.last = t; this.step = dt;
     const s = this.now, e = EXPRESSIONS[this.name], still = this.calm.matches ? .35 : 1, habit = HABITS[this.mode];
     const talk = this.mouth();
-    const full = this.level, to = {shut: e.shut ?? 0, tilt: (e.tilt ?? 0)*full, nod: (e.nod ?? 0)*full, turn: (e.turn ?? 0)*full, gx: e.gx ?? 0, gy: e.gy ?? 0, lean: this.mode === 'listening' ? 1 + this.heard*.6 : 0, energy: 0};
+    const full = this.level*(WARM.includes(this.name) ? this.vary ?? 1 : 1), to = {shut: (e.shut ?? 0) + this.tired*.13, close: CLOSE[this.name]*full || 0, tilt: (e.tilt ?? 0)*full, nod: (e.nod ?? 0)*full, turn: (e.turn ?? 0)*full, gx: e.gx ?? 0, gy: e.gy ?? 0, lean: this.mode === 'listening' ? 1 + this.heard*.6 : 0, energy: 0};
     this.heard *= Math.exp(-dt*2.5);
     const up = {}, low = {};
-    for (const k in e.up) up[k] = e.up[k]*full;
-    for (const k in e.low) low[k] = e.low[k]*full;
+    const comes = this.quick ? AT_ONCE : COMES[this.name] ?? SLOWLY;
+    for (const [part, side] of [['up', up], ['low', low]]) {
+      const felt = this.felt[part];
+      for (const k in {...felt, ...e[part]}) {
+        const goal = (e[part]?.[k] ?? 0)*full, was = felt[k] ?? 0;
+        felt[k] = was + (goal - was)*(1 - Math.exp(-dt*(goal > was ? comes : this.quick ? AT_ONCE : LEAVES)));
+        if (felt[k] > .004) side[k] = felt[k]; else if (!goal) delete felt[k];
+      }
+    }
+    this.skew += ((this.lop ?? 0) - this.skew)*(1 - Math.exp(-dt*2.5));
     if (this.trace) {
       this.trace.left *= Math.exp(-dt/4.5);
       const {photo, left} = this.trace;
@@ -420,6 +446,8 @@ export class Face {
     up[pose.face] = (up[pose.face] ?? 0) + pose.brow;
     up.listen = (up.listen ?? 0) + (this.mode === 'listening' ? this.heard*.25 : 0);
     to.gx += this.gaze.x; to.gy += this.gaze.y;
+    to.close += this.heard*.012;
+    for (const m of this.moves) { if (m.kind === 'lean') to.close += .075*m.size; if (m.kind === 'back') to.close -= .045*m.size; }
     if (this.you && !(this.point.away && t < this.point.until)) {
       // Quick to start and slow to settle, as eyes and then a head are. He still looks away to think.
       const near = this.mode === 'thinking' ? .2 : 1, at = this.eyed ??= {x: 0, y: 0}, k = 1 - Math.exp(-dt*7);
@@ -435,15 +463,16 @@ export class Face {
       s.up[p] = ease(s.up[p] ?? 0, up[p] ?? 0, 7);
       s.low[p] = ease(s.low[p] ?? 0, low[p] ?? 0, this.mesh.mouths.includes(p) ? 17 : talk ? 14 : 8);
     }
-    const rates = {gx:24, gy:24, shut:14, energy:4, turn:3.5, tilt:3, nod:3.5};
+    const rates = {close: this.name === 'surprised' ? 6 : 1.9, gx:24, gy:24, shut:14, energy:4, turn:3.5, tilt:3, nod:3.5};
     for (const k in to) s[k] = ease(s[k], to[k], rates[k] ?? 5);
 
     // Blinks, sway and gestures sit on top of the eased pose.
     // One quick blink every few seconds, never evenly, and now and then two together.
     if (t > this.blinkAt) { this.blink0 = t; this.blinkAt = t + (Math.random() < .05 ? 420 : 2600 + Math.random()*4400); }
     // Shut in 80 ms, a moment closed, then open more slowly.
-    const b = t - this.blink0, blink = b < 80 ? Math.sin(b/80*Math.PI/2) : b < 115 ? 1 : b < 290 ? (1 + Math.cos((b - 115)/175*Math.PI))/2 : 0;
-    let nod = 0, turn = 0, wink = 0, closed = 0;
+    // Tired, his lids are heavier and slower.
+    const b = (t - this.blink0)/(1 + this.tired*.7), blink = b < 80 ? Math.sin(b/80*Math.PI/2) : b < 115 ? 1 : b < 290 ? (1 + Math.cos((b - 115)/175*Math.PI))/2 : 0;
+    let nod = 0, turn = 0, wink = 0, closed = 0, lids = 0;
     this.moves = this.moves.filter(m => {
       const p = (t - m.at)/(m.ms ?? LASTS[m.kind] ?? 950); if (p > 1) return false;
       const w = Math.sin(p*Math.PI);
@@ -451,6 +480,8 @@ export class Face {
       if (m.kind === 'beat') { nod += w*w*4.5*m.size; turn += w*w*m.side*.5; }
       if (m.kind === 'shake') turn += w*Math.sin(p*Math.PI*4)*1.1;
       if (m.kind === 'wink') wink = Math.min(1, w*(m.size > 1.2 ? 1.5 : 1));
+      if (m.kind === 'down') { const held = Math.min(1, w*2); lids = Math.max(lids, held*.3); nod += held*4.5*m.size; }
+      if (m.kind === 'lean') nod += Math.min(1, w*2)*2.5;
       if (m.kind === 'eyes') closed = Math.min(1, w*3);
       if (m.kind === 'swallow') nod += w*w*3 - Math.sin(p*Math.PI*2)*1.2;
       return true;
@@ -459,13 +490,13 @@ export class Face {
     const grave = GRAVE.includes(this.name), air = this.air, since = t - air.at;
     this.breathing += dt*2*Math.PI/(grave ? 5.6 : this.mode === 'thinking' ? 3.6 : 4.4);
     let want = Math.sin(this.breathing)*.5 + Math.sin(this.breathing*2)*.08, rate = 6;
-    if (t < air.until) { want = air.kind === 'in' ? 1 : since < 600 ? 1.3 : -1; rate = air.kind === 'in' ? 7 : since < 600 ? 5 : 2.2; }
+    if (t < air.until) { want = air.kind === 'in' ? 1.1 : since < 700 ? 2.3 : -1.5; rate = air.kind === 'in' ? 7 : since < 700 ? 4.5 : 2.4; }
     else if (talk) { want = -.35 + Math.sin(this.breathing)*.2; rate = .9; }
     this.lungs = ease(this.lungs, want*still, rate);
-    let shake = 0, lift = this.lungs*2.6;
+    let shake = 0, lift = this.lungs*3.1;
     if (this.shaking) {
       const p = (t - this.shaking.at)/this.shaking.ms;
-      if (p >= 1) this.shaking = null; else shake = Math.sin((t - this.shaking.at)/1000*2*Math.PI*4.6)*Math.sin(Math.min(1, p*1.15)*Math.PI)*2.4*still;
+      if (p >= 1) this.shaking = null; else shake = Math.sin((t - this.shaking.at)/1000*2*Math.PI*4.6)*Math.sin(Math.min(1, p*1.15)*Math.PI)*still;
     }
     for (const m of this.moves) if (m.kind === 'shrug') { const w = Math.sin(Math.min(1, (t - m.at)/950)*Math.PI); lift += w*w*13*m.size; }
     // His shoulders come round after his head, less far and later, and stay a while.
@@ -473,12 +504,12 @@ export class Face {
     body.turn = ease(body.turn, (s.turn + turn*.3)*still, 2.1); body.tilt = ease(body.tilt, (s.tilt*.5 + goal.tilt)*still, 1.8);
     body.x = ease(body.x ?? 0, goal.x*still, 2.2);
     this.draw({
-      body, shoulders: lift + shake,
+      body, shoulders: lift + shake*5,
       turn: s.turn + turn + drift(t, 1)*.8*still,
-      nod: s.nod + nod + shake*.8 + (t < air.until && air.kind === 'sigh' && since > 600 ? Math.sin(Math.min(1, (since - 600)/1500)*Math.PI)*5 : 0) + s.gy*2 + s.energy*3*still + drift(t, 2)*1.8*still,
+      nod: s.nod + nod + shake*2 + (t < air.until && air.kind === 'sigh' && since > 600 ? Math.sin(Math.min(1, (since - 600)/1500)*Math.PI)*5 : 0) + s.gy*2 + s.energy*3*still + drift(t, 2)*1.8*still,
       tilt: s.tilt + drift(t, 3)*1.1*still + Math.sin(t/900)*s.energy*.6*still,
       breath: this.lungs*2.2,
-      shutL: clamp(Math.max(s.shut + blink, wink, closed), 0, 1), shutR: clamp(Math.max(s.shut + blink, closed), 0, 1),
+      shutL: clamp(Math.max(s.shut + lids + blink, wink, closed), 0, 1), shutR: clamp(Math.max(s.shut + lids + blink, closed), 0, 1),
     });
   }
 
@@ -495,9 +526,10 @@ export class Face {
     const total = side => Math.max(1, mix.reduce((a, k) => a + k[side], 0)), allUp = total('up'), allLow = total('low');
     for (const k of mix) {
       k.up /= allUp; k.low /= allLow;
+      const lop = SMILES.includes(k.p) ? this.skew : 0;
       const push = 1 + ((PUSH[k.p] ?? 1) - 1)*clamp(1.4 - Math.abs(turn)*.8, 0, 1);    // turned, his far cheek has no room for it
       for (let i = 0; i < n; i++) {
-        const w = (k.up + (k.low - k.up)*m.lower[i])*(1 + (push - 1)*(1 - crease[i]));
+        const w = (k.up + (k.low - k.up)*m.lower[i])*(1 + (push - 1)*(1 - crease[i]))*(lop ? 1 + lop*m.lower[i]*clamp((base[i*2] - m.pivot[0])/50, -1, 1) : 1);
         pos[i*2] += k.d[i*2]*w; pos[i*2+1] += k.d[i*2+1]*w;
       }
     }
@@ -556,6 +588,8 @@ export class Face {
     // Keep the photo's outer edge still, so it meets the backdrop.
     if (!this.room) for (let i = 468; i < n; i++) if (base[i*2] < 1 || base[i*2] > m.size-1 || base[i*2+1] < 1) { posed[i*2] = base[i*2]; posed[i*2+1] = base[i*2+1]; }
 
+    // Leaning in or back, he comes nearer or goes further off as a whole, from where he sits.
+    const near = 1 + (this.now.close ?? 0); this.shown = [this.view[0]*near, this.view[1]*near, this.view[2]*near, (this.view[3] + 1)*near - 1];
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     this.lit();
     if (this.room) this.behind(); else {
@@ -599,11 +633,10 @@ export class Face {
     // How much of each turned photo fits his face now, above and below.
     const share = part => { const sum = {}; for (const k of mix) { const a = ASIDE[k.p] ?? 'none'; sum[a] = (sum[a] ?? 0) + k[part]; } return ['smile', 'aa', 'mm', 'none'].map(a => sum[a] ?? 0); };
     gl.uniform4fv(p.u('upT'), share('up')); gl.uniform4fv(p.u('lowT'), share('low'));
-    gl.uniform2f(p.u('wide'), 2/(this.canvas.width*this.view[0]*m.size), (-1 - this.view[2])/(this.view[0]*m.size));
     if (this.room) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
     this.shine(p);
     const six = f => Array.from({length: SLOTS}, (_, i) => mix[i] ? f(mix[i], i) : 0);
-    gl.uniform4fv(p.u('view'), this.view);
+    gl.uniform4fv(p.u('view'), this.shown);
 
     // Behind the lips: teeth and tongue from whichever photos have the mouth open, uncovered
     // from the top down as the lips part.
@@ -647,10 +680,15 @@ export class Face {
   // The light on him now, easing over when the room changes.
   lit() {
     const r = this.room; this.turn = r?.from ? Math.min(1, (performance.now() - r.at)/(r.moved ? 500 : 2500)) : 1;
-    const plain = [[1, 1, 1], [1, 1, 1]], to = r?.light ?? plain, from = r?.from?.light ?? to;
+    const plain = [[1, 1, 1], [1, 1, 1], [1, 0, 0], [0, 0, 0]], to = r?.light ?? plain, from = r?.from?.light ?? to;
     this.light = to.map((side, i) => side.map((v, k) => from[i][k] + (v - from[i][k])*this.turn));
   }
-  shine(p) { this.gl.uniform3fv(p.u('lightL'), this.light[0]); this.gl.uniform3fv(p.u('lightR'), this.light[1]); }
+  shine(p) {
+    ['dark', 'bright', 'way', 'glow'].forEach((name, i) => this.gl.uniform3fv(p.u(name), this.light[i]));
+    // Top of the face, chin and both temples, with some room for his hair.
+    const {posed: q, shown: v} = this, x = i => (q[i*2]*v[0] + v[2] + 1)/2*this.canvas.width, y = i => (q[i*2+1]*v[1] + v[3] + 1)/2*this.canvas.height;
+    this.gl.uniform4f(p.u('head'), (x(234) + x(454))/2, (y(10) + y(152))/2, 1/Math.max(1, (x(454) - x(234))*.58), 1/Math.max(1, (y(10) - y(152))*.66));
+  }
   behind() {
     const gl = this.gl, p = this.wall, {view, from} = this.room, wide = this.canvas.width/this.canvas.height/view.ratio;
     gl.useProgram(p.p);
@@ -670,7 +708,7 @@ export class Face {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.photos[name].texture);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.holeBuf); gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from(rows.flat()), gl.DYNAMIC_DRAW);
     [['pos', 2, 0], ['ta', 2, 8], ['shade', 1, 16]].forEach(([name, size, at]) => { const loc = p.a(name); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 20, at); });
-    gl.uniform4fv(p.u('view'), this.view); gl.uniform1i(p.u('A'), 0); gl.uniform1f(p.u('soft'), soft); this.shine(p);
+    gl.uniform4fv(p.u('view'), this.shown); gl.uniform1i(p.u('A'), 0); gl.uniform1f(p.u('soft'), soft); this.shine(p);
     gl.uniform4fv(p.u('iris'), iris); gl.uniform1f(p.u('irisR'), irisR);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, rows.length);
   }

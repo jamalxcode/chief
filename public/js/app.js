@@ -57,7 +57,7 @@ const caption = text => { $('caption').textContent = t(text); };
 
 function setMood(mood, gesture, level, asked) {
   clearTimeout(calmDown);
-  face.express(mood, level);
+  face.express(mood, level, asked);
   if (gesture) face.gesture(gesture, 1, asked);
 }
 
@@ -66,7 +66,8 @@ const voice = new Voice({
     stir(b.silent ? b.text.length*90 : 0); uttered(b.text);
     b.begun = true; timed();
     setState('speaking'); setMood(b.mood, b.gesture, b.level, b.asked); if (b.asked) shownUntil = performance.now() + 3200;
-    if (b.cue === 'sigh') face.sigh(); else if (b.cue && b.lead) face.chuckle(b.lead + 500);
+    if (b.who === 'whisper') face.gesture('lean');
+    if (b.cue === 'sigh') { face.sigh(); if (!b.gesture) face.gesture('down'); } else if (b.cue && b.lead) face.chuckle(b.lead + 500);
     // Mostly a blink marks a new thought. In a longer line he looks aside at first, then at you for the point.
     if (Math.random() < .5) face.blink();
     const long = b.text.length*65;
@@ -272,12 +273,30 @@ setInterval(() => {
   setMood('curious'); settle(); sign('missed'); if (phone?.on) phone.note('Sorry, say that again?');
 }, 1000);
 
+// His own life goes on from one day to the next (see server/life.js). The next day is written when you first talk
+// that day. Until it is there he talks from the last one.
+let life = store.get('life', null), living = false;
+async function liveOn() {
+  const today = new Date().toLocaleDateString('en-CA');
+  if (living || life?.date >= today) return;
+  living = true;
+  const last = minutesSince() ? history.slice(-10) : [];
+  try {
+    const {live} = await services; await Promise.race([joined, new Promise(r => setTimeout(r, 4000))]);
+    if (!live || life?.date >= today) return;
+    life = await live({life, notes: notes.map(n => n.text), talk: last.map(({role, content}) => ({role, content})), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone});
+    store.set('life', life); everywhere?.changed();
+  } catch (e) { console.error('his day:', e?.code ?? e); setTimeout(() => { living = false; }, 10*60000); return; }
+  finally { if (life?.date >= today) living = false; }
+}
+
 // What he should know before answering: his notes, and how long it has been.
 let away = minutesSince(), spot = 'diwaniya', dates = null, promise = '';
 function minutesSince() { const last = store.get('last', 0); return last ? Math.floor((Date.now() - last)/60000) : 0; }
 let spoken = false, eyes = null;
-const about = () => ({notes: notes.map(n => n.text), minutesAway: away, hears: ears?.language, sight: eyes?.look(), manner, place: spot, rings: dates?.can, dates: dates?.told(), say: voice.along, phone: phone?.on ? 'on' : undefined,
+const about = () => ({notes: notes.map(n => n.text), minutesAway: away, hears: ears?.language, sight: eyes?.look(), manner, place: spot, rings: dates?.can, dates: dates?.told(), say: voice.along, life: life ?? undefined, phone: phone?.on ? 'on' : undefined,
   ...(spoken && {tone: ears?.tone, open: live && ears?.focus, voice: ears?.other, crowd: !!ears?.crowded})});
+setInterval(tire, 60000); function tire() { const h = new Date().getHours() + new Date().getMinutes()/60, at = (h + 12) % 24 - 12; face.tired = Math.min(1, Math.max(0, at < 5.5 && at > -2 ? (at + 2)/3 : 0)); }
 const late = () => { const h = new Date().getHours(); return h >= 23 || h < 5; };
 
 // Whether two versions of what was heard differ only in their marks.
@@ -311,6 +330,7 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
   const kept = aside, unasked = nudges; aside = null;
   interrupt(); closeFix(); cutOff = false;
   const laughs = text === LAUGHED;
+  liveOn();
   const ready = made && !made.failed ? made : !first && early && sameWords(early.text, text) ? early : null;
   if (early !== ready) forgetEarly();
   early = null;
@@ -341,7 +361,7 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
   let instead = null, leaving = false;
   const onNote = known => (kind, what) => { if (kind === 'wait' || kind === 'ignore') instead = kind; else if (kind === 'hangup') leaving = true; else note(kind, what, known); };
   try {
-    const onBeat = b => { if (!beats.length) { gap.words ??= Math.max(ready?.firstAt ?? performance.now(), gap.sent ?? 0); face.inhale(); } beats.push(b); voice.say(turn, b); };
+    const onBeat = b => { if (!beats.length) { gap.words ??= Math.max(ready?.firstAt ?? performance.now(), gap.sent ?? 0); face.inhale(); if (b.mood !== 'thinking') setMood(b.mood, null, 'slight'); } beats.push(b); voice.say(turn, b); };
     if (ready) {
       const keep = onNote(ready.known);
       ready.beats.forEach(onBeat); ready.tell = onBeat;
@@ -411,14 +431,14 @@ function gaps() {
 const REST_MS = 6000;
 let waiting = 0;
 function waitForRest(text) {
-  setMood('soft'); setState('idle');
+  atRest(); setState('idle');
   if (!live) return send(text, {waited: true});
   carried = text; startListening(); sign('waiting'); caption(GO_ON[ears.language]); face.gesture('nod');
   waiting = setTimeout(() => { if (!live || state !== 'listening' || carried !== text) return; carried = ''; send(text, {aloud: true, waited: true}); }, REST_MS);
 }
 // It wasn't meant for him. You can say that it was.
 function letPass(text, tell = true) {
-  passes++; setMood('soft'); setState('idle'); if (live) startListening();
+  passes++; atRest(); setState('idle'); if (live) startListening();
   if (tell) sign('passed'); caption('I’m listening.');
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'plain'; b.textContent = t('That was for you');
@@ -569,7 +589,7 @@ function drawNotes() {
   }));
   $('notes-empty').hidden = notes.length > 0; $('forget-all').hidden = !notes.length;
 }
-$('forget-all').onclick = () => { notes = []; keepNotes(); };
+$('forget-all').onclick = () => { notes = []; if (life) { life = {...life, ask: '', made: Date.now()}; store.set('life', life); } keepNotes(); };
 drawNotes();
 
 // Your own words: ones to listen for, and ones to say differently.
@@ -590,7 +610,8 @@ const save = (beats, end = '') => { if (beats.length) remember('assistant', beat
 // The mood you choose for him. It shapes what he says, his voice, and his face at rest.
 let manner = 'natural';
 const RESTING = {funny: ['amused', 'slight'], serious: ['serious', 'slight']}, MANNER_NAMES = {natural: t('Natural'), calm: t('Calm'), funny: t('Funny'), serious: t('Serious'), brief: t('Brief')};
-function rest() { face.express(...RESTING[manner] ?? ['soft']); }
+const atRest = () => { clearTimeout(calmDown); rest(); };
+function rest() { face.express(...RESTING[manner] ?? ['rest']); }
 function setManner(name) {
   manner = voice.manner = name; store.set('manner', name);
   chips($('manners'), Object.keys(MANNERS), n => { setManner(n); if (state === 'idle' || state === 'listening') rest(); }, name, MANNER_NAMES);
@@ -631,7 +652,7 @@ function react(all) {
   $('caption').textContent = all || t('I’m listening.');
   const recent = all.split(/\s+/).slice(-6).join(' '), felt = TELLS.find(([, re]) => re.test(recent))?.[0];
   // A feeling stays a little while after the words that caused it.
-  if (felt && felt !== tell) { feltAt = performance.now(); feltHard = false; lastFelt = felt; setMood(felt); } else if (performance.now() - feltAt > 3200) setMood('soft');
+  if (felt && felt !== tell) { feltAt = performance.now(); feltHard = false; lastFelt = felt; setMood(felt); } else if (performance.now() - feltAt > 3200) atRest();
   tell = felt;
   const count = all.split(/\s+/).length;
   if (count < words) words = 0;
@@ -669,7 +690,7 @@ function listen() {
   interrupt();
   finals = partial = ''; words = 0;
   const started = ears.start();   // must run directly inside the press
-  setState('listening'); setMood('soft'); status('Listening. Pause when you’re done, or press Done.');
+  setState('listening'); atRest(); status('Listening. Pause when you’re done, or press Done.');
   drawHeard(''); caption('I’m listening.');
   started.catch(e => {
     if (state !== 'listening') return;
@@ -685,7 +706,7 @@ async function converse({picked = null, start, how, made} = {}) {
   interrupt();
   live = true; carried = ''; misses = 0; opened = lastWords = performance.now();
   drawHeard(''); caption('I’m listening.');
-  setState('idle'); setMood('soft'); status('Waiting for the microphone…', true);
+  setState('idle'); atRest(); status('Waiting for the microphone…', true);
   try { await ears.open?.(); }
   catch (e) {
     mute(e?.code === 'not_granted' ? micOff(e.bySystem) : 'I couldn’t reach the microphone. Press Talk to try again, or type.');
@@ -723,7 +744,7 @@ function mute(why = 'Microphone off. Press Talk to start again.') {
   round++; live = false; setHeld(false); carried = ''; aside = null; forgetEarly(); clearTimeout(waiting);
   clearTimeout(quiet);
   if (ears?.close) ears.close(); else ears?.cancel?.();
-  if (state === 'listening' || state === 'idle') { setState('idle'); setMood('soft'); caption('I’m here when you want me.'); }
+  if (state === 'listening' || state === 'idle') { setState('idle'); atRest(); caption('I’m here when you want me.'); }
   else setState(state);
   status(why); drawCall();
 }
@@ -763,7 +784,7 @@ async function finishListening() {
   if (carryOn()) return;
   // You did say something, but no words came through: he says so. Less than that is a cough or a door.
   const missed = live && ears.words && !echo && ears.spokeMs > 800;
-  if (live) { setMood(missed ? 'curious' : 'soft'); caption(missed ? 'I didn’t catch that. Say it again?' : 'I’m listening.'); settle(); if (missed) sign('missed'); return; }
+  if (live) { if (missed) setMood('curious'); else atRest(); caption(missed ? 'I didn’t catch that. Say it again?' : 'I’m listening.'); settle(); if (missed) sign('missed'); return; }
   caption('I didn’t catch anything. Try again?'); status(''); setMood('curious'); settle();
 }
 
@@ -935,7 +956,7 @@ function drawLanguages() {
   // Arabic unless they choose otherwise, whatever language their browser is in.
   pick(EARS[store.get('hears')] ? store.get('hears') : 'ar-KW');
 }
-chips($('moods'), Object.keys(EXPRESSIONS), name => { setMood(name); calmDown = setTimeout(() => { if (state === 'idle') face.express('soft'); }, 4000); });
+chips($('moods'), Object.keys(EXPRESSIONS).filter(k => k !== 'rest'), name => { setMood(name); calmDown = setTimeout(() => { if (state === 'idle') rest(); }, 4000); });
 
 // His diwaniya, in the light of the hour where you are. The sun sets earlier in winter.
 function hour() {
@@ -1027,7 +1048,7 @@ setInterval(() => {
 }, 1000);
 const hush = ms => ears?.canCutIn !== false && (ears?.quip?.(ms), true);     // the microphone lets it pass; where it can't, no sound
 function happen(what) {
-  if (what === 'sip') { phone.dip(1900); face.look(.8, 1, 1700); if (hush(2600)) room.make('cup', 2.1); setTimeout(() => { if (state === 'listening' && !ears.talking) { setMood('soft'); face.blink(); } }, 2300); }
+  if (what === 'sip') { phone.dip(1900); face.look(.8, 1, 1700); if (hush(2600)) room.make('cup', 2.1); setTimeout(() => { if (state === 'listening' && !ears.talking) { atRest(); face.blink(); } }, 2300); }
   else { if (hush(what === 'car' ? 5000 : 600)) room.make(what); setTimeout(() => { if (state === 'listening') face.look(Math.random() < .5 ? -1 : 1, -.2, 1000 + Math.random()*500); }, what === 'car' ? 1500 : 350); }
 }
 function stepAway() {
@@ -1077,7 +1098,7 @@ services.then(async s => {
   const openEyes = () => eyes.open().catch(e => { status(e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this page from the address bar, then try again.' : 'I couldn’t reach the camera.'); });
   let made = null, start;
   // What he is like when the call starts. Someone you ring has no story ready for you.
-  const begin = how => { start = opening(store.get('opening'), new Date().getHours()); if (how === 'dialled' && start === 'eager') start = 'plain'; store.set('opening', start); moveOn(); };
+  const begin = how => { start = opening(store.get('opening'), new Date().getHours()); if (how === 'dialled' && start === 'eager') start = 'plain'; store.set('opening', start); moveOn(); liveOn(); };
   // Hangs up on a call that never was, with everything off.
   const drop = () => { made?.control.abort(); made = null; ears.close?.(); setHeld(false); eyes?.close(); };
   phone = telephone({face,
@@ -1124,7 +1145,7 @@ services.then(async s => {
 });
 
 // One memory on every device, once you turn it on.
-const mine = () => ({notes, talk: history, talkAt: store.get('talk-at', store.get('last', 0)), own: {words: $('my-words').value, fixes: $('my-fixes').value, at: store.get('own-at', $('my-words').value || $('my-fixes').value ? 1 : 0)}, calls: store.get('calls', []), last: store.get('last', 0)});
+const mine = () => ({...(life && {life}), notes, talk: history, talkAt: store.get('talk-at', store.get('last', 0)), own: {words: $('my-words').value, fixes: $('my-fixes').value, at: store.get('own-at', $('my-words').value || $('my-fixes').value ? 1 : 0)}, calls: store.get('calls', []), last: store.get('last', 0)});
 const joined = services.then(({memory}) => {
   if (!memory) return;
   everywhere = shared({store, send: memory, mine, take(theirs) {
@@ -1132,6 +1153,7 @@ const joined = services.then(({memory}) => {
     // While you are talking, this device has the latest.
     if (theirs.talkAt > mine().talkAt && !job && !live) { history = theirs.talk; store.set('history', history); store.set('talk-at', theirs.talkAt); drawLog(); }
     if (theirs.own?.at > mine().own.at) { for (const [id, text] of [['my-words', theirs.own.words], ['my-fixes', theirs.own.fixes]]) { $(id).value = text; store.set(id, text); } store.set('own-at', theirs.own.at); tune(); }
+    if (theirs.life?.made > (life?.made ?? 0)) { life = theirs.life; store.set('life', life); }
     calls = theirs.calls; store.set('calls', calls); drawCalls(); store.set('last', Math.max(store.get('last', 0), theirs.last)); if (minutesSince() < away) away = minutesSince();
     keepForCalls();
   }});

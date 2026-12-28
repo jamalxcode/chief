@@ -54,7 +54,7 @@ export async function connect(askForCode) {
   if (config.missing.length) return {brain: null, tts: null, ears: null, voices: [], where: 'unfinished', missing: config.missing};
   if (!config.open) await askForCode(code => post('api/login', {code}));
   const tts = config.voices.length ? new Speaker(config.voiceId) : null;
-  return {brain: brain(tts), tts, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null, guesses, feel, whose, memory: config.memory ? body => post('api/memory', body).then(r => r.json()) : null};
+  return {brain: brain(tts), tts, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null, guesses, feel, whose, live: body => post('api/life', body).then(r => r.json()), memory: config.memory ? body => post('api/memory', body).then(r => r.json()) : null};
 }
 
 // ElevenLabs listens if its key allows, since it knows Kuwaiti better; otherwise the browser does.

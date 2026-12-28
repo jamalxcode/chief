@@ -242,3 +242,13 @@ test('the sound of his first sentence comes with the words', async () => {
   seen.fail.eleven = 500; const lost = await (await post({messages: [{role: 'user', content: 'hi'}], say: {}})).text(); assert.match(lost, /"z":0/); assert.match(lost, /"e":1/); delete seen.fail.eleven; seen.reply = undefined;
   assert.equal((await post({messages: [{role: 'user', content: 'hi'}], say: {fixes: [['']]}})).status, 400);
 });
+
+test('his life goes on from day to day, and he talks from it', async () => {
+  const cookie = await enter(), ask = body => call('/api/life', body, {cookie});
+  const life = await (await ask({notes: ['اسمه ناصر'], timeZone: 'Asia/Kuwait'})).json();
+  assert.equal(life.date, new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Kuwait'})); assert.match(life.today[0], /مشمشة/); assert.ok(life.made);
+  assert.equal((await ask({life, timeZone: 'nowhere'})).status, 200); assert.match(JSON.stringify(seen.claude.at(-1).body.messages) + JSON.stringify(seen.claude.at(-2).body.messages), /as it stood on/);
+  const now = async life => { await (await call('/api/chat', {...hi, life}, {cookie})).text(); return seen.claude.at(-1).body.system[1].text; };
+  assert.match(await now(life), /Today:\n- مشمشة[^]*The feud with فهد[^]*Up your sleeve/); assert.doesNotMatch(await now({...life, date: '2026-01-01'}), /Up your sleeve|Today:/);
+  for (const bad of [{...life, date: 'x'}, {...life, today: ['x'.repeat(999)]}, {today: []}]) { assert.equal((await ask({life: bad})).status, 400); assert.equal((await call('/api/chat', {...hi, life: bad}, {cookie})).status, 400); }
+});

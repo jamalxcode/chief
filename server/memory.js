@@ -1,6 +1,7 @@
 // One memory on every device, for those who turn it on. Each memory is a Durable Object under a long random name
 // that only your own devices know: the access code alone doesn't open it, since you may have shared that. Another
 // device joins with a six-digit code that works once, for ten minutes.
+import {fineLife} from './life.js';
 const DAY = 24*3600e3, JOIN_MS = 10*60e3, KEEP_MS = 365*DAY;
 const NOTES = 60, GONE = 200, TALK = 60, CALLS = 30, MOST = 600_000;
 const ID = /^[a-f0-9]{32}$/;
@@ -8,8 +9,8 @@ const text = (s, most) => typeof s === 'string' && s.length <= most, time = n =>
 const list = (a, most, fine) => a === undefined || Array.isArray(a) && a.length <= most && a.every(x => x && fine(x));
 export const noteKey = n => `${n.at}|${n.text}`;
 
-export function fine({notes, gone, talk, talkAt = 0, own, calls, last = 0} = {}) {
-  return list(notes, 80, n => text(n.text, 300) && n.text && time(n.at)) && list(gone, 400, k => text(k, 330)) && list(talk, 80, m => ['user', 'assistant'].includes(m.role) && text(m.content, 12000))
+export function fine({life, notes, gone, talk, talkAt = 0, own, calls, last = 0} = {}) {
+  return (life == null || fineLife(life)) && list(notes, 80, n => text(n.text, 300) && n.text && time(n.at)) && list(gone, 400, k => text(k, 330)) && list(talk, 80, m => ['user', 'assistant'].includes(m.role) && text(m.content, 12000))
     && list(calls, 60, c => time(c.at) && text(c.how, 12) && text(c.from, 4) && text(c.long ?? '', 9)) && time(talkAt) && time(last) && (own === undefined || own && text(own.words, 4000) && text(own.fixes, 4000) && time(own.at));
 }
 // Notes from both sides are kept, except those erased on either. For the talk itself the later one wins.
@@ -18,7 +19,7 @@ export function merge(old, sent) {
   const union = (a = [], b = [], key, most) => [...new Map([...a, ...b].map(x => [key(x), x])).values()].sort((x, y) => x.at - y.at).slice(-most);
   const notes = union(old.notes, sent.notes?.map(({text, at}) => ({text, at})), noteKey, 1000).filter(n => !out.has(noteKey(n))).slice(-NOTES);
   const later = (sent.talkAt ?? 0) >= (old.talkAt ?? 0) && sent.talk, own = !old.own || sent.own?.at > old.own.at ? sent.own ?? old.own : old.own;
-  return {notes, gone, own, talk: later ? sent.talk.slice(-TALK).map(({role, content}) => ({role, content})) : old.talk ?? [], talkAt: later ? sent.talkAt ?? 0 : old.talkAt ?? 0,
+  return {notes, gone, own, life: (sent.life?.made ?? 0) >= (old.life?.made ?? 0) ? sent.life ?? old.life : old.life, talk: later ? sent.talk.slice(-TALK).map(({role, content}) => ({role, content})) : old.talk ?? [], talkAt: later ? sent.talkAt ?? 0 : old.talkAt ?? 0,
     calls: union(old.calls, sent.calls?.map(({at, from, how, long}) => ({at, from, how, long})), c => c.at, CALLS), last: Math.max(old.last ?? 0, sent.last ?? 0)};
 }
 

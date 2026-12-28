@@ -80,11 +80,25 @@ Object.assign(SORT, {
 });
 let bad = 0;
 await Promise.all(Object.entries(SORT).filter(([name]) => name.includes(process.argv[2] ?? '')).map(async ([name, [text, who, words]]) => {
-  const from = Date.now(), got = await (await post('whose', {text, said: 'زين الحمد لله، إنت شخبارك؟'}, cookie)).json(), ok = got.who === who && (!words || !got.words || words.test(got.words)) || /چيف/.test(text);     // with his name in it, he looks himself bad += !ok;
+  const from = Date.now(), got = await (await post('whose', {text, said: 'زين الحمد لله، إنت شخبارك؟'}, cookie)).json(), ok = got.who === who && (!words || !got.words || words.test(got.words)) || /چيف/.test(text);     // with his name in it, he looks himself
+  bad += !ok;
   console.log(`${ok ? 'right' : 'WRONG'} | ${name} | ${Date.now() - from} ms | ${JSON.stringify(got)}\n`);
 }));
 await Promise.all(Object.entries(CASES).filter(([name]) => name.includes(process.argv[2] ?? '')).map(async ([name, [ask, right]]) => {
   const said = await (await post('chat', {timeZone: 'Asia/Kuwait', ...ask}, cookie)).text(), ok = right(said); bad += !ok;
   console.log(`${ok ? 'right' : 'WRONG'} | ${name} | ${plain(said).split(/\s+/).length} words, ${plain(said).length} letters | ${said.replace(/\s+/g, ' ')}\n`);
 }));
+// His life over three days with a gap, and how he talks from it.
+if ('life'.includes(process.argv[2] ?? '') || /^life/.test(process.argv[2])) {
+  const notes = ['اسمه ناصر', `عنده مقابلة شغل يوم ${day(-1)}`], talk = [user('والله متوتر من المقابلة'), chief('[soft] إنت قدها، بشرني عقبها.')], ago = {0: 0, 1: 1, 2: 4};
+  let life; for (const n of [0, 1, 2]) {
+    const from = Date.now(), r = await post('life', {...(life && {life: {...life, date: day(-ago[n])}}), notes, talk, timeZone: 'Asia/Kuwait'}, cookie); life = await r.json();
+    console.log(`life, after ${ago[n]} days | ${r.status} | ${Date.now() - from} ms | ${JSON.stringify(life, null, 1)}\n`);
+  }
+  for (const [name, ask] of Object.entries({
+    'how are you': {messages: [user('شلونك چيف؟ شخبارك؟')]}, 'what is new': {messages: [...start, user('شنو الجديد عندك؟')]}, 'in English': {messages: [user('So what have you been up to?')]}, 'the feud': {messages: [...start, user('شصار مع فهد؟')]},
+    'quiet: story': {messages: start, nudge: true, topic: 'story'}, 'quiet: bet': {messages: start, nudge: true, topic: 'bet'}, 'football': {messages: [...start, user('شفت القادسية؟')]}, 'picks up': {messages: [], phone: 'dialled', opening: 'eager'},
+    'sad news': {messages: [...start, user('والله اليوم ما قبلوني بالشغل ومتضايق')]}, 'are you real': {messages: [...start, user('إنت صج عندك ولد عم اسمه فهد ولا تألف؟')]}, 'yesterday’s': {messages: [user('شلونك اليوم؟')], life: {...life, date: day(-1)}},
+  })) console.log(`life: ${name} | ${(await (await post('chat', {timeZone: 'Asia/Kuwait', notes, life, open: true, phone: 'on', ...ask}, cookie)).text()).replace(/\s+/g, ' ')}\n`);
+}
 process.exit(bad ? 1 : 0);
