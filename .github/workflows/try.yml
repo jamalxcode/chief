@@ -1,14 +1,17 @@
-# Started by hand: tries how Chief behaves with the real Claude, before going live. Costs about 10 to 20 cents.
+# Started by hand: times each part of a reply with the real services, and tries the quick look at how a story feels.
+# Costs about 10 cents.
 name: Try how he behaves
 on: {workflow_dispatch: {}}
 permissions: {contents: read}
 jobs:
-  try:
+  time:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm}
       - run: npm ci
-      - run: node tools/try.mjs
-        env: {ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"}
+      - run: node tools/gap.mjs
+        env:
+          ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
+          ELEVENLABS_API_KEY: "${{ secrets.ELEVENLABS_API_KEY }}"
