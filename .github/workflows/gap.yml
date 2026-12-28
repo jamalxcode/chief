@@ -1,0 +1,17 @@
+# Started by hand: times each part of a reply with the real services, and tries the quick look at how a story feels.
+# Costs about 10 cents.
+name: Time his replies
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  time:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - run: node tools/gap.mjs
+        env:
+          ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
+          ELEVENLABS_API_KEY: "${{ secrets.ELEVENLABS_API_KEY }}"

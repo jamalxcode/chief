@@ -53,7 +53,7 @@ export async function connect(askForCode) {
   if (!config?.chief) return {brain: null, tts: null, ears: null, voices: [], where: 'nowhere'};
   if (config.missing.length) return {brain: null, tts: null, ears: null, voices: [], where: 'unfinished', missing: config.missing};
   if (!config.open) await askForCode(code => post('api/login', {code}));
-  return {brain: brain(), tts: config.voices.length ? new Speaker(config.voiceId) : null, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null, guesses};
+  return {brain: brain(), tts: config.voices.length ? new Speaker(config.voiceId) : null, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null, guesses, feel, memory: config.memory ? body => post('api/memory', body).then(r => r.json()) : null};
 }
 
 // ElevenLabs listens if its key allows, since it knows Kuwaiti better; otherwise the browser does.
@@ -157,8 +157,13 @@ function brain() {
 // A few guesses at what a misheard word really was.
 const guesses = (text, at, language, own) => post('api/fix', {text, at, language, own}).then(r => r.json()).then(({words}) => words);
 
+// How what you are saying feels, in a word for his face. It is late or it isn't there; nothing waits for it.
+const feel = text => fetch('api/feel', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text}), signal: AbortSignal.timeout(2500)}).then(r => r.ok ? r.json() : null);
+
 // Plays sentences in order, fetching up to two ahead so he doesn't pause between them.
+const keyOf = (text, voice, tone) => JSON.stringify([text, voice, tone.mood, tone.level, tone.cue, tone.who, tone.night, tone.manner, tone.before]);
 class Speaker {
+  whole = !STREAMS;                // plays nothing until all of a sentence is there
   tones = true;                    // takes a mood, and what was said before
   constructor(voiceId) {
     this.voiceId = voiceId; this.quips = new Map(); this.quipping = Promise.resolve();
@@ -168,14 +173,15 @@ class Speaker {
   }
   // Whether he is on the phone, which changes how he sounds.
   call(on) { this.calling = on; if (on && !phoneLine()) this.quips.forEach(q => this.shape(q)); }
-  async shape(sound) { if (this.calling && !phoneLine() && sound.ended && sound.file) sound.phoned ??= await phoneCopy(sound.file).catch(() => null); return sound; }
+  async shape(sound) { if (this.calling && !phoneLine() && sound.ended && sound.file) sound.phoned ??= await phoneCopy(sound.heard ?? sound.file).catch(() => null); sound.heard = null; return sound; }
   onLine(f) { this.lines = f; }
   onPosition(f) { this.places = f; }
 
   add([{text, voice, id, volume, ...tone}]) {
     const gen = this.gen, stop = this.stopper ??= new AbortController();
     const earlier = this.loads.at(-2) ?? Promise.resolve();
-    const load = earlier.catch(() => {}).then(() => this.load(text, voice, stop.signal, tone, true));
+    const warm = this.warmed?.key === keyOf(text, voice, tone) ? this.warmed.load : null; this.warmed = null;
+    const load = warm ? warm.catch(() => this.load(text, voice, stop.signal, tone, true)) : earlier.catch(() => {}).then(() => this.load(text, voice, stop.signal, tone, true));
     load.catch(() => {}); this.loads.push(load);
     const played = this.queue.catch(() => {}).then(async () => {
       const sound = await load.catch(e => { throw gen === this.gen ? e : {code: 'stopped'}; });
@@ -189,6 +195,12 @@ class Speaker {
     });
     this.queue = played.catch(() => {});
     return played;
+  }
+
+  // Makes a sentence before it is sure to be needed. Only the latest one is kept.
+  warm({text, voice, ...tone}) {
+    const key = keyOf(text, voice, tone); if (this.warmed?.key === key) return;
+    this.warmed = {key, load: this.load(text, voice, undefined, tone, true)}; this.warmed.load.catch(() => {});
   }
 
   // Small sounds are made once per browser and kept, so they are ready the moment they fit.
@@ -239,7 +251,7 @@ class Speaker {
       const isWav = String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF';
       if (sound.ended) sound.file = new Blob([bytes], {type: isWav ? 'audio/wav' : 'audio/mpeg'});
       const buffer = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes.buffer);
-      Object.assign(sound, {seconds: buffer.duration, ...edges(buffer)});
+      Object.assign(sound, {seconds: buffer.duration, heard: sound.ended && this.calling ? buffer : null, ...edges(buffer)});
       if (chars.slice(lead).join('') === text.slice(0, Math.max(0, chars.join('').length - lead)) && chars.length > lead) {
         // A laugh or sigh comes before the words. The times are per letter, and rare signs that take
         // two places would shift them, so those lines go by length instead.
@@ -383,14 +395,14 @@ function edges(buffer) {
 const PIECE_MS = 50, LEAD = 12, LONGEST_MS = 45000;
 // After this much quiet he looks at what you have said so far. If it sounds finished he answers
 // soon after; if you broke off in the middle he waits longer.
-const BREATH_MS = 300, DONE_MS = 600, UNSURE_MS = 950, MIDWAY_MS = 2600, SEARCHING_MS = 4000;
+const BREATH_MS = 300, ASKED_MS = 450, DONE_MS = 600, UNSURE_MS = 950, MIDWAY_MS = 2600, SEARCHING_MS = 4000;
 const MIDWAY = /(?:[,،–-]|\.\.\.|…|(?:^|\s)(?:و|أو|بس|لأن|لان|عشان|علشان|يعني|اللي|إذا|لما|في|من|على|عن|مع|حق|إن|إنه|كان|أبي|لو|и|но|а|что|потому|если|с|на|когда|чтобы|et|mais|donc|parce|que|de|la|le|dans|si|avec|და|მაგრამ|რომ|თუ|როცა|and|but|or|so|because|if|when|that|the|a|an|to|of|in|with|for|my|like|was|is|i)[.…]*)$/i;
 // Looking for a word or a thought, which can take a while.
 const SEARCHING = /(?:^|\s)(?:امم+|اه+م*|إ+ه+|شسمه|شاسمه|خل(?:ني)? (?:أشوف|أفكر|أتذكر|اشوف|افكر|اتذكر)|لحظة|u+m+|u+h+|hm+|let me (?:think|see)|how do i say|what's it called|э+|ну|как его|подожди|секунду|euh+|voyons|attends|comment dire|ე+მ*|მოიცა|ჰმ+)[\s.,،…]*$/i;
 export const unfinished = text => MIDWAY.test(text) || SEARCHING.test(text);
 // `slack` grows from 1 when he has been cutting you off, and shrinks again as turns go well. A finished sentence
 // is hardly affected, so quick talk stays quick.
-export const patience = (text, slack = 1) => !text ? UNSURE_MS*slack : SEARCHING.test(text) ? SEARCHING_MS : MIDWAY.test(text) ? MIDWAY_MS*slack : /[.!?؟]["'”’]?$/.test(text) ? DONE_MS*(1 + (slack - 1)*.4) : UNSURE_MS*slack;
+export const patience = (text, slack = 1) => !text ? UNSURE_MS*slack : SEARCHING.test(text) ? SEARCHING_MS : MIDWAY.test(text) ? MIDWAY_MS*slack : /[?؟]["'”’]?$/.test(text) ? ASKED_MS*(1 + (slack - 1)*.4) : /[.!]["'”’]?$/.test(text) ? DONE_MS*(1 + (slack - 1)*.4) : UNSURE_MS*slack;
 // In Safari, cancelling echo hands the Mac's sound to its phone-call mode, which can turn everything
 // else down to nothing, Chief included. So there the microphone is used plainly, and since it would
 // then hear him, cutting in takes a press.

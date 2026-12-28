@@ -2,7 +2,7 @@
 // any mix of them lines up. The upper and lower face mix separately, which lets the mouth talk
 // while the eyes keep the mood. A few photos show at any moment; the rest wait their turn.
 // Assets come from tools/build_face.py. The rest of the app uses only:
-//   express(name, level), gesture(name), glance(ms), blink(), inhale(), sigh(), chuckle(ms), look(x, y),
+//   express(name, level), gesture(name, size, asked), glance(ms), blink(), inhale(), sigh(), chuckle(ms), look(x, y),
 //   hearing(level), and the mode / mouth properties.
 
 // up, low: how much of each photo the upper and lower face take; the rest is neutral.
@@ -35,8 +35,11 @@ const TRACE = {laugh: 'smile', amused: 'smile', smile: 'smile', concern: 'worrie
 const WARM = ['laugh', 'amused', 'smile'], GRAVE = ['concern', 'serious'];
 // Things a face does for a moment without meaning to: part, photo, how much, how long in ms.
 const FLICKERS = [['low', 'mm', .4, 420], ['low', 'smile', .32, 1100], ['up', 'surprised', .22, 320], ['up', 'focused', .4, 520], ['low', 'question', .3, 700]];
+// How long before the same movement may come again by itself, in ms, and where each look goes.
+const REST = {nod: 5000, shake: 14000, wink: 60000, shrug: 25000, away: 6000, brows: 7000};
+const LOOKS = {left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1]};
 const EVEN = .8, WIDE = 1.1;      // how alike his two eyes open, and how wide at most
-const LASTS = {wink: 420, beat: 460, swallow: 700, lips: 1100, settle: 1200};      // ms
+const LASTS = {wink: 420, brows: 1300, eyes: 1700, beat: 460, swallow: 700, lips: 1100, settle: 1200};      // ms
 const FIRST = ['neutral', 'soft', 'listen', 'closed'];   // enough to show him while the rest arrive
 const SLOTS = 6;       // photos blended at once, besides the neutral one and the closed eyes
 // The same sounds said with force.
@@ -158,7 +161,7 @@ export class Face {
     this.gaze = {x:0, y:0, next:0};
     this.pose = {turn:0, tilt:0, nod:0, brow:0, face:'listen', next:0, mode:'idle'};
     this.heard = 0;                // how loudly you are speaking, 0 to 1
-    this.moves = [];
+    this.moves = []; this.lately = {}; this.lastly = {};      // his last few of each kind, and when each movement last came
     this.blinkAt = 1200; this.blink0 = -1e4; this.last = 0;
     this.calm = matchMedia('(prefers-reduced-motion: reduce)');
     this.rooms = {}; this.room = null; // which room he sits in; none is the grey studio
@@ -179,13 +182,25 @@ export class Face {
     const t = performance.now(), side = Math.random() < .5 ? -1 : 1;
     this.gaze = {x: side*(.35 + Math.random()*.25), y: -.12 - Math.random()*.25, next: t + ms, back: true};
   }
+  // One of these, though not one of the last two, or the last one if there are few.
+  other(what, all, fits = () => true) {
+    const last = this.lately[what] ??= [], fit = all.filter(fits), unused = fit.filter(x => !last.includes(x)), from = unused.length ? unused : fit, one = from[Math.random()*from.length | 0];
+    last.push(one); if (last.length > Math.min(2, new Set(all).size/2 | 0)) last.shift();
+    return one;
+  }
   inhale() { const t = performance.now(); if (t > this.air.until) this.air = {kind: 'in', at: t, until: t + 420}; }
   sigh() { const t = performance.now(); this.air = {kind: 'sigh', at: t, until: t + 2100}; }
   chuckle(ms) { this.shaking = {at: performance.now(), ms}; }
-  // nod, shake, wink, shrug, or away for a glance aside
-  gesture(kind, size = 1) {
+  // nod, shake, wink, shrug, or away for a glance aside. On request also brows, eyes (shut a moment) and a look
+  // left, right, up or down. The same one doesn't come again too soon unless you asked for it: people don't
+  // have one move they repeat.
+  gesture(kind, size = 1, asked = false) {
+    const t = performance.now(), rest = REST[kind] ?? 0;
+    if (!asked && t - (this.lastly[kind] ?? -Infinity) < rest) return false;
+    this.lastly[kind] = t;
+    if (LOOKS[kind]) { this.look(...LOOKS[kind], 1500); return true; }
     if (kind === 'away') return this.glance(900 + Math.random()*500);
-    this.moves.push({kind, size, at: performance.now()});
+    this.moves.push({kind, size: asked ? Math.max(size, 1.25) : size, at: t}); return true;
   }
   // He leans on a word: a small dip of the head, and now and then the brows go up with it.
   accent() {
@@ -334,8 +349,7 @@ export class Face {
     // A flicker now and then: a lip press, a half smile, a lift of the brow.
     const f = this.flick;
     if (t > f.next && !f.what) {
-      const fit = FLICKERS.filter(([part, photo]) => (part === 'up' || !talk) && !(photo === 'smile' && GRAVE.includes(this.name)));
-      f.what = fit[Math.random()*fit.length | 0]; f.at = t;
+      f.what = this.other('flick', FLICKERS, ([part, photo]) => (part === 'up' || !talk) && !(photo === 'smile' && GRAVE.includes(this.name))); f.at = t;
     }
     if (f.what) {
       const [part, photo, much, ms] = f.what, p = (t - f.at)/ms;
@@ -363,8 +377,7 @@ export class Face {
 
     // His brows, eyes and cheeks change with each phrase, and more so when he is loud.
     if (talk && t > this.play.next) {
-      const fit = PLAYS.filter(p => p !== this.play.what && !p.not?.includes(this.name));
-      this.play = {what: fit[Math.random()*fit.length | 0], much: .7 + Math.random()*.4, next: t + 900 + Math.random()*1500};
+      this.play = {what: this.other('play', PLAYS, p => !p.not?.includes(this.name)), much: .7 + Math.random()*.4, next: t + 900 + Math.random()*1500};
     }
     if (talk) {
       const {what, much} = this.play, live = much*(.55 + s.energy*.6);
@@ -373,11 +386,12 @@ export class Face {
     } else this.play.next = 0;
     // Now and then he swallows, wets his lips or shifts in his seat, never while he talks.
     if (t > this.human && !talk) {
-      this.moves.push({kind: HUMAN[Math.random()*HUMAN.length | 0], size: 1, at: t});
+      const kind = this.other('human', HUMAN); this.moves.push({kind, size: 1, at: t});
       this.human = t + 22000 + Math.random()*26000;
     }
     for (const m of this.moves) {
       const p = clamp((t - m.at)/(LASTS[m.kind] ?? 950), 0, 1), w = Math.sin(p*Math.PI);
+      if (m.kind === 'brows') up.surprised = (up.surprised ?? 0) + Math.min(1, w*1.6)*Math.min(.9, m.size*.75);
       if (m.kind === 'swallow') low.mm = (low.mm ?? 0) + w*.6;
       if (m.kind === 'lips') { low.mm = (low.mm ?? 0) + Math.sin(clamp(p*1.7, 0, 1)*Math.PI)*.8; low.soft = (low.soft ?? 0) + Math.sin(clamp(p*1.7 - .7, 0, 1)*Math.PI)*.35; }
       if (m.kind === 'settle' && !m.done) { m.done = true; this.settled = {x: around(9), tilt: around(1.6)}; this.air = {kind: 'in', at: t, until: t + 420}; }
@@ -424,14 +438,15 @@ export class Face {
     if (t > this.blinkAt) { this.blink0 = t; this.blinkAt = t + (Math.random() < .05 ? 420 : 2600 + Math.random()*4400); }
     // Shut in 80 ms, a moment closed, then open more slowly.
     const b = t - this.blink0, blink = b < 80 ? Math.sin(b/80*Math.PI/2) : b < 115 ? 1 : b < 290 ? (1 + Math.cos((b - 115)/175*Math.PI))/2 : 0;
-    let nod = 0, turn = 0, wink = 0;
+    let nod = 0, turn = 0, wink = 0, closed = 0;
     this.moves = this.moves.filter(m => {
       const p = (t - m.at)/(LASTS[m.kind] ?? 950); if (p > 1) return false;
       const w = Math.sin(p*Math.PI);
       if (m.kind === 'nod') nod += w*Math.sin(p*Math.PI*3)*7*(m.size ?? 1);
       if (m.kind === 'beat') { nod += w*w*4.5*m.size; turn += w*w*m.side*.5; }
       if (m.kind === 'shake') turn += w*Math.sin(p*Math.PI*4)*1.1;
-      if (m.kind === 'wink') wink = w;
+      if (m.kind === 'wink') wink = Math.min(1, w*(m.size > 1.2 ? 1.5 : 1));
+      if (m.kind === 'eyes') closed = Math.min(1, w*3);
       if (m.kind === 'swallow') nod += w*w*3 - Math.sin(p*Math.PI*2)*1.2;
       return true;
     });
@@ -458,7 +473,7 @@ export class Face {
       nod: s.nod + nod + shake*.8 + (t < air.until && air.kind === 'sigh' && since > 600 ? Math.sin(Math.min(1, (since - 600)/1500)*Math.PI)*5 : 0) + s.gy*2 + s.energy*3*still + drift(t, 2)*1.8*still,
       tilt: s.tilt + drift(t, 3)*1.1*still + Math.sin(t/900)*s.energy*.6*still,
       breath: this.lungs*2.2,
-      shutL: clamp(Math.max(s.shut + blink, wink), 0, 1), shutR: clamp(s.shut + blink, 0, 1),
+      shutL: clamp(Math.max(s.shut + blink, wink, closed), 0, 1), shutR: clamp(Math.max(s.shut + blink, closed), 0, 1),
     });
   }
 

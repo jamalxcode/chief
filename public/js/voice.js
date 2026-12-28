@@ -33,6 +33,14 @@ const browserVoices = async () => {
 // Quieter when gentle or late at night, full for a strong feeling.
 const loudness = ({mood, level}, night, manner) => (night ? .75 : manner === 'calm' ? .88 : 1)*(level === 'strong' ? 1 : ['soft', 'concern', 'thinking'].includes(mood) ? .85 : .94);
 
+// The start of a long first sentence, up to its first comma, and the rest. A browser that can't play a sound until
+// all of it is there says the start while the rest is on its way.
+export function opener(text) {
+  if (text.length < 42) return null;
+  const at = [...text.matchAll(/(?:[،,;:؛]|\.\.\.|…)\s+/g)].map(m => m.index + m[0].length).find(i => i >= 9 && text.length - i >= 14);
+  return at && at < 60 ? [text.slice(0, at).trim(), text.slice(at)] : null;
+}
+
 export class Voice {
   constructor({onBeat, onRefused, onAccent = () => {}}) {
     this.onBeat = onBeat; this.onRefused = onRefused; this.onAccent = onAccent;
@@ -74,14 +82,28 @@ export class Voice {
   }
   say(turn, beat) {
     if (!turn.live) return;
-    Object.assign(beat, {id: 'b' + (++this.count), spoken: this.respell(beat.text)}); beat.plain = beat.track = visemes(beat.spoken);
+    const halves = !turn.beats.length && this.halves(beat);
+    if (halves) { this.queue(turn, beat, halves[0]); this.queue(turn, {...beat, gesture: undefined, cue: undefined, rest: true}, halves[1]); }
+    else this.queue(turn, beat, this.respell(beat.text));
+    turn.wake();
+  }
+  halves(beat) { return this.tts?.whole && !this.muted ? opener(this.respell(beat.text)) : null; }
+  queue(turn, beat, spoken) {
+    Object.assign(beat, {id: 'b' + (++this.count), spoken}); beat.plain = beat.track = visemes(spoken);
     const before = turn.beats.map(b => b.spoken).join(' ').slice(-300);
     turn.beats.push(beat);
     if (this.tts && !this.muted && !turn.silent) {
-      beat.sound = this.tts.add([{text: beat.spoken, voice: this.name, id: beat.id, ...(this.tts.tones && {mood: beat.mood, level: beat.level, cue: beat.cue, who: beat.who, rate: beat.rate = CAST[beat.who]?.rate ?? 1, night: this.night, manner: this.manner, before: before || undefined, volume: loudness(beat, this.night, this.manner)})}]);
+      beat.sound = this.tts.add([{id: beat.id, volume: this.tts.tones && loudness(beat, this.night, this.manner), ...this.how(beat, spoken, before)}]);
       beat.sound.catch(() => {});
     }
-    turn.wake();
+  }
+  how(beat, spoken, before) {
+    return {text: spoken, voice: this.name, ...(this.tts.tones && {mood: beat.mood, level: beat.level, cue: beat.cue, who: beat.who, rate: beat.rate = CAST[beat.who]?.rate ?? 1, night: this.night, manner: this.manner, before: before || undefined})};
+  }
+  // Has the sound of his likely first sentence made while you may still go on.
+  warm(beat) {
+    if (this.muted || !this.tts?.warm) return;
+    this.tts.warm(this.how(beat, this.halves(beat)?.[0] ?? this.respell(beat.text), ''));
   }
   // A small sound such as "إي", while you talk or he thinks. True if he made one.
   quip({text}, volume) {
