@@ -51,7 +51,7 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | `public/js/mic-worklet.js` | Cuts the microphone's sound into short pieces. |
 | `public/js/languages.js` | The languages he speaks and hears, and how to tell which one a line is in. |
 | `public/js/i18n.js` | The page's words in Arabic. |
-| `server/words.js` | Kuwaiti words his hearing should expect. The file is public, so private names go in the page's menu instead. |
+| `server/words.js` | Kuwaiti words his hearing should expect. Private names go in the page's menu instead. |
 | `public/js/app.js` | The conversation: listening, thinking, speaking, interrupting, small sounds, memory and the menu. |
 | `server/index.js` | The server for his own site, a Cloudflare Worker. Holds the keys, checks the access code, calls Claude, ElevenLabs and Azure, and sets how each mood sounds. |
 | `.github/workflows/voice-check.yml` | Started by hand: says a line in each of his story voices and checks that it is understood. |
@@ -93,7 +93,7 @@ After changing a secret, run **Put Chief live** again from the **Actions** tab. 
 - **Your voice.** To tell you from others he compares pitch, sound and loudness on your device, for as long as the page is open. Only hints such as "another pitch" go to Claude.
 - **Your camera.** Your smile, waves and movement are read on your device and never sent.
 - **The microphone** turns off when you press Mute, switch tabs, or say nothing for four minutes.
-- **This repo is public.** Put names and private words in the page's menu, never in `server/words.js`.
+- **This repo is private, but write it as if it weren't.** It was public until 28 December 2026 and may be again. Put names and private words in the page's menu, never in `server/words.js`. The site doesn't need the repo to be public: his address works for anyone who has the access code.
 
 ## What he costs to run
 

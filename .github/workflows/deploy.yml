@@ -27,7 +27,7 @@ jobs:
           node tools/face_check.mjs "$RUNNER_TEMP/face"
       - uses: actions/upload-artifact@v4
         if: success() || failure()
-        with: {name: face, path: "${{ runner.temp }}/face", if-no-files-found: ignore}
+        with: {name: face, path: "${{ runner.temp }}/face", if-no-files-found: ignore, retention-days: 14}
 
       - name: Check what is ready
         id: ready
@@ -79,7 +79,7 @@ jobs:
           echo "export const VERSION = '$(TZ=Asia/Kuwait date '+%d %b %H:%M'), ${GITHUB_SHA::7}';" > public/js/version.js
           npx wrangler deploy
 
-      # Free: it only lists models. The logs are public, so say what is wrong without showing any of the key.
+      # Free: it only lists models. The logs may be read by others, so say what is wrong without showing any of the key.
       - name: Check the Claude key
         if: steps.ready.outputs.go
         env:
