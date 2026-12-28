@@ -128,6 +128,14 @@ try {
   await plain.fill('#message', 'hi'); await plain.press('#message', 'Enter');
   await plain.waitForFunction(() => /own site/.test(document.querySelector('#status').textContent));
 
+  // Left open while a newer Chief comes out, the page opens that one by itself, but never while you are writing.
+  let newer = false; await plain.route('**/js/version.js*', r => newer ? r.fulfill({contentType: 'text/javascript', body: "export const VERSION = 'a newer one';"}) : r.continue());
+  await plain.reload(); await plain.waitForFunction(() => document.body.dataset.state === 'idle'); newer = true;
+  await plain.fill('#message', 'half a thought'); await plain.evaluate(() => { window.same = true; document.dispatchEvent(new Event('visibilitychange')); });
+  await plain.waitForTimeout(600); assert.equal(await plain.evaluate(() => window.same), true);
+  await plain.fill('#message', ''); await plain.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await plain.waitForFunction(() => !window.same && document.body.dataset.state === 'idle');
+
   assert.deepEqual(errors, []);
   console.log('All page checks passed.');
 } finally { await browser.close(); server.close(); }

@@ -155,3 +155,13 @@ On a call he sits a little off the middle, differently each time, and changes po
 | 2.2 | The new line says what changed, in English and Arabic |
 | 3.1 | The buttons and your picture stay where they were |
 | 5.1 | No new choices on any screen |
+
+### 28 December 2026, eleventh release
+
+He keeps his eyes on you, and an open page moves to a new version by itself.
+
+| Rule | What was checked |
+|---|---|
+| 2.2 | A new line says what changed, in English and Arabic |
+| 3.1 | The page never reloads during a call, a conversation, an open menu or a half-written message |
+| 5.1 | No new choices on any screen |

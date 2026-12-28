@@ -85,7 +85,7 @@ Give the ElevenLabs key two permissions: Text to Speech and Speech to Text. With
 
 One voice is enough. With both, a switch appears in the page's menu, and if one fails the other steps in. Optional settings (`CHIEF_MODEL`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL`, `AZURE_VOICE_AR`, `AZURE_VOICE_EN`) are listed in `.dev.vars.example`.
 
-After changing a secret, run **Put Chief live** again from the **Actions** tab. A run started by hand also tries him out with a few real replies, a search and a spoken line, which costs about 25 cents. A commit with `[skip ci]` in its message doesn't go live by itself. Never put a key in the repo's files or in a chat.
+After changing a secret, run **Put Chief live** again from the **Actions** tab. A run started by hand also tries him out with a few real replies, a search and a spoken line, which costs about 25 cents. Pages that are open but idle pick up the new version by themselves within a minute. A commit with `[skip ci]` in its message doesn't go live by itself. Never put a key in the repo's files or in a chat.
 
 ## Privacy
 

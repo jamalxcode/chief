@@ -175,6 +175,7 @@ He is told what he said just before, so his tone carries on from one sentence to
 - **Late at night** his lids are a little heavier and his blinks slower.
 - **Light.** It falls on him as on something round, from where each place has its window or lamp, and one side of his face is darker. At night the phone in his hand lights him from the front.
 - **Blink.** The upper lid slides down over the eye; it never fades. It keeps its curve on the way down, closing from the corners inwards, and carries its lashes. It shuts in 90 ms, then flies open and settles, about 0.3 seconds in all, every 3 to 7 seconds. Lingering just above the lower lid, as a flat slit without lashes, made him look like a lizard.
+- **Where he looks.** At you: his eyes hop a little between yours and your mouth, once or twice a second, and hold steady while his head sways. As you move about, mostly his head follows, since eyes that follow the camera picture seem to look past you. He looks aside for about a second at most. In a blink his pupils stay where they are until the lid hides them.
 - **Where he sits on a call.** Nobody holds a phone dead centre, so each call he is somewhere else in the picture, a little nearer or further. Every two to five minutes, while listening, he lifts himself and settles in another place. Held upright he moves less, so his shoulders go on filling the picture.
 
 ## His place

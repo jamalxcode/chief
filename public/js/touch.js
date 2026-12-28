@@ -36,7 +36,7 @@ export async function busy(button, work, say, step) {
 // First steps, for someone new. Each ticks itself off when it is done.
 const STEPS = {talk: 'Press Talk and say hello', name: 'Tell him your name', call: 'Try a video call', home: 'Put him on your Home Screen: Menu, Settings'};
 // One line on the latest change, for someone who has been here before. A new id shows it again.
-export const NEWS = {id: '2026-12-28i', text: 'New: he reacts the moment you stop talking, blinks more like a person, and shifts in his seat on a call.'};
+export const NEWS = {id: '2026-12-28j', text: 'New: he looks you in the eye, blinks like a person, and reacts the moment you stop talking.'};
 export function card({store, known}) {
   const home = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
   let done = store.get('steps', known ? null : []);        // null once it is over

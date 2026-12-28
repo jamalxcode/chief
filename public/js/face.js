@@ -459,7 +459,8 @@ export class Face {
     if (t > this.gaze.next) {
       // People look away about a third of the time they talk, to find the next words.
       if (talk && Math.random() < .3) this.glance(500 + Math.random()*700);
-      else this.gaze = {x: around(habit.eyes), y: around(habit.eyes*.5), next: t + 1100 + Math.random()*(talk ? 1500 : 2600)};
+      // Looking at someone, eyes hop between theirs and their mouth, once or twice a second. Held still, they look dead.
+      else this.gaze = {x: around(habit.eyes + .1), y: around(habit.eyes*.5 + .07), next: t + 280 + Math.random()*Math.random()*2200};
     }
     // Every so often he settles into a new pose; sooner when what he is doing changes.
     const pose = this.pose;
@@ -478,7 +479,8 @@ export class Face {
       // Quick to start and slow to settle, as eyes and then a head are. He still looks away to think.
       const near = this.mode === 'thinking' ? .2 : 1, at = this.eyed ??= {x: 0, y: 0}, k = 1 - Math.exp(-dt*7);
       at.x += (this.you.x*near - at.x)*k; at.y += (this.you.y*near - at.y)*k;
-      to.gx += at.x*.6; to.gy += at.y*.45;
+      // Mostly his head follows. His eyes stay near the lens, or he would seem to look past you.
+      to.gx += at.x*.14; to.gy += at.y*.1; to.turn += at.x*.3;
     } else if (t < this.point.until && this.mode !== 'thinking') { const far = this.point.far ?? (this.point.away ? 1.7 : 1); to.gx += this.point.x*.35*far; to.gy += this.point.y*.3*far; }
     to.gx = clamp(to.gx, -.9, .9); to.gy = clamp(to.gy, -.9, .7);
     to.turn += to.gx*(this.gaze.back ? 1.1 : .6);
@@ -489,7 +491,7 @@ export class Face {
       s.up[p] = ease(s.up[p] ?? 0, up[p] ?? 0, 7);
       s.low[p] = ease(s.low[p] ?? 0, low[p] ?? 0, this.mesh.mouths.includes(p) ? 17 : talk ? 14 : 8);
     }
-    const rates = {close: this.name === 'surprised' ? 6 : 1.9, gx:24, gy:24, shut:14, energy:4, turn:3.5, tilt:3, nod:3.5};
+    const rates = {close: this.name === 'surprised' ? 6 : 1.9, gx:42, gy:42, shut:14, energy:4, turn:3.5, tilt:3, nod:3.5};
     for (const k in to) s[k] = ease(s[k], to[k], rates[k] ?? 5);
 
     // Blinks, sway and gestures sit on top of the eased pose.
@@ -634,7 +636,7 @@ export class Face {
     const [r0, r1] = m.eyeUv, toUv = (x, y) => [r0[0]*x + r0[1]*y + r0[2], r1[0]*x + r1[1]*y + r1[2]], E = m.eyeBox;
     m.eyes.forEach((eye, side) => {
       const dim = 1 - .65*(side ? shutR : shutL);   // the lid's shadow
-      const down = 1 - clamp((side ? shutR : shutL)*1.8, 0, 1);      // eyes come back to the middle under a closing lid, or only white shows
+      const lid = side ? shutR : shutL, down = 1 - smooth(clamp((lid - .62)/.3, 0, 1));      // once the lid hides them, eyes come back to the middle, or only white shows
       // Opened wider than in the photo they come from, they grow sideways too, so the iris stays round.
       const tall = [3, 4, 5].reduce((a, k) => { const u = eye.up[k], l = eye.low[k]; return a + (pos[l*2+1] - pos[u*2+1])/(m.eyeShape[l][1] - m.eyeShape[u][1] - .9); }, 0)/3, wider = Math.sqrt(Math.max(1, tall));
       const rows = [];
@@ -646,7 +648,7 @@ export class Face {
         rows.push([posed[u*2], posed[u*2+1], ...U, .84*dim], [posed[l*2], posed[l*2+1], ...L, dim]);
       });
       const c = toUv(...eye.iris), keep = far*Math.sign(turn)*.75;    // he keeps looking at you as his head turns
-      this.fill(rows, 'listen', [...c, clamp(s.gx - keep*.8, -1, 1)*6/E*down, clamp(s.gy, -1, 1)*3/E*down], eye.irisR/E);
+      this.fill(rows, 'listen', [...c, clamp(s.gx - keep*.8, -1, 1)*6/E*down, clamp(s.gy - nod*.03 + lid*.5, -1, 1)*3/E], eye.irisR/E);
     });
 
     const p = this.skin;

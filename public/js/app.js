@@ -73,7 +73,7 @@ const voice = new Voice({
     // Mostly a blink marks a new thought. In a longer line he looks aside at first, then at you for the point.
     if (Math.random() < .5) face.blink();
     const long = b.text.length*65;
-    if (long > 2600 && b.mood !== 'thinking' && b.gesture !== 'away' && Math.random() < .5) setTimeout(() => { if (state === 'speaking') face.glance(long*.33); }, 200);
+    if (long > 2600 && b.mood !== 'thinking' && b.gesture !== 'away' && Math.random() < .5) setTimeout(() => { if (state === 'speaking') face.glance(Math.min(1300, long*.33)); }, 200);
     $('caption').textContent = b.text;
   },
   onAccent() { face.accent(); },
@@ -869,6 +869,18 @@ setInterval(() => {
 
 // The microphone never stays on behind another tab. It comes back when you do.
 let hidden = false, seeing = false;
+// A page left open for days would go on showing an old Chief. So when nothing is going on it looks whether there is a
+// newer one, and opens that instead: on coming back to it, and once a minute.
+async function renew() {
+  const busyNow = () => document.hidden || live || phone?.on || phone?.ringing || state !== 'idle' || !$('panel').hidden || $('message').value || $('code').value;
+  if (busyNow()) return;
+  try {
+    const r = await fetch(new URL('./version.js', import.meta.url), {cache: 'no-store'}), now = r.ok && (await r.text()).match(/VERSION = '([^']+)'/)?.[1];
+    if (!now || now === VERSION || sessionStorage['chief.renewed'] === now || busyNow()) return;
+    sessionStorage['chief.renewed'] = now; location.reload();
+  } catch { /* no internet: later, then */ }
+}
+document.addEventListener('visibilitychange', renew); addEventListener('pageshow', e => { if (e.persisted) renew(); }); setInterval(renew, 60000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && phone?.ringing) phone.decline();
   if (document.hidden && live) { hidden = true; seeing = phone?.on && !!eyes?.stream; mute('Microphone off while you’re away.'); }
