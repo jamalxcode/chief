@@ -117,6 +117,7 @@ jobs:
         run: |
           for i in $(seq 12); do curl -fsS -m 10 "$SITE/api/config" && break || sleep 10; done
           curl -fsS -o /dev/null "$SITE/assets/face.json"
+          echo "He runs in: $(curl -sS -D - -o /dev/null "$SITE/api/config" | tr -d '\r' | sed -n 's/^cf-placement: //Ip')"
           echo "::notice::Chief is live at $SITE"
 
       # A few real replies, a search and one spoken line, about 10 cents, only when started by hand, since they cost a little.
