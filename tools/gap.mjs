@@ -1,6 +1,7 @@
 // Times the parts of a reply with the real Claude and ElevenLabs: how long until his first words, until his first
 // sentence is whole, and until its sound is there. Also tries how his face is told what to do while you talk.
 // Costs a few cents. Needs ANTHROPIC_API_KEY and ELEVENLABS_API_KEY.
+import {readFileSync} from 'node:fs';
 import server from '../server/index.js';
 
 const env = {ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY?.trim(), ELEVENLABS_API_KEY: process.env.ELEVENLABS_API_KEY?.trim(), ACCESS_CODE: 'here'};
@@ -9,9 +10,18 @@ const cookie = (await post('login', {code: 'here'})).headers.get('set-cookie').s
 const middle = a => Math.round([...a].sort((x, y) => x - y)[a.length >> 1]);
 
 const SAID = ['شلونك اليوم؟', 'تعبان من الدوام والله', 'أمس رحت البحر مع الربع ووناسة', 'شرايك أغير سيارتي؟', 'I finally finished that project I told you about.', 'أبوي يقول الجو بيبرد باچر', 'منو أحسن لاعب عندك بالقادسية؟', 'ولدي نجح بالمدرسة', 'What should I eat tonight?'];
+// What a real call sends along: his notes, his day, a longer talk, and with the camera on, your picture (here his own).
+const day = new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Kuwait'}), user = content => ({role: 'user', content}), chief = content => ({role: 'assistant', content});
+const CALL = {
+  notes: ['اسمه ناصر', 'يشتغل بشركة بالشرق', 'عنده ولدين', 'بيننا: وزير النسيان', 'يحب الكشتات'], hears: 'ar-KW', place: 'car', rings: 'on',
+  life: {date: day, made: Date.now(), today: ['طلعت السوق مع أمي ونسيت الخبز', 'ضاري اخترع قانون جديد بالورق'], stories: [{title: 'بيت بو ناصر', since: '2026-12-10', soFar: 'المقاول غيّر لون الصالة مرة ثالثة وبو ناصر ساكت.'}], goal: 'لقى طعم جديد', mood: 'رايق', opinion: 'الكرك بالزعفران غلط', football: '', ask: '', surprise: ''},
+};
+const TALK = [user('هلا'), chief('[smile] هلا والله! شخبارك؟'), user('زين الحمد لله، توني راد من الدوام'), chief('[soft] الله يعطيك العافية. [curious] شلون كان الدوام اليوم؟'), user('عادي، بس زحمة'), chief('[amused] زحمة الفحيحيل؟ [skeptical] هذي مو زحمة، هذي عقوبة.')];
+const WAYS = {plain: {more: {}, talk: [user('هلا'), chief('[smile] هلا والله!')]}, 'a call': {more: CALL, talk: TALK}, 'a call, camera on': {more: {...CALL, sight: readFileSync(new URL('./you.jpg', import.meta.url)).toString('base64')}, talk: TALK}};
+for (const [kind, {more, talk}] of Object.entries(WAYS)) {
 const rows = [];
 for (const text of SAID) {
-  const t0 = performance.now(), r = await post('chat', {messages: [{role: 'user', content: 'هلا'}, {role: 'assistant', content: '[smile] هلا والله!'}, {role: 'user', content: text}], timeZone: 'Asia/Kuwait', open: true, phone: 'on', say: {soon: true}}, cookie);
+  const t0 = performance.now(), r = await post('chat', {messages: [...talk, user(text)], ...more, timeZone: 'Asia/Kuwait', open: true, phone: 'on', say: {soon: true}}, cookie);
   const row = {}, now = () => performance.now() - t0; let rest = '', size = 0, said = '';
   for await (const part of r.body.pipeThrough(new TextDecoderStream())) {
     const lines = (rest + part).split('\n'); rest = lines.pop();
@@ -27,7 +37,8 @@ for (const text of SAID) {
   rows.push(row); console.log(JSON.stringify(Object.fromEntries(Object.entries(row).map(([k, v]) => [k, Math.round(v)]))), said);
 }
 // starts: a browser that plays sound while it arrives can begin. whole: one that waits for all of it can, as iPhones do.
-console.log('GAP medians, ms:', JSON.stringify(Object.fromEntries(Object.keys(rows[0]).map(k => [k, middle(rows.map(r => r[k] ?? 0))]))));
+console.log('GAP medians, ms:', kind, JSON.stringify(Object.fromEntries(Object.keys(rows[0]).map(k => [k, middle(rows.map(r => r[k] ?? 0))]))));
+}
 
 const FEEL = {
   concern: ['أمس يدتي طاحت بالحمام ودوها المستشفى', 'كنت فرحان بالوظيفة بس أمس قالوا لي ما نبيك', 'my dog has been sick all week and'],
