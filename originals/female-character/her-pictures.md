@@ -69,7 +69,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Mouth wide open, loud "aa"
 
 ```
-Edit the attached photo. Open her mouth wide as if saying a loud "aa", about three fingers high. The jaw drops straight down, the upper teeth show a little, and the tongue lies low and flat. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Open her mouth wide as if saying a loud "aa", about three fingers high. The jaw drops straight down, the upper teeth show a little, and the tongue lies low and flat. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -298,14 +298,14 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 
 ## Mouth shapes
 
-One for each sound she makes. Only the lips and jaw change. Several of Chief's came out nearly the same, so check that each looks different from its neighbours.
+One for each sound she makes. Only the lips and jaw change. Several of Chief's came out nearly the same, so check that each looks different from its neighbours. Skip 22, 35, 39 and 41: other pictures cover them.
 
 ### her-22-say-m.png
 
-M, B, P
+M, B, P. You can skip this one: covered by picture 01, with a little of 38 mixed in.
 
 ```
-Edit the attached photo. Close her lips lightly together, as if about to say "m". No smile. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Close her lips lightly together, as if about to say "m". No smile. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -317,7 +317,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 AH
 
 ```
-Edit the attached photo. Open her mouth as if saying "ah" in normal talking, about two fingers high, jaw dropped, lips relaxed, tongue low. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Open her mouth as if saying "ah" in normal talking: the jaw drops, the lips are relaxed, the opening is about as tall as two fingers and taller than in a smile. The edges of the upper teeth show, the lower teeth are hidden, and the tongue lies low. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -329,7 +329,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 EH
 
 ```
-Edit the attached photo. Open her mouth as if saying "eh", about one finger high and slightly wide, with the edges of the upper teeth showing. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Open her mouth as if saying "eh", as in "bed": the opening is about one finger high and wider than it is tall, the lips are relaxed, and the edges of the upper teeth show with a dark gap below them. The teeth are not touching. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -341,7 +341,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 EE
 
 ```
-Edit the attached photo. Stretch her lips sideways as if saying "ee", teeth almost touching and both rows just visible. It is speech, not a smile: the cheeks stay down. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if saying "ee", as in "see": the lips are stretched sideways and slightly open, with a narrow, wide gap. The upper and lower teeth are almost touching and both rows show. The corners of the mouth go straight out, not up, and the cheeks stay down, so it does not look like a smile. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -353,7 +353,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 OH
 
 ```
-Edit the attached photo. Round her lips as if saying "oh": an open oval, taller than it is wide, dark inside, no teeth showing. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if saying "oh", as in "go": the lips are rounded into an open oval that is a little taller than it is wide, about one finger wide, dark inside, with no teeth showing. The corners of the mouth come in towards the centre. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -365,7 +365,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 OO
 
 ```
-Edit the attached photo. Push her lips forward into a small round opening, as if saying "oo", no teeth showing. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if saying "oo", as in "food": the lips are pushed forward and rounded, with a small round dark opening about as wide as a pencil. No teeth show, and the whole mouth is much narrower than in the attached photo. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -377,7 +377,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 F, V
 
 ```
-Edit the attached photo. Rest her upper front teeth on her lower lip, as if saying "f". The upper lip lifts just enough to show the teeth. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if saying "f": the edges of her upper front teeth rest on the inside of her lower lip, and the upper lip is lifted just enough to show those teeth. The lower lip is tucked slightly in under them. No gap and no lower teeth show. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -389,7 +389,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 TH (ث ذ ظ). In Chief's the tongue can hardly be seen. Look for it.
 
 ```
-Edit the attached photo. Part her lips and put the tip of her tongue between her upper and lower front teeth, as if saying "th". The pink tongue tip is clearly visible. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if saying "th", as in "think": the lips are parted and the pink tip of her tongue sticks out slightly between her upper and lower front teeth. The tongue tip is easy to see and rests against the edges of the upper teeth. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -401,7 +401,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 S, Z
 
 ```
-Edit the attached photo. Bring her teeth together with the lips slightly open and relaxed, as if saying "s". A narrow, even line of teeth shows. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if saying "s": the upper and lower teeth are closed together, and the lips are slightly apart and relaxed, so a narrow, even line of closed teeth shows. No dark gap and no tongue show. The mouth is its normal width, not stretched and not a smile. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -413,7 +413,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 SH, CH, J
 
 ```
-Edit the attached photo. Push her lips forward and flare them slightly, teeth close together and just visible, as if saying "sh". Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if saying "sh": the lips are pushed forward and flared open like a small trumpet, so the mouth is narrower than normal, and the closed front teeth can be seen between them. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -425,7 +425,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 L. Look for the lifted tongue.
 
 ```
-Edit the attached photo. Open her mouth about one finger and lift the tip of her tongue to touch just behind the upper front teeth, as if saying "l". The underside of the tongue is visible. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if saying "l": the mouth is open about one finger, and the tip of her tongue is lifted and pressed just behind her upper front teeth. The pink underside of the lifted tongue is easy to see in the opening. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -437,7 +437,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 T, D, N
 
 ```
-Edit the attached photo. Part her lips slightly, teeth just apart, with the tongue pressed behind the upper teeth, as if saying "n". Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if saying "n": the lips are slightly parted and relaxed, the teeth are a few millimetres apart, and the front of the tongue is pressed up behind the upper teeth, so pink tongue fills the narrow gap instead of darkness. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -449,7 +449,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 R. Chief's R, K and throat shapes look almost alike. Hers should differ.
 
 ```
-Edit the attached photo. Open her mouth slightly with the lips a little rounded and pushed forward, as if saying "r". The opening is small and the lower teeth are hidden. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if saying an English "r": the lips are pushed slightly forward and squared, the corners come in a little, and there is a small dark opening with only the edges of the upper teeth showing. It is less round than "oo". It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -458,10 +458,10 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 
 ### her-35-say-k.png
 
-K, G, Q
+K, G, Q. You can skip this one: covered by a weaker 24, and Chief's K, R and throat shapes looked alike anyway.
 
 ```
-Edit the attached photo. Open her mouth about half a finger, lips relaxed and neither wide nor round, as if saying "k". The tongue is pulled back and the front of the mouth looks empty. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Open her mouth about half a finger, lips relaxed and neither wide nor round, as if saying "k". The tongue is pulled back and the front of the mouth looks empty. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -473,7 +473,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Throat sounds (خ غ ح ع). Very common in Kuwaiti.
 
 ```
-Edit the attached photo. Open her mouth about one and a half fingers with the jaw low and the lips relaxed, as if saying the Arabic throat sound "kh". The tongue sits low and far back. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if clearing the back of her throat, for the Arabic sound "kh": the jaw is dropped about one and a half fingers, the lips are loose and slightly wide, the lower teeth show a little, and the tongue is pulled back so the front of the mouth is dark and empty. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -485,7 +485,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 W (و)
 
 ```
-Edit the attached photo. Pucker her lips tightly forward with only a tiny opening, as if starting to say "w". Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if starting to say "w": the lips are puckered tightly forward, almost as for a small kiss, with only a tiny opening like a pinhole. No teeth show. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -494,10 +494,10 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 
 ### her-38-loud-m.png
 
-Strong M. The next four come in when she talks louder.
+Strong M. Used for M, B and P, and when she talks louder.
 
 ```
-Edit the attached photo. Press her lips firmly together, as if saying "mmm" with force. The lips are partly tucked in. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Press her lips firmly together, as if saying a long "mmm": the red of both lips is partly rolled inwards, so the lips look thinner than in the attached photo. The jaw is closed. No smile. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -506,10 +506,10 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 
 ### her-39-loud-f.png
 
-Strong F
+Strong F. You can skip this one: covered by 28.
 
 ```
-Edit the attached photo. Bite her lower lip clearly with her upper front teeth, as if saying "fff" with force. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Bite her lower lip clearly with her upper front teeth, as if saying "fff" with force. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -521,7 +521,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Strong EE
 
 ```
-Edit the attached photo. Stretch her lips wide as if saying a loud "ee", with both rows of teeth clearly visible and nearly touching. The teeth are even and natural. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if saying a loud "ee": the lips are stretched wide sideways and open enough to show both full rows of front teeth, almost touching. The lower lip is pulled down a little. The corners go straight out, not up, and the cheeks stay down, so it does not look like a smile. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -530,10 +530,10 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 
 ### her-41-loud-oo.png
 
-Strong OO
+Strong OO. You can skip this one: covered by 27.
 
 ```
-Edit the attached photo. Push her lips far forward into a clear round "oo", with a dark round opening about one finger wide. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Push her lips far forward into a clear round "oo", with a dark round opening about one finger wide. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
