@@ -47,15 +47,35 @@ const RULES = [
   [/^\p{L}/u, 'eh', 1.3],
 ];
 
-export function visemes(text) {
-  const src = text.toLowerCase(), out = [];
+// English words whose vowel isn't said as it is spelled: "I" and "hi" open wide and then spread, "now" ends rounded.
+const SAID = Object.entries({
+  'ah ee': 'i hi my by why bye guy try fly sky dry buy like time times fine nice five nine drive write while line life mine wife side wide white size price hide ride site quite guide inside online right might night light fight high tonight bright',
+  'ah oo': 'out about our hour hours house sound sounds found around thousand count account amount loud round ground without how now down town allow power',
+  oo: 'to do who into today tomorrow together two', ee: 'me we be he she',
+}).flatMap(([shapes, words]) => words.split(' ').map(word => [word, shapes.split(' ')]));
+const VOWEL = new Map(SAID), WHERE = {'ah ee': /igh|uy|[iy](?=[^aeiouy]*e?s?$)/, 'ah oo': /ou|ow/, oo: /wo|o/, ee: /e/};
+function spoken(src) {
+  const at = new Map(), put = (i, len, shapes) => at.set(i, [null, shapes.length > 1 ? shapes : shapes[0], shapes.length > 1 ? 2 : 1.5, len]);
+  for (const {0: word, index} of src.matchAll(/\p{L}+/gu)) {
+    if (word === 'ai') { put(index, 1, ['eh', 'ee']); put(index + 1, 1, ['ah', 'ee']); continue; }
+    const shapes = VOWEL.get(word), m = shapes && word.match(WHERE[shapes.join(' ')]); if (m) put(index + m.index, m[0].length, shapes);
+    // A silent e at the end keeps the lips where they are.
+    if (/^[a-z]*[aiouy][a-z]*[a-z]e$/.test(word) && !/[aiouy]e$/.test(word)) at.set(index + word.length - 1, [null, null, .1, 1]);
+  }
+  return at;
+}
+
+// With `fine`, words come before spelling.
+export function visemes(text, fine = false) {
+  const src = text.toLowerCase(), out = [], known = fine ? spoken(src) : null;
   let at = 0;
   for (let i = 0; i < src.length;) {
     const rest = src.slice(i, i + 12);
-    const rule = RULES.find(([re]) => re.test(rest));
+    const rule = known?.get(i) ?? RULES.find(([re]) => re.test(rest));
     if (!rule) { i += 1; continue; }
-    const len = rest.match(rule[0])[0].length;
-    if (rule[1]) out.push({at, char: i, shape: SHAPE[rule[1]]});
+    const len = rule[3] ?? rest.match(rule[0])[0].length;
+    if (Array.isArray(rule[1])) rule[1].forEach((shape, j, all) => out.push({at: at + rule[2]*j/all.length, char: i, part: j/all.length, shape: SHAPE[shape]}));
+    else if (rule[1]) out.push({at, char: i, shape: SHAPE[rule[1]]});
     at += rule[2]; i += len;
   }
   // The pause after the last word is not part of the sound we time.
@@ -77,14 +97,14 @@ const SHOWS = {mbp:3, fv:3, oo:2, w:2, oh:2, ah:2, aa:2, ee:1.5, sh:1.5, gut:1.5
 const NAME = new Map(Object.entries(SHAPE).map(([name, shape]) => [shape, name]));
 const weight = m => SHOWS[NAME.get(m.shape)] ?? .5;
 
-function calm(marks) {
+function calm(marks, most = HOLD) {
   const kept = [];
   for (const m of marks) {
     const last = kept.at(-1);
     if (!last || m.shape === SHAPE.rest) { kept.push(m); continue; }
     if (m.shape === last.shape) continue;
     // Lips must be seen to close for م and ب, so that shape may come and go sooner.
-    const hold = weight(m) === 3 || weight(last) === 3 ? CLOSURE : HOLD;
+    const hold = weight(m) === 3 || weight(last) === 3 ? CLOSURE : most;
     if (m.at - last.at >= hold || last.shape === SHAPE.rest) kept.push(m);
     else if (weight(m) > weight(last)) { kept.pop(); if (kept.at(-1)?.shape !== m.shape) kept.push({...m, at: last.at}); }
   }
@@ -93,8 +113,31 @@ function calm(marks) {
 
 // Fits mouth shapes to real sound. `starts` holds the second each character begins, when
 // the voice service reports it; otherwise the shapes are spread between `from` and `to`.
-export function retime({marks, total}, {starts, from, to}) {
-  const ms = m => starts ? starts[m.char]*1000 : from + m.at/total*(to - from);
+export function retime({marks, total}, {starts, from, to, force}, text) {
+  // A letter with more than one shape spreads them over its time.
+  const ms = m => starts ? (starts[m.char] + (m.part ? m.part*Math.min(.3, (starts[m.char + 1] ?? starts[m.char] + .2) - starts[m.char]) : 0))*1000 : from + m.at/total*(to - from);
   // While the sound is still arriving, only the letters timed so far count.
-  return {marks: calm(marks.filter(m => !starts || starts[m.char] !== undefined).map(m => ({...m, at: ms(m)}))), total: to, ms: true};
+  const timed = marks.filter(m => !starts || starts[m.char] !== undefined).map(m => ({...m, at: ms(m)}));
+  return {marks: text && starts && force ? calm(listen(timed, starts, force, text), 95) : calm(timed), total: to, ms: true};
+}
+
+// What the spelling leaves out, from the sound itself. Arabic doesn't write its short vowels, so lips led by letters stay
+// nearly shut on "مُهم" while the voice is at its loudest. And where the voice stops, so do they.
+const VOWELS = new Set(['aa', 'ah', 'eh', 'ee', 'oh', 'oo', 'w', 'gut'].map(k => SHAPE[k])), BIN = 40, QUIET = .06;
+function listen(marks, starts, force, text) {
+  const loud = (a, b) => { const all = force.slice(Math.floor(a/BIN), Math.max(Math.floor(a/BIN) + 1, Math.ceil(b/BIN))); return all.length ? all.reduce((x, y) => x + y, 0)/all.length : 0; };
+  const out = [];
+  marks.forEach((m, i) => {
+    out.push(m);
+    const next = marks[i + 1]; if (!next || m.shape === SHAPE.rest || VOWELS.has(m.shape)) return;
+    const arabic = /\p{Script=Arabic}/u.test(text[m.char]), gap = next.at - m.at, hold = CLOSURE;
+    if (gap < (arabic ? 95 : 130) || arabic && VOWELS.has(next.shape) && gap < 150) return;
+    const how = loud(m.at + hold, next.at); if (how < .25) return;
+    out.push({at: m.at + hold, char: m.char, shape: how > .6 ? SHAPE.aa : SHAPE.eh});
+  });
+  // Three quiet pieces in a row are a pause. A single one is only a "t" or a "k".
+  const pauses = [];
+  force.forEach((f, k) => { if (f >= QUIET) return; const last = pauses.at(-1); if (last?.[1] === k) last[1]++; else pauses.push([k, k + 1]); });
+  const still = pauses.filter(([a, b]) => b - a >= 3).map(([a, b]) => [a*BIN, b*BIN]);
+  return [...out.filter(m => !still.some(([a, b]) => m.at >= a && m.at < b - BIN)), ...still.map(([at]) => ({at, shape: SHAPE.rest}))].sort((a, b) => a.at - b.at);
 }

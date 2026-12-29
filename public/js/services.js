@@ -210,6 +210,9 @@ class Speaker {
     this.queue = Promise.resolve(); this.loads = []; this.gen = 0; this.now = null;
   }
   // Whether he is on the phone, which changes how he sounds.
+  // On a call the sound goes through the phone effect, and the player's clock doesn't count the time it takes from there
+  // to the speakers. Wireless headphones can make that long.
+  get late() { const ctx = this.calling && line?.ctx; return ctx ? Math.min(300, ((ctx.outputLatency || 0) + (ctx.baseLatency || 0))*1000) : 0; }
   call(on) { this.calling = on; if (on && !phoneLine()) this.quips.forEach(q => this.shape(q)); }
   async shape(sound) { if (this.calling && !phoneLine() && sound.ended && sound.file) sound.phoned ??= await phoneCopy(sound.heard ?? sound.file).catch(() => null); sound.heard = null; return sound; }
   onLine(f) { this.lines = f; }

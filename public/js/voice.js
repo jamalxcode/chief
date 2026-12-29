@@ -4,9 +4,14 @@
 import {visemes, retime, shapeAt} from './visemes.js';
 import {languageOf} from './languages.js';
 import {CAST} from './persona.js';
+import {self} from './who.js';
 import {respell} from './brain.js';
 
 const SILENT_MS = 68;
+// How far ahead of the sound the lips are told to go, in ms. In people they open about a tenth of a second before the
+// voice swells, and the face takes some time to get there and to be drawn. FINE also has lips follow the sound where the
+// spelling leaves something out. For now it is on for Noura only.
+const FINE = self === 'noura', LEAD = FINE ? 140 : 45;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // Browsers don't say which of their voices are men's, so these go by name, best first.
@@ -53,7 +58,7 @@ export class Voice {
       if (beat && sound) {
         // This can come more than once for a line, as the rest of its sound arrives.
         const past = beat === this.current ? this.pos.ms + performance.now() - this.pos.at : 0;
-        beat.track = retime(beat.plain, sound); beat.force = sound.force; beat.tune = sound.tune; beat.lead = sound.lead;
+        beat.track = retime(beat.plain, sound, FINE && beat.spoken); beat.force = sound.force; beat.tune = sound.tune; beat.lead = sound.lead;
         beat.accents = (sound.accents ?? []).filter(a => a > past && a > (sound.lead ?? 0));
       }
       this.begin(beat);
@@ -78,7 +83,7 @@ export class Voice {
   say(turn, beat) {
     if (!turn.live) return;
     const spoken = this.respell(beat.text);
-    Object.assign(beat, {id: 'b' + (++this.count), spoken}); beat.plain = beat.track = visemes(spoken);
+    Object.assign(beat, {id: 'b' + (++this.count), spoken}); beat.plain = beat.track = visemes(spoken, FINE);
     const before = turn.beats.map(b => b.spoken).join(' ').slice(-300);
     // He draws breath before some of the long sentences, never before the first, which has to come at once.
     const ago = turn.beats.findLastIndex(b => b.breath);
@@ -106,7 +111,7 @@ export class Voice {
     if (this.muted || !this.tts?.quip || this.current) return 0;
     const sound = this.tts.quip(text, this.name, volume);
     if (!sound) return 0;
-    this.aside = {track: retime(visemes(text), sound), force: sound.force.map(f => f*volume), tune: sound.tune, at: performance.now()};
+    this.aside = {track: retime(visemes(text, FINE), sound, FINE && text), force: sound.force.map(f => f*volume), tune: sound.tune, at: performance.now()};
     return sound.to;
   }
   // How much of the line he is on is still to come, where its length is known.
@@ -173,9 +178,9 @@ export class Voice {
   }
 
   mouth() {
-    const b = this.current;
+    const b = this.current, late = FINE ? this.tts?.late ?? 0 : 0;
     if (!b && this.aside) {
-      const {track, force, tune, at} = this.aside, ms = performance.now() - at + 45;
+      const {track, force, tune, at} = this.aside, ms = performance.now() - at + LEAD - late;
       if (ms < track.total) return {...shapeAt(track, ms), force: force[Math.floor(ms/40)] ?? 0, ...swayAt(tune, ms)};
       this.aside = null;
     }
@@ -185,8 +190,8 @@ export class Voice {
     // The nod starts a little before the word it lands on.
     if (b.accents?.[0] < ms + 120) { b.accents.shift(); this.onAccent(); }
     // Lips lead the sound slightly, as they do in people.
-    const shape = shapeAt(b.track, (ms + 45) / (b.track.ms ? 1 : b.silent ? SILENT_MS : this.msPerUnit));
+    const shape = shapeAt(b.track, (ms + LEAD - late) / (b.track.ms ? 1 : b.silent ? SILENT_MS : this.msPerUnit));
     // The real sound says how much force each moment has, 0 to 1. Without it, he speaks evenly.
-    return b.force ? {...shape, force: b.force[Math.floor((ms + 45)/40)] ?? 0, ...swayAt(b.tune, ms)} : shape;
+    return b.force ? {...shape, force: b.force[Math.floor((ms + LEAD - late)/40)] ?? 0, ...swayAt(b.tune, ms)} : shape;
   }
 }
