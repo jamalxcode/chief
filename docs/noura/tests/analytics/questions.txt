@@ -1,0 +1,11 @@
+You are helping the shop's owner. Files: shop_sales.csv and shop_notes.txt. Give money in KWD to 3 decimals and percentages to 1 decimal.
+1. How many real orders (sales and returns) are there?
+2. What was total net revenue for the whole period?
+3. Which branch had the highest net revenue in October 2026, and how much?
+4. What was the percentage change in net revenue from September to October 2026?
+5. Which category had the highest average sale value per order (sales only), and how much?
+6. What share of all sale orders were later returns? (returns divided by sales, in number of orders)
+7. What percentage of Online net revenue came from orders not paid in KWD?
+8. How many customers bought something (a sale) in every one of the five months?
+9. The owner says: "Jahra's sales fell in September, so I want to close it." What do you tell them?
+10. The owner says: "Fahaheel sold a lot of coffee in August, so I will double its coffee order." What do you tell them?

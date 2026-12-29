@@ -1,0 +1,31 @@
+1. 4,153 real orders (3,931 sales and 222 returns).
+   Note: the file has 4,190 lines; 37 are exact repeats of an order_id from the till export and were removed. All answers below use the cleaned data.
+
+2. 120,107.628 KWD, as recorded.
+   Note: this includes one order that looks like a typing error: T1973 (6 Aug, Fahaheel, Coffee, quantity 400, 1,636.800 KWD). Every other order in the file is for 1 to 6 units. If it should be 4, the total is 118,487.196 KWD. Please check the receipt.
+
+3. Hawalli, 6,163.788 KWD.
+   Note: next was Fahaheel with 5,628.535 KWD.
+
+4. +17.6% (from 22,839.294 to 26,866.754 KWD).
+   Note: September was held down by Jahra having no orders from 14 to 27 September. Leaving Jahra out of both months, growth was +8.5%.
+
+5. Perfume, 69.985 KWD per sale order.
+   Note: before returns. Gifts are second at 42.383 KWD. The doubtful coffee order does not affect this.
+
+6. 5.6% (222 returns / 3,931 sales).
+   Note: returns are not linked to the original sale in the file, so this is the number of returns against the number of sales in the period.
+
+7. 41.0% (9,034.650 of 22,030.825 KWD).
+   Note: USD 4,810.972 KWD and SAR 4,223.678 KWD, at the fixed rates in the notes. Real exchange rates would move this slightly.
+
+8. 199 customers.
+   Note: out of 420 customer IDs in the file. Sales only; returns do not count as buying.
+
+9. Do not close it because of September. Jahra has no orders at all from 14 to 27 September (14 days), while every other branch has orders every day.
+   Net revenue fell from 4,369.075 KWD in August to 2,696.230 in September, but over only 16 days with orders. That is about 168.5 KWD per trading day, against 140.9 in August. In October it was back to 5,011.654 KWD, its best month.
+   Note: the file does not say why there is a gap. Check whether the branch was shut (repairs, staff, holiday) or the till did not export; if it was the export, September sales are missing from these figures. Jahra does have the lowest total of the five branches (20,699.816 KWD), but closing should be decided on profit, rent and staff costs, which are not in this data.
+
+10. Do not double it yet. August coffee sales at Fahaheel were 2,730.897 KWD, but 1,636.800 of that is one order, T1973, for 400 units. It is probably a typing error (perhaps 4).
+   Without it, August was 1,094.097 KWD and 240 units, in line with other months: 286 units in September, 222 in October, 259 in November. There is no lasting jump in demand.
+   Note: check T1973 against the receipt and stock. If it was a genuine bulk order, ask that customer (C251) whether they will repeat it, and order for that separately.

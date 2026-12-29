@@ -1,0 +1,5 @@
+Shop sales, 1 July to 30 November 2026. One line per order.
+unit_price is in the currency shown. Convert at 1 USD = 0.307 KWD and 1 SAR = 0.0818 KWD.
+type "sale" adds to revenue, "return" is money given back and subtracts.
+Net revenue = sales minus returns, in KWD. Growth compares net revenue.
+The till system sometimes exports the same order twice. order_id should be unique.

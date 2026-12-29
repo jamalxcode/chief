@@ -2,7 +2,13 @@
 
 The second character: who she is, how her pictures were made, what is planned for her, and why. It was written from the conversation of 29 December 2026, which is recorded [at the end](#the-conversation).
 
-**Where she stands on 29 December 2026.** Decided: her name, her voice, her story, her twelve languages and the order of her tests. Made: her 45 pictures. Being built, away from the live site: her face. Everything marked **Plan** below doesn't exist yet.
+**Where she stands at 16:45 on 29 December 2026.** Decided: her name, voice, story and twelve languages. Made: her 45 pictures, her face, her [CV](noura/cv/Noura-Labib-AI-Resume.pdf) and her [LinkedIn text](noura/linkedin.md). She has sat a [first round of tests](noura/tests/README.md) in all four subjects. She can't hold a conversation yet, and she isn't on the live site. Everything marked **Plan** below doesn't exist yet.
+
+| Look here | For |
+|---|---|
+| [`noura/cv/`](noura/cv/) | Her CV, and her profile photo with and without an "AI" badge |
+| [`noura/tests/`](noura/tests/README.md) | Her scores, answers and marking, and the tests we wrote |
+| [`noura/linkedin.md`](noura/linkedin.md) | Text for each part of a LinkedIn page |
 
 ## Who she is
 
@@ -61,22 +67,32 @@ They cover her feelings, her mouth shapes, five stages of a blink, four directio
 - Don't fade between an open and a closed mouth, because pale lips show through the opening. Move one picture's own pixels towards the other's shape. For "oo", move 27 towards 37; for "t", "d" and "n", 29 towards 30; for loud "ee", 25 towards 40. Each is 35 to 50% of the way.
 - Watch the step from half closed to almost closed, where her lashes swing from up to down.
 
-All of this was judged on still pictures. Movement may show gaps.
+These notes come from still pictures. Her face has since been built from them on another branch. There it talks, blinks and looks around, and passed the same face and eye checks as Chief's. It hasn't been tried on a real phone.
 
 ## The plan
 
 ### 1. Tests, then work
 
-**Plan.** Noura sits published tests openly as an AI, and her results decide what she is offered for. A formal exam isn't needed: the owner's rule is that a test marked by an AI or against an answer sheet is enough.
+Noura sits published tests openly as an AI, and her results decide what she is offered for. A formal exam isn't needed: the owner's rule is that a test marked by an AI or against an answer sheet is enough.
 
-The subjects are in the owner's order. The tests are Claude's suggestions, and the owner may send others.
+The first round is done, in the owner's order of subjects. The tests were chosen or written by Claude.
 
-| Order | Subject | Suggested test | Marked by |
-|---|---|---|---|
-| 1 | Languages and translation | [NTREX](https://github.com/MicrosoftTranslator/NTREX), news articles with human translations, in all twelve languages. Also [professional past papers](https://www.ciol.org.uk/certificate-translation-past-papers) where they exist. | A separate AI, against the human translation or the published criteria |
-| 2 | Personal assistant skills | A Scottish [Administration and IT exam](https://scotpapers.com/f/H_Admin_2026_Paper.pdf), May 2026 | The [official marking instructions](https://scotpapers.com/f/H_Admin_2026_Marking.pdf) |
-| 3 | Analytics | [DABstep](https://huggingface.co/blog/dabstep), data questions made for AI | Automatically, right or wrong |
-| 4 | Current news | A fresh weekly quiz, plus our own questions about Kuwait | The quiz's answers |
+| Order | Subject | Result |
+|---|---|---|
+| 1 | Languages and translation | Passed business translation in all twelve languages. On a professional Chinese past paper she got 106 and 104 out of 120 from two markers, where 72 is a pass. |
+| 2 | Personal assistant skills | 50 out of 50 on the written half of a Scottish office exam, or 49 from a harsher marker |
+| 3 | Analytics | 10 out of 10 on our own shop sales test. She found all three faults hidden in the data. |
+| 4 | Current news | 18 out of 20 on our own questions, with web search |
+
+**What that is worth.** AI marked it, no person has, and she may have seen the older papers before. A fluent speaker should check her in each language before paid work in it. [Her tests](noura/tests/README.md) has every score, the limits and the proof.
+
+**What it taught us**
+
+- **Say when a text looks wrong.** Twice a source text had a mistake. She guessed around one and copied the other, and mentioned neither. Suggested, not agreed yet: she does the job, then says in one line what looked wrong.
+- **Fresh texts make better tests.** She knew some public papers, so tests written that day are worth more.
+- **Test the marker too.** Serious mistakes were planted in Arabic and French papers. The marker caught all ten, but its marks stayed high, so only pass or fail means much.
+
+**Plan.** Still untested: speaking, listening, Kuwaiti dialect and the practical half of the office exam. The owner may also send tests.
 
 How to keep a test fair:
 
@@ -85,8 +101,6 @@ How to keep a test fair:
 - The paper, her answers and the marking are kept as proof.
 - Every score says that the AI behind her may have seen a public test before.
 - Papers are linked to, not copied here, since many need permission.
-
-The first test is English and Chinese business translation, in both directions. It was being prepared when this was written, and there is no score yet.
 
 ### 2. Twelve languages
 
@@ -112,22 +126,40 @@ The figures are the IMF's, [as listed on Wikipedia](https://en.wikipedia.org/wik
 - **Arabic jumps the queue** because it is her home language and her Kuwaiti voice is ready.
 - **Filipino and Bengali are almost tied.** Another listing of the IMF figures puts Bangladesh just ahead.
 - **It undercounts Arabic and Spanish,** which many countries speak, since only the biggest economy counts.
-- **ElevenLabs lists all twelve** for her voice model. Only Arabic and English have been tried.
+- **ElevenLabs lists all twelve** for her voice model. Only Arabic and English have been heard. She has passed written tests in all twelve.
 - **Each language needs three things:** speaking, hearing, and lip shapes for its writing. `visemes.js` doesn't know Chinese, Hindi or Bengali writing yet.
 - **A native speaker should listen once** to each language the owner doesn't speak.
 
 ### 3. Work
 
-**Plan.** Once she has results to show, she works openly as an AI assistant, or as more if her results support it.
+**Plan.** She works openly as an AI assistant, or as more if her results support it. Her focus is business.
 
+- **Her first job,** as Claude suggests: a week as the owner's own assistant, with emails, translations and meeting plans, before she works for anyone else. The owner hasn't answered yet.
 - **She could do** everyday translation, drafts, planning, meeting notes, research and data summaries, with a person checking anything important.
 - **She shouldn't do alone** certified translation, legal or medical work. Those need a licensed person.
 - **Someone answers for her.** An AI isn't a legal person, so whoever puts her to work is responsible. Check this, and the business licence, with a lawyer before she charges anyone.
 
+### 4. Before she can talk
+
+**Plan.** Her face and voice are ready separately. What is left:
+
+1. The Chief side checks her face.
+2. Her face, voice, story and her own memory are joined together.
+3. A way to open her without changing Chief's page.
+4. The owner tries her and says yes. Then she goes live in Arabic and English.
+5. The other ten languages follow.
+
+## LinkedIn
+
+The owner first parked this, then came back to it the same afternoon: "we will build her qualifications on linkedin also".
+
+- **The rule about real people.** LinkedIn's terms allow a personal profile only for yourself, a real person. An honest AI profile can still be removed, and could put the owner's account at risk.
+- **Claude's advice** is a company page run from the owner's own profile, with each score posted there next to who marked it and the proof. The owner asked for text for the profile she has now. The [text](noura/linkedin.md) fits both.
+- **Her photo** is her warm smile. There is one with an "AI" badge and one without. The owner wanted the badge off her CV, where her name and first line still say she is an AI.
+- **Her CV** gives no name for the owner. It leaves out the public analytics quiz, because she remembered most of the answers.
+
 ## Parked for later
 
-- **Her LinkedIn page.** The owner: "lets do linkedin later". It needs filling in and a photo that matches her face. First check LinkedIn's current rules on pages for made-up people; a company page may be safer.
-- **Results on LinkedIn.** The owner's idea is to post the tests she passes there, worded by the honesty rule.
 - **Head turns,** pictures 53 to 62. Only if she needs them.
 
 ## Why each thing was decided
@@ -142,6 +174,8 @@ The figures are the IMF's, [as listed on Wikipedia](https://en.wikipedia.org/wik
 | An invented woman who says she is an AI | The owner: "she's made up, and also i make it clear that she is AI". No real person's name, face or story is used. |
 | v4 Turbo for her voice | For Chief, only the v4 models sounded Kuwaiti to the owner. |
 | Kuwaiti, the job joke, and knowing Chief | Claude's guesses, shown as guesses. The owner approved the story with them in. |
+| No badge on the CV photo | The owner asked. The words beside it still say she is an AI. |
+| Empty sections stay empty on LinkedIn | She has no education, certificates or awards, so there is nothing true to write. |
 | Practice tests, not real exams | Most are meant for people, so a certificate in her name could be cancelled. An open score can be checked by anyone. |
 | Languages first | The owner: "languages are always useful, people need translators". |
 | Twelve languages | The ten most spoken in the world, plus Russian and Filipino, which the owner added. |
@@ -250,3 +284,39 @@ Claude sorted all twelve, and kept Arabic alongside English for the build.
 **16:03, this page**
 
 > **Owner:** save ideas and convo and train of though to repo
+
+The page was saved on a side branch. Asked whether it should go on the repo's main page too, the owner chose to keep it where it was.
+
+**16:14, her first results**
+
+Claude chose English and Chinese to start with, and reported a pass on a real professional paper, with the limits beside it.
+
+> **Owner:** whats next ?
+
+By then she had passed all twelve languages. Claude listed her other tests and the steps to going live, and suggested a week as the owner's own assistant as her first job.
+
+**16:20, LinkedIn again**
+
+> **Owner:** we will build her qualifications on linkedin also
+
+Claude looked up the rules, found that personal profiles are only for real people, and suggested a company page.
+
+> **Owner:** give me a noura profile photo for linkedin
+
+> **Owner:** give me info for these sections for noura's profile
+
+Claude wrote text for the sections she had something true for, and left the rest empty. The other three subjects were finished by then, so their scores went in.
+
+**16:33, her CV**
+
+> **Owner:** give me a resume to upload in pdf
+
+> **Owner:** remove ai label from photo, and try again
+
+**16:40, talking**
+
+> **Owner:** is noura ready to talk ?
+
+Not yet. Her face and voice were ready, but not joined together.
+
+> **Owner:** update repo with cv and ideas and tests for noura
