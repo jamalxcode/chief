@@ -59,7 +59,7 @@ Eyes closed. Used in every blink. It matters more than any other edit.
 ```
 Edit the attached photo. Close both her eyes gently, as in the middle of a blink. The upper lids come all the way down and meet the lower lids in a soft downward curve, with the lashes resting below. The lids are smooth, not squeezed, and the eyebrows and mouth stay exactly where they are.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -71,7 +71,7 @@ Mouth wide open, loud "aa"
 ```
 Edit the attached photo. Open her mouth wide as if saying a loud "aa", about three fingers high. The jaw drops straight down, the upper teeth show a little, and the tongue lies low and flat. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -83,7 +83,7 @@ Big real laugh. Chief's first laugh had no smile in the eyes and had to be repla
 ```
 Edit the attached photo. Give her a big, real laugh: mouth open, upper teeth showing, cheeks pushed up, and eyes narrowed and squeezed by the cheeks, with small natural creases beside them. The irises are still visible. She laughs towards the camera. The head does not tip back.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -95,7 +95,7 @@ Listening, eyes wide and clear. Her eyeballs in every other expression are taken
 ```
 Edit the attached photo. Make her look attentive and interested: eyebrows raised a little and both eyes opened slightly wider than normal, so the whole round iris can be seen, with a clean white on each side and a small light reflection in each eye. The lips stay closed and relaxed. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -111,7 +111,7 @@ At rest. The face she wears most of the time.
 ```
 Edit the attached photo. Make her face calm, awake and friendly, not smiling: relaxed forehead, relaxed lips, the corners of the mouth level. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -123,7 +123,7 @@ Gentle, closed-lip smile
 ```
 Edit the attached photo. Give her a small, kind smile with the lips closed: the corners of the mouth lift, the cheeks rise a little, the forehead relaxes and the eyes look soft and warm. No teeth show. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -135,7 +135,7 @@ Warm smile
 ```
 Edit the attached photo. Give her a warm, welcoming smile with the upper teeth showing. The cheeks lift and the smile reaches her eyes. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -147,7 +147,7 @@ Amused
 ```
 Edit the attached photo. Make her look amused, as if she just heard something funny: an open, lively smile, slightly stronger on one side, and bright eyes. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -159,7 +159,7 @@ Thinking. Don't copy Chief's eyes here. Looking up gave him a drooping eye, and 
 ```
 Edit the attached photo. Make her look as if she is thinking something over: lips closed, pressed together and clearly pushed to one side of her face, and both eyebrows clearly lifted. No frown, no lowered eyebrows, not angry. The new expression must be clearly visible next to the attached photo. She still looks straight into the camera, not up and not away.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -171,7 +171,7 @@ Focused
 ```
 Edit the attached photo. Make her look focused, as if reading something small: the lower eyelids tighten so both eyes narrow by about a quarter, and the eyebrows draw together with a faint crease between them. The lips are closed and firm. Concentrating, not angry. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -183,7 +183,7 @@ Small surprise
 ```
 Edit the attached photo. Make her look pleasantly surprised: both eyebrows clearly raised, eyes wider so the whole iris shows, and lips parted with a small dark gap between them. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -195,7 +195,7 @@ Big surprise. Chief's first surprise was too weak and had to be replaced.
 ```
 Edit the attached photo. Make her look truly surprised: eyebrows high, both eyes wide open equally with the whole iris visible, mouth open in a soft oval. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -207,7 +207,7 @@ Caring, worried for you
 ```
 Edit the attached photo. Make her look caring and concerned for someone she loves: the inner ends of both eyebrows clearly rise and draw together, small lines appear in the middle of the forehead, the eyes are soft and the lips are closed and gently pressed. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -219,7 +219,7 @@ Sad
 ```
 Edit the attached photo. Make her look clearly sad: the inner ends of both eyebrows rise, the upper lids are heavy, the corners of the mouth turn down and the lower lip pushes up slightly. No tears. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -231,7 +231,7 @@ Questioning
 ```
 Edit the attached photo. Make her look doubtful and curious: the eyebrow on the left side of the picture is raised high with a crease above it, the other eyebrow stays low, and the lips are closed with a small smile on one side. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -243,7 +243,7 @@ Serious
 ```
 Edit the attached photo. Make her look serious and firm, as when giving important news: the eyebrows lower slightly and are level, the eyes are steady and direct, and the lips are closed and pressed together. Not angry. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -255,7 +255,7 @@ Proud of you
 ```
 Edit the attached photo. Make her look proud of someone she loves: a wide closed-lip smile, cheeks clearly lifted, eyes narrowed by the smile, and eyebrows slightly raised. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -267,7 +267,7 @@ Shy
 ```
 Edit the attached photo. Make her look shy and flattered: she is holding back a smile, with the lips pressed inwards, the corners of the mouth tucked up, the cheeks raised with a light blush, and the inner ends of the eyebrows lifted. The new expression must be clearly visible next to the attached photo. She still looks into the camera. Her head does not tilt or drop.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -279,7 +279,7 @@ Playful, teasing
 ```
 Edit the attached photo. Make her look playful, as if teasing a friend: a clear closed-lip smirk with the corner of the mouth on the right side of the picture pulled up and that cheek raised, the eyebrow on the same side raised, and the eyes slightly narrowed. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -291,7 +291,7 @@ Not impressed
 ```
 Edit the attached photo. Make her look unimpressed in a funny way: the lips are pressed into a flat straight line with the corners pulled slightly back, both upper eyelids are lowered by about a third, and the eyebrows are flat and level. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -307,7 +307,7 @@ M, B, P
 ```
 Edit the attached photo. Close her lips lightly together, as if about to say "m". No smile. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -319,7 +319,7 @@ AH
 ```
 Edit the attached photo. Open her mouth as if saying "ah" in normal talking, about two fingers high, jaw dropped, lips relaxed, tongue low. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -331,7 +331,7 @@ EH
 ```
 Edit the attached photo. Open her mouth as if saying "eh", about one finger high and slightly wide, with the edges of the upper teeth showing. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -343,7 +343,7 @@ EE
 ```
 Edit the attached photo. Stretch her lips sideways as if saying "ee", teeth almost touching and both rows just visible. It is speech, not a smile: the cheeks stay down. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -355,7 +355,7 @@ OH
 ```
 Edit the attached photo. Round her lips as if saying "oh": an open oval, taller than it is wide, dark inside, no teeth showing. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -367,7 +367,7 @@ OO
 ```
 Edit the attached photo. Push her lips forward into a small round opening, as if saying "oo", no teeth showing. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -379,7 +379,7 @@ F, V
 ```
 Edit the attached photo. Rest her upper front teeth on her lower lip, as if saying "f". The upper lip lifts just enough to show the teeth. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -391,7 +391,7 @@ TH (ث ذ ظ). In Chief's the tongue can hardly be seen. Look for it.
 ```
 Edit the attached photo. Part her lips and put the tip of her tongue between her upper and lower front teeth, as if saying "th". The pink tongue tip is clearly visible. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -403,7 +403,7 @@ S, Z
 ```
 Edit the attached photo. Bring her teeth together with the lips slightly open and relaxed, as if saying "s". A narrow, even line of teeth shows. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -415,7 +415,7 @@ SH, CH, J
 ```
 Edit the attached photo. Push her lips forward and flare them slightly, teeth close together and just visible, as if saying "sh". Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -427,7 +427,7 @@ L. Look for the lifted tongue.
 ```
 Edit the attached photo. Open her mouth about one finger and lift the tip of her tongue to touch just behind the upper front teeth, as if saying "l". The underside of the tongue is visible. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -439,7 +439,7 @@ T, D, N
 ```
 Edit the attached photo. Part her lips slightly, teeth just apart, with the tongue pressed behind the upper teeth, as if saying "n". Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -451,7 +451,7 @@ R. Chief's R, K and throat shapes look almost alike. Hers should differ.
 ```
 Edit the attached photo. Open her mouth slightly with the lips a little rounded and pushed forward, as if saying "r". The opening is small and the lower teeth are hidden. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -463,7 +463,7 @@ K, G, Q
 ```
 Edit the attached photo. Open her mouth about half a finger, lips relaxed and neither wide nor round, as if saying "k". The tongue is pulled back and the front of the mouth looks empty. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -475,7 +475,7 @@ Throat sounds (خ غ ح ع). Very common in Kuwaiti.
 ```
 Edit the attached photo. Open her mouth about one and a half fingers with the jaw low and the lips relaxed, as if saying the Arabic throat sound "kh". The tongue sits low and far back. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -487,7 +487,7 @@ W (و)
 ```
 Edit the attached photo. Pucker her lips tightly forward with only a tiny opening, as if starting to say "w". Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -499,7 +499,7 @@ Strong M. The next four come in when she talks louder.
 ```
 Edit the attached photo. Press her lips firmly together, as if saying "mmm" with force. The lips are partly tucked in. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -511,7 +511,7 @@ Strong F
 ```
 Edit the attached photo. Bite her lower lip clearly with her upper front teeth, as if saying "fff" with force. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -523,7 +523,7 @@ Strong EE
 ```
 Edit the attached photo. Stretch her lips wide as if saying a loud "ee", with both rows of teeth clearly visible and nearly touching. The teeth are even and natural. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -535,7 +535,7 @@ Strong OO
 ```
 Edit the attached photo. Push her lips far forward into a clear round "oo", with a dark round opening about one finger wide. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -551,7 +551,7 @@ Lids a quarter down. If your tool can't tell the three lid pictures apart, send 
 ```
 Edit the attached photo. Lower both her upper eyelids by one quarter, equally, as at the very start of a blink. The lids keep their natural curve and carry their lashes. The lower lids do not move, and this is not a squint.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -563,7 +563,7 @@ Lids half down
 ```
 Edit the attached photo. Lower both her upper eyelids by half, equally, as in the middle of a blink. The lids keep their natural curve and carry their lashes, and half of each iris is still visible. The lower lids do not move, and this is not a squint.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -575,7 +575,7 @@ Lids almost closed
 ```
 Edit the attached photo. Lower both her upper eyelids until only a thin curved line of eye shows, equally in both eyes, as just before a blink closes. The lashes point down. The lower lids do not move, and this is not a squint.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -587,7 +587,7 @@ Eyes closed, smiling. For a blink or a laugh while she smiles.
 ```
 Edit the attached photo. Give her a warm smile showing the upper teeth, and close both eyes softly, with the cheeks lifting the lower lids.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -599,7 +599,7 @@ Looks to the left of the picture
 ```
 Edit the attached photo. Move only her eyes to look towards the left edge of the picture, a comfortable distance and not to the extreme. Both irises move by the same amount and both eyes stay equally open. Her head does not turn at all.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -611,7 +611,7 @@ Looks to the right of the picture
 ```
 Edit the attached photo. Move only her eyes to look towards the right edge of the picture, a comfortable distance and not to the extreme. Both irises move by the same amount and both eyes stay equally open. Her head does not turn at all.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -623,7 +623,7 @@ Looks down
 ```
 Edit the attached photo. Move only her eyes to look down, as if at a phone in her hand. The upper lids follow the eyes down naturally and equally, and part of each iris is still visible. Her head does not drop at all.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -635,7 +635,7 @@ Looks up. Chief's drooping eye came from this look, so check both lids.
 ```
 Edit the attached photo. Move only her eyes to look slightly up. The upper lids rise with them equally, and neither eye droops. Her head does not tip back at all.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -651,7 +651,7 @@ Smiling "ah"
 ```
 Edit the attached photo. Make her say "ah" while smiling warmly: mouth open about one and a half fingers, corners of the mouth pulled up, upper teeth showing, cheeks lifted, eyes smiling. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -663,7 +663,7 @@ Smiling "ee"
 ```
 Edit the attached photo. Make her say "ee" while smiling warmly: lips wide, teeth nearly touching, cheeks lifted, eyes smiling. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -675,7 +675,7 @@ Smiling "m"
 ```
 Edit the attached photo. Make her say "m" while smiling warmly: lips closed together, corners pulled up, cheeks lifted, eyes smiling. She looks straight into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -691,7 +691,7 @@ Turned left: calm. Turn less than Chief does here.
 ```
 Edit the attached photo. Turn only her head very slightly, about 10 degrees, so her nose points a little towards the left edge of the picture. Her expression stays neutral. Her shoulders, neckline and top do not move and still face the camera. Her eyes look into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -703,7 +703,7 @@ Turned right: calm. Turn less than Chief does here.
 ```
 Edit the attached photo. Turn only her head very slightly, about 10 degrees, so her nose points a little towards the right edge of the picture. Her expression stays neutral. Her shoulders, neckline and top do not move and still face the camera. Her eyes look into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -715,7 +715,7 @@ Turned left: smiling
 ```
 Edit the attached photo. Turn only her head very slightly, about 10 degrees, so her nose points a little towards the left edge of the picture. She has a warm smile with the upper teeth showing. Her shoulders, neckline and top do not move and still face the camera. Her eyes look into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -727,7 +727,7 @@ Turned left: "aa"
 ```
 Edit the attached photo. Turn only her head very slightly, about 10 degrees, so her nose points a little towards the left edge of the picture. Her mouth is wide open, as if saying a loud "aa". Her shoulders, neckline and top do not move and still face the camera. Her eyes look into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -739,7 +739,7 @@ Turned left: "m"
 ```
 Edit the attached photo. Turn only her head very slightly, about 10 degrees, so her nose points a little towards the left edge of the picture. Her lips are closed together, as if saying "m". Her shoulders, neckline and top do not move and still face the camera. Her eyes look into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -751,7 +751,7 @@ Turned left: eyes closed
 ```
 Edit the attached photo. Turn only her head very slightly, about 10 degrees, so her nose points a little towards the left edge of the picture. Both her eyes are gently closed, as in a blink. Her shoulders, neckline and top do not move and still face the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -763,7 +763,7 @@ Turned right: smiling
 ```
 Edit the attached photo. Turn only her head very slightly, about 10 degrees, so her nose points a little towards the right edge of the picture. She has a warm smile with the upper teeth showing. Her shoulders, neckline and top do not move and still face the camera. Her eyes look into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -775,7 +775,7 @@ Turned right: "aa"
 ```
 Edit the attached photo. Turn only her head very slightly, about 10 degrees, so her nose points a little towards the right edge of the picture. Her mouth is wide open, as if saying a loud "aa". Her shoulders, neckline and top do not move and still face the camera. Her eyes look into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -787,7 +787,7 @@ Turned right: "m"
 ```
 Edit the attached photo. Turn only her head very slightly, about 10 degrees, so her nose points a little towards the right edge of the picture. Her lips are closed together, as if saying "m". Her shoulders, neckline and top do not move and still face the camera. Her eyes look into the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
@@ -799,7 +799,7 @@ Turned right: eyes closed
 ```
 Edit the attached photo. Turn only her head very slightly, about 10 degrees, so her nose points a little towards the right edge of the picture. Both her eyes are gently closed, as in a blink. Her shoulders, neckline and top do not move and still face the camera.
 
-Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same hair or hijab with nothing moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
+Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size and her neck starts from the same place. Her shoulders do not move. Do not zoom.
 
 Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as in the attached photo: do not sharpen them, do not add texture and do not retouch them. Natural even teeth where they show. Square, the same size as the attached photo. No text, no border, one picture only.
 ```
