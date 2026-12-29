@@ -365,7 +365,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 OO
 
 ```
-Edit the attached photo. Shape her mouth as if saying "oo", as in "food": the lips are pushed forward and rounded, with a small round dark opening about as wide as a pencil. No teeth show, and the whole mouth is much narrower than in the attached photo. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if saying "oo", as in "food": the lips are pushed forward and rounded, with a round dark opening about half a finger high and half a finger wide. It is open, not a kiss. No teeth show, and the whole mouth is much narrower than in the attached photo. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -482,7 +482,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 
 ### her-37-say-w.png
 
-W (و)
+W (و). Done. The first try at 27 is used here.
 
 ```
 Edit the attached photo. Shape her mouth as if starting to say "w": the lips are puckered tightly forward, almost as for a small kiss, with only a tiny opening like a pinhole. No teeth show. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
