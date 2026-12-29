@@ -394,7 +394,7 @@ async function herPage(request, env) {
   const page = await env.ASSETS.fetch(new URL('/', request.url));
   if (!page.ok) return page;
   const html = (await page.text()).replace('<html ', '<html data-self="noura" ').replace(/<meta name="claude:search"[^>]*>\n?/, '').replace('<title>Chief<', '<title>Noura<').replace('<h1>Chief<', '<h1>Noura<').replace('content="Chief"', 'content="Noura"')
-    .replace('href="manifest.webmanifest"', 'href="noura.webmanifest"').replace(/href="icons\//g, 'href="icons/noura-').replace('<h2>Chief<', '<h2>Noura<').replace('<b>Chief<', '<b>Noura<');
+    .replace('href="manifest.webmanifest"', 'href="noura.webmanifest"').replaceAll('="icons/', '="icons/noura-').replace('<h2>Chief<', '<h2>Noura<').replace('<b>Chief<', '<b>Noura<');
   return new Response(html, {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache'}});
 }
 
