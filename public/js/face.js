@@ -122,6 +122,8 @@ void main(){float w[6]; float sum=0.;
     float own=max(pow(clamp((m.g-(c.r+c.g+c.b)/3.-.02)/(m.g-.27),0.,1.),.85),clamp((hi-lo-.05)/.15,0.,1.));
     float a=max(own*m.b,m.r);
     vec4 him=vec4(max(c-(1.-a)*m.g,0.),a);
+    // The photo's very top edge has no room to blend, and showed as a dotted line over hair that comes close to it.
+    him*=step(.0015,v01.y);
     // Turned well to one side, he comes from photos of him turned: calm, smiling, saying aa or mm, eyes closed.
     // vt.z is where they always show: hair, ears, cheeks and jaw. His features come from them too, as far as
     // one of the five fits what his face is doing (g.w is the part that none does). vt.w is his neck.

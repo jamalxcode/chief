@@ -1,5 +1,8 @@
+import {KEEP, self} from './who.js';
+import {herWords} from './her-words.js';
+
 // The page in Arabic. English text is its own key, so anything missing here still shows in English.
-const AR = {
+export const AR = {
   'New: his head moves with his voice, and he looks at you and blinks like a person.': 'الجديد: راسه يتحرك مع صوته، ويطالعك ويرمش مثل الناس.',
   'Wherever he likes': 'على كيفه', 'Parked car': 'بالسيارة', 'Café': 'بالكافيه', 'Balcony': 'بالبلكونة',
   'Have him ring you at a time': 'خله يدق عليك بوقت معين', 'Or just ask him: “ring me at nine tonight”.': 'أو قول له: "دق علي الليلة الساعة تسع".',
@@ -102,10 +105,11 @@ const AR = {
 };
 export const LANGUAGES = {en: 'English', ar: 'العربية'};
 let page = null;
-try { page = JSON.parse(localStorage.getItem('chief.page')); } catch {}
+try { page = JSON.parse(localStorage.getItem(KEEP + 'page')); } catch {}
 if (!LANGUAGES[page]) page = navigator.language.startsWith('ar') ? 'ar' : 'en';
 export const language = page;
-export const t = (text, ...parts) => (page === 'ar' && AR[text] || text).replace(/\{(\d)\}/g, (_, i) => parts[i]);
+const words = text => page === 'ar' && AR[text] || text;
+export const t = (text, ...parts) => (self === 'noura' ? herWords(text, page, words(text)) : words(text)).replace(/\{(\d)\}/g, (_, i) => parts[i]);
 
 // Everything written in index.html that has a data-t.
 document.documentElement.lang = page; document.documentElement.dir = page === 'ar' ? 'rtl' : 'ltr';

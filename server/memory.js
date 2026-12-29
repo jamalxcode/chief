@@ -48,7 +48,9 @@ export class Memory {
 export async function memory(request, env, slow) {
   const no = (code, status) => Response.json({code}, {status, headers: {'cache-control': 'no-store'}});
   if (!env.MEMORY) return no('not_set_up', 503);
-  const {kind, id, code, ...sent} = await request.json(), ask = (name, body) => env.MEMORY.get(env.MEMORY.idFromName(name)).fetch('https://memory', {method: 'POST', body: JSON.stringify(body)});
+  const {kind, id, code, ...sent} = await request.json(), // Noura's memories have names of their own, so a code from one never opens the other.
+    own = new URL(request.url).searchParams.get('self') === 'noura' ? 'noura:' : '',
+    ask = (name, body) => env.MEMORY.get(env.MEMORY.idFromName(own + name)).fetch('https://memory', {method: 'POST', body: JSON.stringify(body)});
   if (kind === 'join') {
     if (await slow()) return no('rate_limited', 429);
     if (!/^\d{6}$/.test(code)) return no('wrong_code', 400);

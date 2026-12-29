@@ -9,6 +9,8 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {chromium} from 'playwright';
 
+// With NOURA=1 it is Noura's page that is watched instead of his.
+const NOURA = !!process.env.NOURA;
 const TYPES = {html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', webp: 'image/webp'};
 
 // How far each measure may go. They were set from a face that looks right, and turn away the two versions
@@ -140,7 +142,7 @@ async function watch({talk, seed, sheet}) {
 export async function check({root = new URL('../public/', import.meta.url), seed = 7, sheet = false} = {}) {
   const http = createServer(async (q, r) => {
     const path = q.url === '/' ? 'index.html' : q.url.slice(1).split('?')[0];
-    try { const b = await readFile(new URL(path, root)); r.setHeader('content-type', TYPES[path.split('.').pop()] ?? 'text/plain'); r.end(b); } catch { r.statusCode = 404; r.end(); }
+    try { const b = NOURA && path === 'index.html' ? (await readFile(new URL(path, root), 'utf8')).replace('<html ', '<html data-self="noura" ') : await readFile(new URL(path, root)); r.setHeader('content-type', TYPES[path.split('.').pop()] ?? 'text/plain'); r.end(b); } catch { r.statusCode = 404; r.end(); }
   }).listen(0);
   const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
   try {

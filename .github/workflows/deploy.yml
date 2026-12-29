@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm}
       - run: npm ci
-      - run: node --test test/server.test.mjs
+      - run: node --test test/server.test.mjs test/noura.test.mjs
 
       # Watches his face through a whole scripted conversation. If it folds, jumps or loses its shape
       # anywhere, he doesn't go live.
@@ -26,6 +26,8 @@ jobs:
           npx playwright install --with-deps chromium
           node tools/face_check.mjs "$RUNNER_TEMP/face"
           node tools/eye_check.mjs
+          NOURA=1 node tools/face_check.mjs "$RUNNER_TEMP/face/noura"
+          NOURA=1 node tools/eye_check.mjs
       - uses: actions/upload-artifact@v4
         if: success() || failure()
         with: {name: face, path: "${{ runner.temp }}/face", if-no-files-found: ignore, retention-days: 14}

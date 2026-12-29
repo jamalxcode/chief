@@ -23,6 +23,9 @@ near=cv2.dilate((raw>.3).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_EL
 core=cv2.GaussianBlur(core,(0,0),2.5);near=cv2.GaussianBlur(near,(0,0),4)
 if '--pale' in sys.argv:
     line=np.clip((cv2.GaussianBlur(raw,(0,0),2.5)-.72)/.26,0,1);low=np.clip((yy*1254-600)/60,0,1)
+    # not along her dark top, which stands out from the grey by itself: the outline would leave it a black edge
+    top=cv2.dilate(((dark>.75)&(yy*1254>800)&(raw>.5)).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(25,25))).astype(np.float32)
+    low=low*(1-cv2.GaussianBlur(top,(0,0),5))
     core=core*(1-low)+line*low;near=near*(1-low)+line*low
 a=np.maximum(own*near,core)
 np.save('a.npy',a.astype(np.float32))

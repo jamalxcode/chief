@@ -49,3 +49,10 @@ test('his face is told in a word or three', async () => {
   const {feel} = {feel: async text => (await post('feel', {text}, cookie)).json()};
   assert.deepEqual(await feel('طاح أخوي'), {mood: 'soft'}); assert.equal((await post('feel', {text: ''}, cookie)).status, 400); assert.equal((await post('feel', {text: 'x'})).status, 401);
 });
+
+test('a code from Noura’s memory never opens Chief’s, nor his hers', async () => {
+  const hers = async body => { const r = await post('memory?self=noura', body, cookie); return {status: r.status, ...await r.json()}; };
+  const {id} = await hers({kind: 'start', notes: [cat]}), his = await ask({kind: 'start', notes: [work]});
+  assert.equal((await ask({kind: 'sync', id, notes: []})).code, 'gone'); assert.equal((await hers({kind: 'sync', id: his.id, notes: []})).code, 'gone');
+  const {code} = await hers({kind: 'code', id}); assert.equal((await ask({kind: 'join', code})).code, 'wrong_code'); assert.equal((await hers({kind: 'join', code})).id, id);
+});

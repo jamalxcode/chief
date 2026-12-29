@@ -389,16 +389,25 @@ async function hear(request, env) {
   return r.status === 401 || r.status === 403 ? fail('no_ears', 503) : r.status === 429 ? fail('rate_limited', 429) : fail('unavailable', 502);
 }
 
+// Noura's page is Chief's with her name on it: see public/js/who.js. Nothing on his page leads to it.
+async function herPage(request, env) {
+  const page = await env.ASSETS.fetch(new URL('/', request.url));
+  if (!page.ok) return page;
+  const html = (await page.text()).replace('<html ', '<html data-self="noura" ').replace(/<meta name="claude:search"[^>]*>\n?/, '').replace('<title>Chief<', '<title>Noura<').replace('<h1>Chief<', '<h1>Noura<').replace('content="Chief"', 'content="Noura"')
+    .replace('href="manifest.webmanifest"', 'href="noura.webmanifest"').replace(/href="icons\//g, 'href="icons/noura-').replace('<h2>Chief<', '<h2>Noura<').replace('<b>Chief<', '<b>Noura<');
+  return new Response(html, {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache'}});
+}
+
 export default {
   async fetch(request, env) {
-    const {pathname} = new URL(request.url), route = `${request.method} ${pathname}`;
+    const {pathname} = new URL(request.url), route = `${request.method} ${pathname}`, who = selfOf(request);
     try {
       if (route === 'GET /api/config') return json({
         chief: true,
         open: await allowed(request, env),
         voices: voices(env),
-        voiceId: selfOf(request).voice(env),
-        calls: !!env.CALLS,
+        voiceId: who.voice(env),
+        calls: !who.her && !!env.CALLS,        // a browser has room for one of them to ring it while the page is closed
         memory: !!env.MEMORY,
         missing: ['ACCESS_CODE', 'ANTHROPIC_API_KEY'].filter(k => !env[k]),
       });
@@ -409,6 +418,8 @@ export default {
         if (await limited(env.TALK_LIMIT, request)) return fail('rate_limited', 429);
         return await paid(request, env);
       }
+      if (route === 'GET /noura/') return Response.redirect(new URL('/noura', request.url), 301);
+      if (route === 'GET /noura' && env.ASSETS) return await herPage(request, env);
       return fail('not_found', 404);
     } catch (e) {
       if (e instanceof SyntaxError || e instanceof TypeError) return fail('invalid', 400);

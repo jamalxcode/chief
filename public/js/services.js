@@ -3,6 +3,7 @@
 // in the same shape, so the rest of the page doesn't care which it has.
 
 import {Tone} from './tone.js';
+import {api, self} from './who.js';
 import {eyes, keep} from './camera.js';
 import {sounds, throughPhone, phoneCopy} from './line.js';
 
@@ -49,18 +50,18 @@ export async function connect(askForCode) {
     const use = name => window.claude.use(name).catch(() => null);
     return {brain: use('sample'), tts: use('tts'), ears: use('dictation'), voices: ['rounded', 'buttery', 'glassy', 'airy'], where: 'claude'};
   }
-  const config = await fetch('api/config').then(r => r.ok ? r.json() : null).catch(() => null);
+  const config = await fetch(api('api/config')).then(r => r.ok ? r.json() : null).catch(() => null);
   if (!config?.chief) return {brain: null, tts: null, ears: null, voices: [], where: 'nowhere'};
   if (config.missing.length) return {brain: null, tts: null, ears: null, voices: [], where: 'unfinished', missing: config.missing};
   if (!config.open) await askForCode(code => post('api/login', {code}));
   const tts = config.voices.length ? new Speaker(config.voiceId) : null;
-  return {brain: brain(tts), tts, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null, guesses, feel, opening, whose, live: body => post('api/life', body).then(r => r.json()), memory: config.memory ? body => post('api/memory', body).then(r => r.json()) : null};
+  return {brain: brain(tts), tts, ears: findEars(), voices: config.voices, where: 'own', eyes: eyes(), calls: config.calls ? calls() : null, guesses, feel, opening, whose, live: self === 'chief' ? body => post('api/life', body).then(r => r.json()) : null, memory: config.memory ? body => post('api/memory', body).then(r => r.json()) : null};
 }
 
 // ElevenLabs listens if its key allows, since it knows Kuwaiti better; otherwise the browser does.
 async function findEars() {
   if (window.AudioWorkletNode && navigator.mediaDevices) {
-    const {ready} = await fetch('api/hear').then(r => r.json()).catch(() => ({}));
+    const {ready} = await fetch(api('api/hear')).then(r => r.json()).catch(() => ({}));
     if (ready) return new Listener();
   }
   return Ears.create();
@@ -76,7 +77,7 @@ function back() {
   return returning ??= (async () => {
     const from = performance.now();
     for (let pause = 700; performance.now() - from < WAIT_FOR_NET; pause = Math.min(6000, pause*1.5)) {
-      const ok = await fetch('api/config', {cache: 'no-store', signal: AbortSignal.timeout(6000)}).then(r => r.ok, () => false);
+      const ok = await fetch(api('api/config'), {cache: 'no-store', signal: AbortSignal.timeout(6000)}).then(r => r.ok, () => false);
       if (ok) { net.up = true; net.on(true); return; }
       await new Promise(r => { setTimeout(r, pause); addEventListener('online', r, {once: true}); });
     }
@@ -96,7 +97,7 @@ async function ask(url, init = {}) {
 }
 
 async function post(url, body, signal) {
-  const r = await ask(url, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), signal});
+  const r = await ask(api(url), {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), signal});
   if (r.ok) return r;
   const {code} = await r.json().catch(() => ({}));
   throw {code: code ?? 'unavailable'};
@@ -189,13 +190,13 @@ function brain(tts) {
 const guesses = (text, at, language, own) => post('api/fix', {text, at, language, own}).then(r => r.json()).then(({words}) => words);
 
 // How what you are saying feels, in a word for his face. It is late or it isn't there; nothing waits for it.
-const feel = text => fetch('api/feel', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text}), signal: AbortSignal.timeout(2500)}).then(r => r.ok ? r.json() : null);
+const feel = text => fetch(api('api/feel'), {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text}), signal: AbortSignal.timeout(2500)}).then(r => r.ok ? r.json() : null);
 
 // What kind of moment your words make, for his first reaction, or null. Late is no use, so it isn't waited for long.
-const opening = ask => fetch('api/open', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(ask), signal: AbortSignal.timeout(2500)}).then(r => r.ok ? r.json() : null).then(r => r?.kind ?? null, () => null);
+const opening = ask => fetch(api('api/open'), {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(ask), signal: AbortSignal.timeout(2500)}).then(r => r.ok ? r.json() : null).then(r => r?.kind ?? null, () => null);
 
 // Whose words these are, in talk that goes on without a gap, as a TV does. Answers {who: 'them', 'others' or 'asked', words}.
-const whose = (text, said) => fetch('api/whose', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text, said}), signal: AbortSignal.timeout(4000)}).then(r => r.ok ? r.json() : null);
+const whose = (text, said) => fetch(api('api/whose'), {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text, said}), signal: AbortSignal.timeout(4000)}).then(r => r.ok ? r.json() : null);
 
 // Plays sentences in order, fetching up to two ahead so he doesn't pause between them.
 const keyOf = (text, voice, tone) => JSON.stringify([text, voice, tone.mood, tone.level, tone.cue, tone.who, tone.way, tone.night, tone.manner, tone.before]);

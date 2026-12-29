@@ -5,7 +5,8 @@ import {OPENERS, MOMENTS} from './openers.js';
 import {connect, unfinished, net} from './services.js';
 import {MANNERS, TOPICS, PLACES, LAUGHED} from './persona.js';
 import {rings, dateFrom} from './rings.js';
-import {phone as telephone, REMARKS, opening} from './phone.js';
+import {phone as telephone} from './phone.js';
+import {WHO} from './character.js';
 import {Room, HAPPENS, hush as hushAll} from './line.js';
 import {busy, card, tip, whenTicking} from './touch.js';
 import {watch} from './watch.js';
@@ -16,11 +17,11 @@ import {t, language, LANGUAGES} from './i18n.js';
 
 const $ = id => document.getElementById(id);
 const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem('chief.' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('chief.' + k, JSON.stringify(v)); } catch {} },
+  get(k, d) { try { return JSON.parse(localStorage.getItem(WHO.keep + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(WHO.keep + k, JSON.stringify(v)); } catch {} },
 };
 
-const face = window.chiefFace = new Face($('stage'));
+const face = window.chiefFace = new Face($('stage'), WHO.face);
 let history = store.get('history', []);
 let state = 'idle', job = null, calmDown = 0, shownUntil = 0;
 
@@ -237,7 +238,7 @@ function carryOn(what = aside) {
 // look at the words tells whether they are yours, theirs, or yours in the middle of theirs.
 let looking = false, named = 0;
 // His name in the middle of it all: he doesn't wait for a gap that may not come, only for you to finish asking.
-const NAME = /[چجشت]ي+ف(?!\p{L})|شريف|\bchief\b|\bsherif\b|шеф|шериф|ჩიფ|შერიფ/giu;
+const NAME = WHO.name ?? /[چجشت]ي+ف(?!\p{L})|شريف|\bchief\b|\bsherif\b|шеф|шериф|ჩიფ|შერიფ/giu;
 function calledOn(text) {
   const names = text.match(NAME)?.length ?? 0;
   if (names > named && (ears.crowded || text.split(/\s+/).length > 12)) setTimeout(() => { if (state === 'listening') ears.check?.(); }, 1500);
@@ -421,7 +422,7 @@ async function send(text, {greet = false, nudge = false, aloud = false, waited =
 // things to bring up before one comes back.
 const openedWith = () => store.get('lately', []);
 function topic() {
-  const all = Object.keys(TOPICS), last = store.get('topics', []), left = all.filter(k => !last.includes(k)), one = left[Math.random()*left.length | 0];
+  const all = Object.keys(WHO.topics ?? TOPICS), last = store.get('topics', []), left = all.filter(k => !last.includes(k)), one = left[Math.random()*left.length | 0];
   store.set('topics', [...last, one].slice(-(all.length - 3))); return one;
 }
 
@@ -517,7 +518,7 @@ function takeBack() {
 }
 
 // Small sounds: one while he thinks, if the answer isn't there yet, and a quiet one while you talk.
-const QUIPS = {
+const QUIPS = WHO.quips ?? {
   'ar-KW': {think: ['إي...', 'اممم...', 'زين...', 'أها...', 'والله...', 'شوف...'], hear: ['إي.', 'أها.', 'إي والله.', 'اهم.'], yes: ['إي والله!', 'يا سلام!', 'بالضبط!'], laugh: ['هههههه', 'ههههه', 'هههههههه', 'هههه، يا ريال!'], wow: ['لا!', 'صج؟', 'شنو؟!'], sad: ['أوف.', 'يا الله.', 'لا حول.']},
   'ru-RU': {think: ['Хм...', 'Так...', 'Ну...'], hear: ['Угу.', 'Ага.', 'Понятно.'], yes: ['Точно!', 'Вот именно!'], laugh: ['Ха-ха-ха!', 'Аха-ха-ха!', 'Ха-ха!'], wow: ['Да ладно!', 'Серьёзно?'], sad: ['Ох.', 'Ой.']},
   'fr-FR': {think: ['Hmm...', 'Alors...', 'Bon...'], hear: ['Ouais.', 'D’accord.', 'Ah oui.'], yes: ['Exactement !', 'Mais oui !'], laugh: ['Hahaha !', 'Ahaha !', 'Haha !'], wow: ['Non !', 'Sérieux ?'], sad: ['Oh là.', 'Mince.']},
@@ -542,7 +543,7 @@ function overlap() {
 let opener = null, lately1st = [];
 function openTo(text) {
   if (opener && !opener.used && sameWords(opener.text, text)) return;
-  const language = languageOf(text), all = OPENERS[language], tts = voice.tts;
+  const language = languageOf(text), all = (WHO.openers ?? OPENERS)[language], tts = voice.tts;
   opener = null;
   if (!live || !all || voice.muted || ears.crowded || !tts?.has || unfinished(text) || text.length > 1500) return;
   const ready = Object.entries(all).flatMap(([kind, lines]) => lines.filter(words => tts.has(words, voice.name)).map(words => [words, MOMENTS[kind].mood, kind]));
@@ -573,7 +574,7 @@ function hum(text) {
   filled = true;
   filler = setTimeout(() => { if (state === 'thinking' && !job?.said?.beats.length) quip(kind && feltHard ? kind : 'think', .9); }, 120);
 }
-const prepareQuips = () => services.then(s => s.tts).then(async tts => { const q = QUIPS[ears?.language]; if (q) await tts?.prepare?.([...q.think.map(text => ({text, mood: 'thinking'})), ...q.hear.map(text => ({text, mood: 'soft'})), ...q.laugh.map(text => ({text, mood: 'laugh', cue: 'haha'})), ...q.yes.map(text => ({text, mood: 'smile'})), ...q.wow.map(text => ({text, mood: 'surprised'})), ...q.sad.map(text => ({text, mood: 'concern'}))], voice.name);  const first = ears?.language === 'en-US' ? ['en', 'ar'] : ears?.language === 'ar-KW' ? ['ar', 'en'] : []; for (const l of first) await tts?.prepare?.(Object.entries(OPENERS[l]).flatMap(([kind, lines]) => lines.map(text => ({text, mood: MOMENTS[kind].mood}))), voice.name); });
+const prepareQuips = () => services.then(s => s.tts).then(async tts => { const q = QUIPS[ears?.language]; if (q) await tts?.prepare?.([...q.think.map(text => ({text, mood: 'thinking'})), ...q.hear.map(text => ({text, mood: 'soft'})), ...q.laugh.map(text => ({text, mood: 'laugh', cue: 'haha'})), ...q.yes.map(text => ({text, mood: 'smile'})), ...q.wow.map(text => ({text, mood: 'surprised'})), ...q.sad.map(text => ({text, mood: 'concern'}))], voice.name);  const first = ears?.language === 'en-US' ? ['en', 'ar'] : ears?.language === 'ar-KW' ? ['ar', 'en'] : []; for (const l of first) await tts?.prepare?.(Object.entries((WHO.openers ?? OPENERS)[l]).flatMap(([kind, lines]) => lines.map(text => ({text, mood: MOMENTS[kind].mood}))), voice.name); });
 
 function ahead(text) { if (state === 'listening' && !unfinished(text) && !carried && (!ears.crowded || ears.sureOf()) && !isEcho(text)) startEarly(text); }
 // You paused for breath, and these are the words so far.
@@ -999,7 +1000,7 @@ let hearIn = () => {};
 function drawLanguages() {
   const pick = name => {
     ears.language = name;
-    chips($('languages'), Object.keys(EARS), choose, name, EARS);
+    chips($('languages'), WHO.ears ?? Object.keys(EARS), choose, name, EARS);
   };
   hearIn = name => {
     store.set('hears', name);
@@ -1070,7 +1071,7 @@ function remark(kind, mood, seen) {
   const unasked = kind === 'left' || kind === 'hold';
   if (!free() || unasked && (nudges || ears.crowded)) return false;
   if (unasked) nudges++;
-  const text = fresh(REMARKS[kind][ears.language]);
+  const text = fresh(WHO.remarks[kind][ears.language]);
   round++; if (!ears.words) ears.cancel();
   remember('user', seen); remember('assistant', `[${mood}] ${text}`);
   speakLine({text, mood});
@@ -1136,7 +1137,7 @@ function drawCalls() {
 drawCalls();
 // His calls you let ring since you last talked.
 const ignored = () => { let n = 0; for (const c of [...calls].reverse()) { if (c.how === 'answered') break; if (c.from === 'him') n++; } return n; };
-const BUSY = {
+const BUSY = WHO.busy ?? {
   'ar-KW': ['مشغول شوي، دقايق وأدق عليك.', 'السموحة، ما أقدر أرد الحين. أدق عليك بعد شوي.', 'قاعد أصلي، توني أخلص وأكلمك.', 'عندي ناس، شوي وأدق.'],
   'en-US': ['Can’t talk right now. I’ll ring you in a minute.', 'Tied up, sorry. Calling you back shortly.', 'Give me a minute and I’ll ring you.'],
   'ru-RU': ['Сейчас не могу, перезвоню через минуту.', 'Занят немного, скоро наберу.'], 'fr-FR': ['Je peux pas là, je te rappelle tout de suite.', 'Deux minutes et je te rappelle.'],
@@ -1155,7 +1156,7 @@ services.then(async s => {
   const openEyes = () => eyes.open().catch(e => { status(e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this page from the address bar, then try again.' : 'I couldn’t reach the camera.'); });
   let made = null, start;
   // What he is like when the call starts. Someone you ring has no story ready for you.
-  const begin = how => { start = opening(store.get('opening'), new Date().getHours()); if (how === 'dialled' && start === 'eager') start = 'plain'; store.set('opening', start); moveOn(); liveOn(); };
+  const begin = how => { start = WHO.opening(store.get('opening'), new Date().getHours()); if (how === 'dialled' && start === 'eager') start = 'plain'; store.set('opening', start); moveOn(); liveOn(); };
   // Hangs up on a call that never was, with everything off.
   const drop = () => { made?.control.abort(); made = null; ears.close?.(); setHeld(false); eyes?.close(); };
   phone = telephone({face,

@@ -62,3 +62,11 @@ test('those who sort what is said know her name', async () => {
   await call('/api/whose?self=noura', {text: 'نورة شلونج'}, {cookie}); assert.match(seen.claude.at(-1).body.system, /نورة شلونج/); assert.doesNotMatch(seen.claude.at(-1).body.system, /Chief|چيف|شريف|\bhis name/i);
   await call('/api/whose', {text: 'چيف شلونك'}, {cookie}); assert.match(seen.claude.at(-1).body.system, /friend called Chief \(چيف\), also Sherif/);
 });
+
+test('her page is his page with her name on it, and calls while it is closed stay off', async () => {
+  const {readFile} = await import('node:fs/promises'), file = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const e = {...env, CALLS: {}, ASSETS: {fetch: async () => new Response(file)}}, page = await (await call('/noura', null, {e})).text();
+  assert.match(page, /<html data-self="noura"/); assert.match(page, /<title>Noura</); assert.match(page, /noura\.webmanifest/); assert.match(page, /icons\/noura-180/); assert.doesNotMatch(file, /noura/i);
+  const moved = await call('/noura/', null, {e}); assert.equal(moved.status, 301); assert.match(moved.headers.get('location'), /\/noura$/);
+  assert.equal((await (await call('/api/config?self=noura', null, {e})).json()).calls, false); assert.equal((await (await call('/api/config', null, {e})).json()).calls, true);
+});

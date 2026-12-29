@@ -16,6 +16,8 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {chromium} from 'playwright';
 
+// With NOURA=1 it is Noura's page that is watched instead of his.
+const NOURA = !!process.env.NOURA;
 const TYPES = {html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', webp: 'image/webp'};
 // What passes, wide enough for one person to differ from the next.
 export const PEOPLE = {
@@ -70,7 +72,7 @@ async function measure() {
 }
 
 export async function eyes(root = new URL('../public/', import.meta.url)) {
-  const http = createServer(async (q, r) => { const path = q.url === '/' ? 'index.html' : q.url.slice(1).split('?')[0]; try { const b = await readFile(new URL(path, root)); r.setHeader('content-type', TYPES[path.split('.').pop()] ?? 'text/plain'); r.end(b); } catch { r.statusCode = 404; r.end(); } }).listen(0);
+  const http = createServer(async (q, r) => { const path = q.url === '/' ? 'index.html' : q.url.slice(1).split('?')[0]; try { const b = NOURA && path === 'index.html' ? (await readFile(new URL(path, root), 'utf8')).replace('<html ', '<html data-self="noura" ') : await readFile(new URL(path, root)); r.setHeader('content-type', TYPES[path.split('.').pop()] ?? 'text/plain'); r.end(b); } catch { r.statusCode = 404; r.end(); } }).listen(0);
   const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
   try {
     const p = await browser.newPage({viewport: {width: 951, height: 585}}); await p.goto(`http://localhost:${http.address().port}/`);
