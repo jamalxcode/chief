@@ -21,9 +21,17 @@ test('her lips rest where her voice stops, and not for a "t"', () => {
 test('English words open the way they are said', () => {
   const shapes = text => visemes(text, true).marks.map(m => kind(m.shape));
   assert.deepEqual(shapes('Hi, I'), ['eh', 'ah', 'ee', 'rest', 'ah', 'ee']); assert.deepEqual(shapes('now'), ['tdn', 'ah', 'oo']); assert.deepEqual(shapes('to do'), ['tdn', 'oo', 'tdn', 'oo']);
+  for (const [word, ...as] of [['tonight', 'tdn', 'oh', 'tdn', 'ah', 'ee', 'tdn'], ['without', 'w', 'ee', 'th', 'ah', 'oo', 'tdn'], ['inside', 'ee', 'tdn', 'sz', 'ah', 'ee', 'tdn'], ['about', 'ah', 'mbp', 'ah', 'oo', 'tdn']]) assert.deepEqual(shapes(word), as, word);
   assert.deepEqual(shapes('AI'), ['eh', 'ee', 'ah', 'ee']); assert.deepEqual(shapes('time'), ['tdn', 'ah', 'ee', 'mbp']); assert.deepEqual(shapes('you'), visemes('you').marks.map(m => kind(m.shape)));
 });
 test('without being asked to, lips go by spelling as they did', () => {
   assert.deepEqual(visemes('Hi').marks.map(m => kind(m.shape)), ['eh', 'ee']);
   const {text, sound} = MUHIMM; assert.deepEqual(retime(visemes(text), sound), retime(visemes(text), {...sound, force: undefined}));
+});
+test('on her page her lips go ahead of the sound, and on a call wait for the time it takes to the speakers', async () => {
+  globalThis.document = {documentElement: {dataset: {self: 'noura'}}};
+  const {Voice} = await import('../public/js/voice.js'), v = new Voice({onBeat() {}, onRefused() {}}), {text, sound} = MUHIMM; let lines; const now = performance.now.bind(performance);
+  v.use({onLine(f) { lines = f; }, onPosition() {}, late: 0}); const beat = {id: 'b1', spoken: text, plain: visemes(text, true)}; v.turn = {beats: [beat]};
+  lines({id: 'b1', sound}); performance.now = () => 1000; v.pos = {ms: 0, at: 1000};
+  assert.match(kind(v.mouth()), /ah|eh/, 'at 0 ms she is already on the vowel'); v.tts.late = 120; assert.equal(kind(v.mouth()), 'mbp'); performance.now = now;
 });

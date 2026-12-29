@@ -69,12 +69,12 @@ const SAID = Object.entries({
   'ah oo': 'out about our hour hours house sound sounds found around thousand count account amount loud round ground without how now down town allow power',
   oo: 'to do who into today tomorrow together two', ee: 'me we be he she',
 }).flatMap(([shapes, words]) => words.split(' ').map(word => [word, shapes.split(' ')]));
-const VOWEL = new Map(SAID);
+const VOWEL = new Map(SAID), WHERE = {'ah ee': /igh|uy|[iy](?=[^aeiouy]*e?s?$)/, 'ah oo': /ou|ow/, oo: /wo|o/, ee: /e/};
 function spoken(src) {
   const at = new Map(), put = (i, len, shapes) => at.set(i, [null, shapes.length > 1 ? shapes : shapes[0], shapes.length > 1 ? 2 : 1.5, len]);
   for (const {0: word, index} of src.matchAll(/\p{L}+/gu)) {
     if (word === 'ai') { put(index, 1, ['eh', 'ee']); put(index + 1, 1, ['ah', 'ee']); continue; }
-    const shapes = VOWEL.get(word), m = shapes && word.match(/ou|ow|uy|igh|wo|[aiouy]|e/); if (m) put(index + m.index, m[0].length, shapes);
+    const shapes = VOWEL.get(word), m = shapes && word.match(WHERE[shapes.join(' ')]); if (m) put(index + m.index, m[0].length, shapes);
     // A silent e at the end keeps the lips where they are.
     if (/^[a-z]*[aiouy][a-z]*[a-z]e$/.test(word) && !/[aiouy]e$/.test(word)) at.set(index + word.length - 1, [null, null, .1, 1]);
   }
