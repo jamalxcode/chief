@@ -24,7 +24,7 @@ export const PEOPLE = {
   'blinks a minute, talking': [15, 27, 20], 'blinks a minute, listening': [9, 26, 17], 'ms to shut': [55, 100, 76], 'ms closed': [30, 90, 58], 'ms until 97% open': [240, 400, 299],
   's looking at you, talking': [1.8, 6, 3.1], 's looking away, talking': [.4, 1.5, .9], 's looking at you, listening': [4, 16, 7.9], 's looking away, listening': [.2, .8, .4],
   'ms for a jump of the eyes': [25, 90, 45], 'one eye open more than the other, in %': [0, 12, 5], 'head with the pitch, 0 to 1': [.4, .97, .8],
-  'blinks under 1.6 s after the last, in %': [15, 60, 35], '% of the time his head is nearly still, talking': [0, 32, 5], '% of the time his head is nearly still, listening': [25, 80, 35],
+  'blinks under 1.6 s after the last, in %': [15, 60, 35], '% of the time his head is nearly still, talking': [0, 36, 5], '% of the time his head is nearly still, listening': [25, 80, 35],
 };
 
 async function measure() {

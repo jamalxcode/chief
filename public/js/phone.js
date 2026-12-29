@@ -1,6 +1,7 @@
 // A video call with him: he rings, you pick up, and he is on the other end of a phone. This file is the call
 // itself, its screen and its sounds. What he says and hears stays in app.js.
 import {t} from './i18n.js';
+import {KEEP} from './who.js';
 import {sounds, quiet} from './line.js';
 
 const $ = id => document.getElementById(id);
@@ -103,10 +104,10 @@ export function phone({face, dialled, answered, ended, over, seen, mic, camera})
     // You ring him. He takes a few rings to pick up, as anyone does, and now and then he can't.
     dial() {
       if (ringing || me.on) return;
-      const withCamera = localStorage['chief.call-camera'] !== 'false', {ready, busy} = dialled(withCamera);
+      const withCamera = localStorage[KEEP + 'call-camera'] !== 'false', {ready, busy} = dialled(withCamera);
       how = 'dialled'; me.face(false); $('ring-decline').focus();
       let hush = () => {}, rings = 0, there = false;
-      const most = Number(localStorage['chief.call-hints'] ?? 0) ? 2 + (Math.random()*3 | 0) : 2;
+      const most = Number(localStorage[KEEP + 'call-hints'] ?? 0) ? 2 + (Math.random()*3 | 0) : 2;
       const wait = () => {
         if (there && rings >= (busy ? 2 : most)) return busy ? me.turnedDown() : me.answer(seen());
         if (rings > 11) return me.decline();
@@ -156,8 +157,8 @@ export function phone({face, dialled, answered, ended, over, seen, mic, camera})
     connected() {
       if (!me.on || since) return;
       since = performance.now(); me.clear(true); me.controls();
-      const hints = Number(localStorage['chief.call-hints'] ?? 0);
-      if (hints < 2) { localStorage['chief.call-hints'] = hints + 1; me.note('Tap for the buttons. Drag your picture to move it.'); hinting = performance.now() + 6500; }
+      const hints = Number(localStorage[KEEP + 'call-hints'] ?? 0);
+      if (hints < 2) { localStorage[KEEP + 'call-hints'] = hints + 1; me.note('Tap for the buttons. Drag your picture to move it.'); hinting = performance.now() + 6500; }
       const tick = () => { $('call-time').textContent = me.time(); };
       tick(); clock = setInterval(tick, 500);
     },
