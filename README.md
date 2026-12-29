@@ -28,6 +28,8 @@ What he can do:
 
 How he should behave, and why, is in [docs/conversation-design.md](docs/conversation-design.md).
 
+A second character, Noura Labib, is being made. Who she is, the plan for her and the conversation behind it are in [docs/noura.md](docs/noura.md).
+
 ## How it works
 
 | Path | What it does |
