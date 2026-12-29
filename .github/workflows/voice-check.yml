@@ -1,14 +1,35 @@
 # Started by hand: has him say one line as each character in his stories and in each way he can say a thing, then reads every line back, to see
 # that he is understood and that none of the directions is spoken aloud. Costs a few cents.
 name: Check his story voices
-on: {workflow_dispatch: {}}
+#
+# Given a voice and lines, it only says what that voice is and has it say each line, one per clip. A line starts with its language: ar| or en|.
+on:
+  workflow_dispatch:
+    inputs:
+      voice: {description: "Another ElevenLabs voice to hear instead", default: ""}
+      lines: {description: "What it says, lines split by //", default: ""}
 permissions: {contents: read}
 jobs:
   voices:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - env:
+      - if: inputs.voice != ''
+        env: {KEY: "${{ secrets.ELEVENLABS_API_KEY }}", VOICE: "${{ inputs.voice }}", LINES: "${{ inputs.lines }}"}
+        run: |
+          [[ $VOICE =~ ^[A-Za-z0-9]{10,40}$ ]] || { echo "Not a voice id"; exit 1; }
+          mkdir out; KEY=$(tr -d '[:space:]' <<< "$KEY"); n=0
+          curl -sS -m 30 -H "xi-api-key: $KEY" "https://api.elevenlabs.io/v1/voices/$VOICE" | jq -c '{name, category, labels, description, error: .detail}' | sed 's/^/::notice::voice /'
+          while IFS='|' read -r lang line; do
+            n=$((n+1))
+            code=$(jq -n --arg t "$line" --arg l "$lang" '{text: $t, model_id: "eleven_v4_turbo", language_code: $l, voice_settings: {similarity_boost: .75, stability: .4}}' |
+              curl -sS -m 90 -w '%{http_code}' -o "out/$n.mp3" -H "xi-api-key: $KEY" -H 'content-type: application/json' "https://api.elevenlabs.io/v1/text-to-speech/$VOICE?output_format=mp3_44100_128" -d @-)
+            if [ "$code" != 200 ]; then echo "::warning::line $n refused, $code: $(head -c 400 "out/$n.mp3")"; rm "out/$n.mp3"; continue; fi
+            heard=$(curl -sS -m 60 -H "xi-api-key: $KEY" -F model_id=scribe_v2 -F timestamps_granularity=none -F "file=@out/$n.mp3" https://api.elevenlabs.io/v1/speech-to-text | jq -c '[.language_code, .text]')
+            echo "::notice::line $n, heard back: $heard"; echo "CLIP $n $(base64 -w0 "out/$n.mp3")"
+          done < <(sed 's#//#\n#g' <<< "$LINES")
+      - if: inputs.voice == ''
+        env:
           KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           VOICE: KylrHp6ZWnFm3rme6tlU
         run: |
