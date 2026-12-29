@@ -120,6 +120,11 @@ jobs:
         run: |
           for i in $(seq 12); do curl -fsS -m 10 "$SITE/api/config" && break || sleep 10; done
           curl -fsS -o /dev/null "$SITE/assets/face.json"
+          curl -fsS "$SITE/" | grep '<title>Chief<' > /dev/null
+          curl -fsS "$SITE/noura" | grep '<title>Noura<' > /dev/null
+          curl -fsS -o /dev/null "$SITE/assets/her/face.json"
+          curl -fsS "$SITE/api/config?self=noura" | jq -e '.calls == false and .voiceId != ""' > /dev/null
+          echo "Noura's page and her files answer."
           echo "He runs in: $(curl -sS -D - -o /dev/null "$SITE/api/config" | tr -d '\r' | sed -n 's/^cf-placement: //Ip')"
           echo "::notice::Chief is live at $SITE"
 
