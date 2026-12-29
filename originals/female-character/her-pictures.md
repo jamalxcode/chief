@@ -298,7 +298,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 
 ## Mouth shapes
 
-One for each sound she makes. Only the lips and jaw change. Several of Chief's came out nearly the same, so check that each looks different from its neighbours. Skip 22, 35, 39 and 41: other pictures cover them.
+One for each sound she makes. Only the lips and jaw change. Several of Chief's came out nearly the same, so check that each looks different from its neighbours. Skip 22, 33, 35, 39 and 41: other pictures cover them.
 
 ### her-22-say-m.png
 
@@ -434,10 +434,10 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 
 ### her-33-say-t.png
 
-T, D, N
+T, D, N. You can skip this one: made from 29, partly closed.
 
 ```
-Edit the attached photo. Shape her mouth as if saying "n": the lips are slightly parted and relaxed, the teeth are a few millimetres apart, and the front of the tongue is pressed up behind the upper teeth, so pink tongue fills the narrow gap instead of darkness. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
+Edit the attached photo. Shape her mouth as if saying "n": the lips are slightly parted and relaxed, about half a finger apart, the edges of the upper teeth can be seen, and the tongue is just behind and below them. It is an ordinary moment of speech, natural and relaxed, not a grimace. Only the lips, jaw and cheeks near the mouth change. Her eyes, eyelids, eyebrows and forehead do not change at all, and she looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
