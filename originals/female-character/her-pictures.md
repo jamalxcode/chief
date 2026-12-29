@@ -102,14 +102,14 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 
 ## Feelings
 
-Make each one clear enough to read from across a room, but still believable. Blending softens them a little on the site.
+Each one should be easy to see but natural, as in a real conversation. If one comes back as a funny face, make it again.
 
 ### her-06-at-rest.png
 
 At rest. The face she wears most of the time.
 
 ```
-Edit the attached photo. Make her face calm, awake and friendly, not smiling: relaxed forehead, relaxed lips, the corners of the mouth level. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Make her face calm, awake and friendly, not smiling: relaxed forehead, relaxed lips, the corners of the mouth level. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -121,7 +121,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Gentle, closed-lip smile
 
 ```
-Edit the attached photo. Give her a small, kind smile with the lips closed: the corners of the mouth lift, the cheeks rise a little, the forehead relaxes and the eyes look soft and warm. No teeth show. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Give her a small, kind smile with the lips closed: the corners of the mouth lift, the cheeks rise a little, the forehead relaxes and the eyes look soft and warm. No teeth show. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -133,7 +133,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Warm smile
 
 ```
-Edit the attached photo. Give her a warm, welcoming smile with the upper teeth showing. The cheeks lift and the smile reaches her eyes. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Give her a warm, welcoming smile with the upper teeth showing. The cheeks lift and the smile reaches her eyes. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -145,7 +145,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Amused
 
 ```
-Edit the attached photo. Make her look amused, as if she just heard something funny: an open, lively smile, slightly stronger on one side, and bright eyes. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Make her look amused, as if she just heard something funny: an open, lively smile, slightly stronger on one side, and bright eyes. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -157,7 +157,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Thinking. Don't copy Chief's eyes here. Looking up gave him a drooping eye, and his first version looked angry.
 
 ```
-Edit the attached photo. Make her look as if she is thinking something over: lips closed, pressed together and clearly pushed to one side of her face, and both eyebrows clearly lifted. No frown, no lowered eyebrows, not angry. The new expression must be clearly visible next to the attached photo. She still looks straight into the camera, not up and not away.
+Edit the attached photo. Make her look as if she is quietly thinking something over: the lips are closed and lightly pressed together, and both eyebrows lift a little. The mouth stays in the centre and the forehead stays smooth. No frown, not angry. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. The mouth stays in the centre of the face. She still looks straight into the camera, not up and not away.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -169,7 +169,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Focused
 
 ```
-Edit the attached photo. Make her look focused, as if reading something small: the lower eyelids tighten so both eyes narrow by about a quarter, and the eyebrows draw together with a faint crease between them. The lips are closed and firm. Concentrating, not angry. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Make her look focused, as if reading something small: the lower eyelids tighten a little so her eyes narrow slightly, and the eyebrows draw a little closer together. The lips are closed and relaxed. Concentrating, not angry. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. The mouth stays in the centre of the face. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -181,7 +181,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Small surprise
 
 ```
-Edit the attached photo. Make her look pleasantly surprised: both eyebrows clearly raised, eyes wider so the whole iris shows, and lips parted with a small dark gap between them. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Make her look pleasantly surprised: both eyebrows lift a little, the eyes open slightly wider, and the lips part with a small gap between them. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. The mouth stays in the centre of the face. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -190,10 +190,10 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 
 ### her-13-surprise-big.png
 
-Big surprise. Chief's first surprise was too weak and had to be replaced.
+Big surprise. This is the one feeling that should be strong. Chief's first surprise was too weak.
 
 ```
-Edit the attached photo. Make her look truly surprised: eyebrows high, both eyes wide open equally with the whole iris visible, mouth open in a soft oval. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Make her look truly surprised: eyebrows high, both eyes wide open equally with the whole iris visible, mouth open in a soft oval. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -205,7 +205,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Caring, worried for you
 
 ```
-Edit the attached photo. Make her look caring and concerned for someone she loves: the inner ends of both eyebrows clearly rise and draw together, small lines appear in the middle of the forehead, the eyes are soft and the lips are closed and gently pressed. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Make her look caring and concerned for someone she loves: the inner ends of both eyebrows lift a little, the eyes are soft and the lips are closed. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. The mouth stays in the centre of the face. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -217,7 +217,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Sad
 
 ```
-Edit the attached photo. Make her look clearly sad: the inner ends of both eyebrows rise, the upper lids are heavy, the corners of the mouth turn down and the lower lip pushes up slightly. No tears. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Make her look quietly sad: the inner ends of both eyebrows lift a little, the upper lids are slightly heavy and the corners of the mouth turn down a little. No tears. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. The mouth stays in the centre of the face. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -229,7 +229,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Questioning
 
 ```
-Edit the attached photo. Make her look doubtful and curious: the eyebrow on the left side of the picture is raised high with a crease above it, the other eyebrow stays low, and the lips are closed with a small smile on one side. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Make her look doubtful and curious: the eyebrow on the left side of the picture is raised a little higher than the other, and the lips are closed with a hint of a smile. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. The mouth stays in the centre of the face. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -241,7 +241,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Serious
 
 ```
-Edit the attached photo. Make her look serious and firm, as when giving important news: the eyebrows lower slightly and are level, the eyes are steady and direct, and the lips are closed and pressed together. Not angry. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Make her look serious and steady, as when giving important news: the eyebrows are level and very slightly lowered, the eyes are direct, and the lips are closed and firm. Not angry. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. The mouth stays in the centre of the face. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -253,7 +253,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Proud of you
 
 ```
-Edit the attached photo. Make her look proud of someone she loves: a wide closed-lip smile, cheeks clearly lifted, eyes narrowed by the smile, and eyebrows slightly raised. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Make her look proud of someone she loves: a warm closed-lip smile, the cheeks lifted, and the eyes slightly narrowed by the smile. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. The mouth stays in the centre of the face. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -265,7 +265,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Shy
 
 ```
-Edit the attached photo. Make her look shy and flattered: she is holding back a smile, with the lips pressed inwards, the corners of the mouth tucked up, the cheeks raised with a light blush, and the inner ends of the eyebrows lifted. The new expression must be clearly visible next to the attached photo. She still looks into the camera. Her head does not tilt or drop.
+Edit the attached photo. Make her look shy and flattered: a small closed-lip smile that she is trying to hold back, with the corners of the mouth tucked in and the cheeks a little raised and slightly pink. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. The mouth stays in the centre of the face. She still looks into the camera. Her head does not tilt or drop.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -277,7 +277,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Playful, teasing
 
 ```
-Edit the attached photo. Make her look playful, as if teasing a friend: a clear closed-lip smirk with the corner of the mouth on the right side of the picture pulled up and that cheek raised, the eyebrow on the same side raised, and the eyes slightly narrowed. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Make her look playful, as if gently teasing a friend: a small closed-lip smile that is a little higher on the right side of the picture, the eyebrow on that side raised a little, and lively eyes. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -289,7 +289,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Not impressed
 
 ```
-Edit the attached photo. Make her look unimpressed in a funny way: the lips are pressed into a flat straight line with the corners pulled slightly back, both upper eyelids are lowered by about a third, and the eyebrows are flat and level. The new expression must be clearly visible next to the attached photo. She looks straight into the camera.
+Edit the attached photo. Make her look calmly unimpressed: the lips are closed in a flat straight line, both upper eyelids are lowered slightly and equally, and the eyebrows are level and relaxed. The change is easy to see next to the attached photo, but natural and small, as in a real conversation. It is not an exaggerated or funny face, and there are no deep wrinkles. The mouth stays in the centre of the face. She looks straight into the camera.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
