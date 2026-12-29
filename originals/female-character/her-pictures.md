@@ -561,7 +561,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Lids half down
 
 ```
-Edit the attached photo. Lower both her upper eyelids by half, equally, as in the middle of a blink. The lids keep their natural curve and carry their lashes, and half of each iris is still visible. The lower lids do not move, and this is not a squint.
+Edit the attached photo. Lower both her upper eyelids halfway, equally, as in the middle of a blink. The edge of each upper lid crosses the middle of the pupil, so the lower half of each iris is still visible. The lids keep their natural curve and carry their lashes, and more smooth eyelid shows above them. She still looks straight at the camera. The lower lids do not move, and this is not a squint. Her eyebrows, forehead, cheeks and mouth do not change at all.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -573,7 +573,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Lids almost closed
 
 ```
-Edit the attached photo. Lower both her upper eyelids until only a thin curved line of eye shows, equally in both eyes, as just before a blink closes. The lashes point down. The lower lids do not move, and this is not a squint.
+Edit the attached photo. Lower both her upper eyelids until they are almost closed, equally in both eyes, as just before a blink closes. Only a thin curved sliver of eye shows under each lid, with the bottom edge of the iris just visible in it. The lashes point down and the smooth upper lid shows. The lower lids do not move, and this is not a squint. Her eyebrows, forehead, cheeks and mouth do not change at all.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -585,7 +585,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Eyes closed, smiling. For a blink or a laugh while she smiles.
 
 ```
-Edit the attached photo. Give her a warm smile showing the upper teeth, and close both eyes softly, with the cheeks lifting the lower lids.
+Edit the attached photo. Give her a warm smile showing the upper teeth, and close both eyes fully but softly, as in a blink while smiling, with the cheeks lifting the lower lids a little. The lashes rest in a gentle curve. The eyes are not squeezed shut. Her eyebrows and forehead do not change at all.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -597,7 +597,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Looks to the left of the picture
 
 ```
-Edit the attached photo. Move only her eyes to look towards the left edge of the picture, a comfortable distance and not to the extreme. Both irises move by the same amount and both eyes stay equally open. Her head does not turn at all.
+Edit the attached photo. Move only her eyes to look towards the left edge of the picture, so that each iris sits halfway between the middle of the eye and its left corner. Both irises move by the same amount, white still shows on both sides of each iris, and both eyes stay equally open. Her head does not turn at all. Her eyebrows, forehead, cheeks and mouth do not change at all.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -609,7 +609,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Looks to the right of the picture
 
 ```
-Edit the attached photo. Move only her eyes to look towards the right edge of the picture, a comfortable distance and not to the extreme. Both irises move by the same amount and both eyes stay equally open. Her head does not turn at all.
+Edit the attached photo. Move only her eyes to look towards the right edge of the picture, so that each iris sits halfway between the middle of the eye and its right corner. Both irises move by the same amount, white still shows on both sides of each iris, and both eyes stay equally open. Her head does not turn at all. Her eyebrows, forehead, cheeks and mouth do not change at all.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -621,7 +621,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Looks down
 
 ```
-Edit the attached photo. Move only her eyes to look down, as if at a phone in her hand. The upper lids follow the eyes down naturally and equally, and part of each iris is still visible. Her head does not drop at all.
+Edit the attached photo. Move only her eyes to look down, as if at a phone in her hand. The upper lids follow the eyes down naturally and equally, and the lower part of each iris is still visible. The eyes are not closed. Her head does not drop at all. Her eyebrows, forehead, cheeks and mouth do not change at all.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -633,7 +633,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 Looks up. Chief's drooping eye came from this look, so check both lids.
 
 ```
-Edit the attached photo. Move only her eyes to look slightly up. The upper lids rise with them equally, and neither eye droops. Her head does not tip back at all.
+Edit the attached photo. Move only her eyes to look a little up, as if at something just above the camera. Both upper lids rise a little with them, equally, and neither eye droops. A little white may show below each iris. Her head does not tip back at all. Her eyebrows, forehead, cheeks and mouth do not change at all.
 
 Keep everything else exactly as it is in the attached photo: the same woman, face shape, skin, makeup and lip colour, exactly the same tied-back hair with no strand moved, the same dark charcoal top, the same light, the same plain light grey background and the same crop. Her head stays the same size, in the same place, facing straight forward, not turned or tilted. Her shoulders do not move. Do not zoom.
 
@@ -658,7 +658,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 
 ### her-51-smile-ee.png
 
-Smiling "ee"
+Smiling "ee". You can skip this one: covered by picture 08.
 
 ```
 Edit the attached photo. Make her say "ee" while smiling warmly: lips wide, teeth nearly touching, cheeks lifted, eyes smiling. She looks straight into the camera.
@@ -670,7 +670,7 @@ Photorealistic. Keep the skin, hair and eyebrows exactly as soft and natural as 
 
 ### her-52-smile-m.png
 
-Smiling "m"
+Smiling "m". You can skip this one: covered by picture 18.
 
 ```
 Edit the attached photo. Make her say "m" while smiling warmly: lips closed together, corners pulled up, cheeks lifted, eyes smiling. She looks straight into the camera.
