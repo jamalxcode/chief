@@ -4,6 +4,7 @@
 import {visemes, retime, shapeAt} from './visemes.js';
 import {languageOf} from './languages.js';
 import {CAST} from './persona.js';
+import {self} from './who.js';
 import {respell} from './brain.js';
 
 const SILENT_MS = 68;
@@ -144,7 +145,7 @@ export class Voice {
           this.onRefused(e?.code);
         }
       }
-      if (!this.tts && !window.claude && !this.muted && 'speechSynthesis' in window && await this.browserSay(turn, beat)) continue;
+      if (self === 'chief' && !this.tts && !window.claude && !this.muted && 'speechSynthesis' in window && await this.browserSay(turn, beat)) continue;
       if (turn.live) { beat.silent = true; beat.failed = turn.silent; beat.track = visemes(beat.text); this.begin(beat); await wait(beat.track.total * SILENT_MS + 350); }
     }
     return false;

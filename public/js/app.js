@@ -7,11 +7,12 @@ import {MANNERS, TOPICS, PLACES, LAUGHED} from './persona.js';
 import {rings, dateFrom} from './rings.js';
 import {phone as telephone} from './phone.js';
 import {WHO} from './character.js';
+const {ears: EARS, languageOf} = WHO;
 import {Room, HAPPENS, hush as hushAll} from './line.js';
 import {busy, card, tip, whenTicking} from './touch.js';
 import {watch} from './watch.js';
 import {shared} from './shared.js';
-import {EARS, languageOf} from './languages.js';
+import {codeOf} from './languages.js';
 import {VERSION} from './version.js';
 import {t, language, LANGUAGES} from './i18n.js';
 
@@ -463,7 +464,7 @@ function letPass(text, tell = true) {
 let asked = null;
 function drawHeard(text) {
   const line = document.createElement('span');
-  line.dir = languageOf(text) === 'ar' ? 'rtl' : 'ltr';
+  line.dir = ['ar', 'ur'].includes(languageOf(text)) ? 'rtl' : 'ltr';
   line.append(...text.split(/\s+/).flatMap((word, i) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'word'; b.textContent = word; b.title = t('Not what you said? Tap to fix it.');
@@ -574,7 +575,7 @@ function hum(text) {
   filled = true;
   filler = setTimeout(() => { if (state === 'thinking' && !job?.said?.beats.length) quip(kind && feltHard ? kind : 'think', .9); }, 120);
 }
-const prepareQuips = () => services.then(s => s.tts).then(async tts => { const q = QUIPS[ears?.language]; if (q) await tts?.prepare?.([...q.think.map(text => ({text, mood: 'thinking'})), ...q.hear.map(text => ({text, mood: 'soft'})), ...q.laugh.map(text => ({text, mood: 'laugh', cue: 'haha'})), ...q.yes.map(text => ({text, mood: 'smile'})), ...q.wow.map(text => ({text, mood: 'surprised'})), ...q.sad.map(text => ({text, mood: 'concern'}))], voice.name);  const first = ears?.language === 'en-US' ? ['en', 'ar'] : ears?.language === 'ar-KW' ? ['ar', 'en'] : []; for (const l of first) await tts?.prepare?.(Object.entries((WHO.openers ?? OPENERS)[l]).flatMap(([kind, lines]) => lines.map(text => ({text, mood: MOMENTS[kind].mood}))), voice.name); });
+const prepareQuips = () => services.then(s => s.tts).then(async tts => { const q = QUIPS[ears?.language]; if (q) await tts?.prepare?.([...q.think.map(text => ({text, mood: 'thinking'})), ...q.hear.map(text => ({text, mood: 'soft'})), ...q.laugh.map(text => ({text, mood: 'laugh', cue: 'haha'})), ...q.yes.map(text => ({text, mood: 'smile'})), ...q.wow.map(text => ({text, mood: 'surprised'})), ...q.sad.map(text => ({text, mood: 'concern'}))], voice.name);  const first = ears?.language === 'en-US' ? ['en', 'ar'] : ears?.language === 'ar-KW' ? ['ar', 'en'] : WHO.openers?.[codeOf(ears?.language ?? '')] ? [codeOf(ears.language)] : []; for (const l of first) await tts?.prepare?.(Object.entries((WHO.openers ?? OPENERS)[l]).flatMap(([kind, lines]) => lines.map(text => ({text, mood: MOMENTS[kind].mood}))), voice.name); });
 
 function ahead(text) { if (state === 'listening' && !unfinished(text) && !carried && (!ears.crowded || ears.sureOf()) && !isEcho(text)) startEarly(text); }
 // You paused for breath, and these are the words so far.
@@ -617,7 +618,7 @@ let notes = store.get('notes', []);
 function keepNotes() { store.set('notes', notes); drawNotes(); everywhere?.changed(); }
 let everywhere = null;
 function note(kind, what, known) {
-  if (kind === 'hear') { const l = Object.keys(EARS).find(l => l.startsWith(what.slice(0, 2).toLowerCase())); if (l && ears && l !== ears.language) hearIn(l); return; }
+  if (kind === 'hear') { const l = Object.keys(EARS).find(l => codeOf(l) === codeOf(what.trim())); if (l && ears && l !== ears.language) hearIn(l); return; }
   if (kind === 'ring') { if (dates?.add(dateFrom(what))) status(dates.can === 'on' ? 'He’ll ring you then.' : 'He’ll ring you then, if this page is open. To have him ring when it is closed, turn it on: Menu, Camera and messages.'); return; }
   if (kind === 'unring') { dates?.dropAt(what); return; }
   if (kind === 'manner') { what = what.toLowerCase(); if (Object.hasOwn(MANNERS, what)) setManner(what); return; }
@@ -715,11 +716,11 @@ function hear(text, final) {
   quiet = setTimeout(finishListening, final ? 1100 : 2200);
 }
 
-const SOUNDS_LIKE = {
+const SOUNDS_LIKE = WHO.soundsLike ?? {
   'ar-KW': 'هذا صوتي الحين، شرايك؟', 'en-US': 'This is how I sound now.', 'ru-RU': 'Вот так я теперь звучу.', 'fr-FR': 'Voilà ma voix maintenant.', 'ka-GE': 'აი, ასე ვჟღერ ახლა.',
 };
-const GO_ON = {'ar-KW': 'كمّل…', 'en-US': 'Go on…', 'ru-RU': 'Слушаю…', 'fr-FR': 'Je t’écoute…', 'ka-GE': 'გისმენ…'};
-const MIC_ON = {
+const GO_ON = WHO.goOn ?? {'ar-KW': 'كمّل…', 'en-US': 'Go on…', 'ru-RU': 'Слушаю…', 'fr-FR': 'Je t’écoute…', 'ka-GE': 'გისმენ…'};
+const MIC_ON = {...WHO.micOn,
   'ar-KW': 'Microphone on. Speak Arabic, no need to press anything.', 'en-US': 'Microphone on. Speak English, no need to press anything.',
   'ru-RU': 'Микрофон включён. Говорите по-русски, ничего нажимать не нужно.', 'fr-FR': 'Micro activé. Parlez français, sans rien toucher.', 'ka-GE': 'მიკროფონი ჩართულია. ილაპარაკეთ ქართულად, დაჭერა არ არის საჭირო.',
 };
@@ -1000,7 +1001,7 @@ let hearIn = () => {};
 function drawLanguages() {
   const pick = name => {
     ears.language = name;
-    chips($('languages'), WHO.ears ?? Object.keys(EARS), choose, name, EARS);
+    chips($('languages'), Object.keys(EARS), choose, name, EARS);
   };
   hearIn = name => {
     store.set('hears', name);

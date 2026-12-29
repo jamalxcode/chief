@@ -4,7 +4,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import {persona, situation, PLACES, LAUGHED, CAST, WAYS, MANNERS, MOODS, GESTURES, LEVELS} from '../public/js/persona.js';
 import {NOURA, WAYS as HER_WAYS} from '../public/js/noura.js';
-import {EARS, languageOf} from '../public/js/languages.js';
+import {LOOKING as HER_LOOKING} from '../public/js/her-tongues.js';
+import {EARS, HERS, codeOf, languageOf, tongueOf} from '../public/js/languages.js';
 import {EXPECTED} from './words.js';
 import {MOMENTS} from '../public/js/openers.js';
 import {TONES, SIGNS} from '../public/js/tone.js';
@@ -22,8 +23,8 @@ const fail = (code, status) => json({code}, status);
 const ELEVENLABS_VOICE = 'KylrHp6ZWnFm3rme6tlU';
 
 // Who is talking. The page says so with ?self=noura, and it is Chief when it says nothing.
-const CHIEF = {name: 'Chief', called: 'Chief (چيف), also Sherif (شريف)', persona: persona({site: true}), voice: env => env.ELEVENLABS_VOICE_ID || ELEVENLABS_VOICE, ways: WAYS, azure: ['ar-KW-FahedNeural', 'en-US-AndrewMultilingualNeural']};
-const SELVES = {noura: {name: 'Noura', called: 'Noura (نورة)', self: NOURA, persona: persona({site: true, self: NOURA}), voice: env => env.NOURA_VOICE_ID || 'KxMRrXEjbJ6kZ93yT3fq', ways: HER_WAYS, azure: ['ar-KW-NouraNeural', 'en-US-AvaMultilingualNeural'], her: true}};
+const CHIEF = {name: 'Chief', called: 'Chief (چيف), also Sherif (شريف)', persona: persona({site: true}), voice: env => env.ELEVENLABS_VOICE_ID || ELEVENLABS_VOICE, ways: WAYS, ears: EARS, languageOf, azure: ['ar-KW-FahedNeural', 'en-US-AndrewMultilingualNeural']};
+const SELVES = {noura: {name: 'Noura', called: 'Noura (نورة)', self: NOURA, persona: persona({site: true, self: NOURA}), voice: env => env.NOURA_VOICE_ID || 'KxMRrXEjbJ6kZ93yT3fq', ways: HER_WAYS, ears: HERS, languageOf: tongueOf, azure: ['ar-KW-NouraNeural', 'en-US-AvaMultilingualNeural'], her: true}};
 const selfOf = request => { const s = new URL(request.url).searchParams.get('self'); return Object.hasOwn(SELVES, s ?? '') ? SELVES[s] : CHIEF; };
 
 const voices = env => [
@@ -97,7 +98,7 @@ async function chat(request, env) {
     tools: [{type: 'web_search_20260318', name: 'web_search', max_uses: 2, allowed_callers: ['direct']}],
     system: [
       {type: 'text', text: who.persona, cache_control: {type: 'ephemeral'}},
-      {type: 'text', text: situation({self: who.self, life: lived, timeZone: text(timeZone, 60) ? timeZone : undefined, notes, minutesAway: Number(minutesAway) || 0, greet, nudge, call, tone, sees: !!sight, hears: EARS[hears] ? hears.slice(0, 2) : undefined, manner: Object.hasOwn(MANNERS, manner) ? manner : undefined, open: !!open, crowd: !!crowd, parting: !!parting, opened: !!opened, quick: !call && !globalThis.UNHURRIED, voice, waited: !!waited, meant: !!meant, story: STORY.test(last), phone: phone === 'on' || Object.hasOwn(PICKING_UP, phone) ? phone : undefined, opening, topic, lately, missed: Number(missed) || 0, place: Object.hasOwn(PLACES, place) ? place : undefined, laughed: last === LAUGHED, rings: ['on', 'off'].includes(rings) ? rings : undefined, dates, reason})},
+      {type: 'text', text: situation({self: who.self, life: lived, timeZone: text(timeZone, 60) ? timeZone : undefined, notes, minutesAway: Number(minutesAway) || 0, greet, nudge, call, tone, sees: !!sight, hears: who.ears[hears] ? codeOf(hears) : undefined, manner: Object.hasOwn(MANNERS, manner) ? manner : undefined, open: !!open, crowd: !!crowd, parting: !!parting, opened: !!opened, quick: !call && !globalThis.UNHURRIED, voice, waited: !!waited, meant: !!meant, story: STORY.test(last), phone: phone === 'on' || Object.hasOwn(PICKING_UP, phone) ? phone : undefined, opening, topic, lately, missed: Number(missed) || 0, place: Object.hasOwn(PLACES, place) ? place : undefined, laughed: last === LAUGHED, rings: ['on', 'off'].includes(rings) ? rings : undefined, dates, reason})},
     ],
     messages: turns,
   }, {signal: request.signal});
@@ -111,7 +112,7 @@ async function chat(request, env) {
         // A search takes a few seconds, so he says he is looking.
         if (e.type === 'content_block_start' && e.content_block.type === 'server_tool_use' && !spoken) {
           spoken = true;
-          yield `[thinking] ${LOOKING[languageOf(last)]} `;
+          yield `[thinking] ${{...LOOKING, ...(who.her && HER_LOOKING)}[who.languageOf(last)]} `;
         }
       }
       const {stop_reason, content} = await stream.finalMessage();
@@ -295,7 +296,7 @@ const SPEAK = {
     // man. The v4 ones keep him himself in every language, and Turbo is quick enough to talk with.
     const model = env.ELEVENLABS_MODEL || 'eleven_v4_turbo';
     // It tells English from French by itself.
-    const written = languageOf(text), language = ['en', 'fr'].includes(written) ? null : written;
+    const written = self.languageOf(text), language = ['en', 'fr', 'es', 'pt', 'id', 'fil'].includes(written) ? null : written;
     return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(self.voice(env))}/stream/with-timestamps?output_format=mp3_44100_64`, {
       method: 'POST', signal,
       headers: {'xi-api-key': env.ELEVENLABS_API_KEY, 'content-type': 'application/json'},
@@ -374,7 +375,7 @@ const SIGN = /\[[^\]]*\]|\([^)]*\)/g, LAUGH = /laugh|giggl|chuckl|ضحك|سمه|
 async function hear(request, env) {
   if (!env.ELEVENLABS_API_KEY) return fail('no_ears', 503);
   const sent = await request.formData(), sound = sent.get('sound'), own = sent.getAll('word');
-  const language = Object.keys(EARS).map(e => e.slice(0, 2)).find(l => l === sent.get('language')) ?? 'ar';
+  const language = Object.keys(selfOf(request).ears).map(codeOf).find(l => l === sent.get('language')) ?? 'ar';
   if (!(sound instanceof Blob) || !sound.size || sound.size > 4e6 || own.length > 60 || own.some(w => typeof w !== 'string' || !w || w.length > 50)) return fail('invalid', 400);
   const form = new FormData();
   form.set('model_id', 'scribe_v2');

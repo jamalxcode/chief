@@ -49,6 +49,12 @@ try {
   const kept = await p.evaluate(() => Object.keys(localStorage)); assert.ok(kept.includes('noura.history')); assert.ok(!kept.includes('chief.history') && !kept.includes('chief.notes'), kept.join());
   assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('body *')].filter(e => !e.children.length && !['SCRIPT', 'STYLE'].includes(e.tagName) && /\bchief\b/i.test(e.textContent + (e.placeholder ?? '') + (e.ariaLabel ?? ''))).map(e => e.id || e.textContent)), [], 'his name is nowhere on her page');
 
+  // She changes language when asked, and goes on hearing that one.
+  await p.evaluate(() => document.querySelectorAll('#panel details').forEach(d => { d.open = true; }));
+  for (const [ask, say, code] of [['Speak Chinese with me', '[smile] 好的，我们说中文吧。 [hear: zh]', 'zh-CN'], ['Can we do Filipino?', '[smile] Sige, mag-Filipino tayo! [hear: fil]', 'fil-PH'], ['اردو میں بات کریں؟', '[smile] جی بالکل، شروع کرتے ہیں۔ [hear: ur]', 'ur-PK']]) {
+    await answer(ask, say); assert.equal(await p.evaluate(() => JSON.parse(localStorage['noura.hears'])), code);
+  }
+  assert.equal(await p.locator('#languages button').count(), 12);
   // Chief's page, in the same browser: himself, with no trace of her.
   const his = await context.newPage(); his.on('pageerror', e => errors.push(e.message)); const n = talks(seen).length, spoken = seen.eleven.length;
   await his.goto(url, {waitUntil: 'domcontentloaded'}); await his.waitForSelector('#form:not([hidden])');

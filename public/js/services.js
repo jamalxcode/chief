@@ -4,6 +4,7 @@
 
 import {Tone} from './tone.js';
 import {api, self} from './who.js';
+import {codeOf} from './languages.js';
 import {eyes, keep} from './camera.js';
 import {sounds, throughPhone, phoneCopy} from './line.js';
 
@@ -487,7 +488,7 @@ const BEGUN = /^(?:(?:و|بس |يعني )?(?:إذا|اذا|لما|لمن|من ي
 export const unfinished = text => MIDWAY.test(text) || SEARCHING.test(text);
 // `slack` grows from 1 when he has been cutting you off, and shrinks again as turns go well. A finished sentence
 // is hardly affected, so quick talk stays quick.
-export const patience = (text, slack = 1) => !text ? UNSURE_MS*slack : SEARCHING.test(text) ? SEARCHING_MS : MIDWAY.test(text) ? MIDWAY_MS*slack : BEGUN.test(text) ? BEGUN_MS*slack : /[?؟]["'”’]?$/.test(text) ? ASKED_MS*(1 + (slack - 1)*.4) : /[.!]["'”’]?$/.test(text) ? DONE_MS*(1 + (slack - 1)*.4) : UNSURE_MS*slack;
+export const patience = (text, slack = 1) => !text ? UNSURE_MS*slack : SEARCHING.test(text) ? SEARCHING_MS : MIDWAY.test(text) ? MIDWAY_MS*slack : BEGUN.test(text) ? BEGUN_MS*slack : /[?؟？]["'”’]?$/.test(text) ? ASKED_MS*(1 + (slack - 1)*.4) : /[.!。！।۔]["'”’]?$/.test(text) ? DONE_MS*(1 + (slack - 1)*.4) : UNSURE_MS*slack;
 // In Safari, cancelling echo hands the Mac's sound to its phone-call mode, which can turn everything
 // else down to nothing, Chief included. So there the microphone is used plainly, and since it would
 // then hear him, cutting in takes a press.
@@ -673,7 +674,7 @@ class Listener {
   }
   async recorded(pieces) {
     const form = new FormData();
-    form.set('language', this.language.slice(0, 2)); form.set('sound', wav(pieces), 'speech.wav');
+    form.set('language', codeOf(this.language)); form.set('sound', wav(pieces), 'speech.wav');
     for (const word of this.own) form.append('word', word);
     const r = await ask('api/hear', {method: 'POST', body: form, signal: AbortSignal.timeout(9000)}), answer = await r.json().catch(() => ({}));
     if (!r.ok) throw {code: answer.code ?? 'unavailable'};
@@ -717,7 +718,7 @@ class Stream {
   constructor({language, own, known}, partial) {
     this.key = JSON.stringify([language, own, known]); this.partial = partial; this.waiting = []; this.last = performance.now();
     this.clear();
-    this.opening = this.open(language.slice(0, 2), own, known).catch(() => this.close());
+    this.opening = this.open(codeOf(language), own, known).catch(() => this.close());
   }
   fits({language, own, known}) { return !this.closed && this.key === JSON.stringify([language, own, known]) && performance.now() - this.last < 10*60000; }
   clear() { this.settled = this.latest = ''; this.answered = false; this.fresh = 0; this.asked = null; this.live = false; }
@@ -727,7 +728,7 @@ class Stream {
     if (this.closed) return;
     // His own two languages are always understood as well, and so is any you have used before. A
     // language that isn't listed comes out as nonsense in one that is.
-    const others = [...new Set(['ar', 'en', ...known.map(l => l.slice(0, 2))])].filter(l => l !== language), query = new URLSearchParams({model_id: 'scribe_v2_realtime', audio_format: 'pcm_16000', commit_strategy: 'manual', language_code: language, token});
+    const others = [...new Set(['ar', 'en', ...known.map(codeOf)])].filter(l => l !== language), query = new URLSearchParams({model_id: 'scribe_v2_realtime', audio_format: 'pcm_16000', commit_strategy: 'manual', language_code: language, token});
     others.forEach(l => query.append('secondary_languages', l));
     const ws = this.ws = new WebSocket(`wss://api.elevenlabs.io/v1/speech-to-text/realtime?${query}`);
     ws.onmessage = ({data}) => {
