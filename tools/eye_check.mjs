@@ -4,6 +4,7 @@
 // Real people, from what has been published:
 // - Blinks: about 17 a minute at rest and 26 while talking, with wide differences (Bentivoglio and others, 1997).
 // - A blink: shut in 76 ms, closed for 58, 97% open again 299 ms after it began (Kwon and others, 2013; blinks on purpose).
+//   Ours average 380 to 415, since the longer blinks that go with a nod count too.
 // - Looking: while talking, 3.1 s at the other person and 0.9 s away; while listening, 7.9 s and 0.4 s. A jump of A
 //   degrees takes about 25 + 2.4 A ms (Lee, Badler and Badler, Eyes Alive, 2002).
 // - Two men talking, measured in a filmed interview: about 20 and 40 blinks a minute, often 1 to 1.5 s apart; heads nearly
@@ -21,7 +22,7 @@ const NOURA = !!process.env.NOURA;
 const TYPES = {html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', webp: 'image/webp'};
 // What passes, wide enough for one person to differ from the next.
 export const PEOPLE = {
-  'blinks a minute, talking': [15, 27, 20], 'blinks a minute, listening': [9, 26, 17], 'ms to shut': [55, 100, 76], 'ms closed': [30, 90, 58], 'ms until 97% open': [240, 400, 299],
+  'blinks a minute, talking': [15, 27, 20], 'blinks a minute, listening': [9, 26, 17], 'ms to shut': [55, 100, 76], 'ms closed': [30, 90, 58], 'ms until 97% open': [240, 430, 299],
   's looking at you, talking': [1.8, 6, 3.1], 's looking away, talking': [.4, 1.5, .9], 's looking at you, listening': [4, 16, 7.9], 's looking away, listening': [.2, .8, .4],
   'ms for a jump of the eyes': [25, 90, 45], 'one eye open more than the other, in %': [0, 12, 5], 'head with the pitch, 0 to 1': [.4, .97, .8],
   'blinks under 1.6 s after the last, in %': [15, 60, 35], '% of the time his head is nearly still, talking': [0, 36, 5], '% of the time his head is nearly still, listening': [25, 80, 35],

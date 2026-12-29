@@ -120,6 +120,15 @@ jobs:
         run: |
           for i in $(seq 12); do curl -fsS -m 10 "$SITE/api/config" && break || sleep 10; done
           curl -fsS -o /dev/null "$SITE/assets/face.json"
+          # For a moment after a release, some of Cloudflare still answers with the version before.
+          sure() { # what, address, how to tell
+            for i in $(seq 12); do got=$(curl -sS -m 10 "$SITE$2" || true); if bash -c "$3" <<< "$got" > /dev/null; then echo "$1: fine, try $i"; return; fi; sleep 5; done
+            echo "::error::$1 is not right: $(head -c 300 <<< "$got" | tr '\n' ' ')"; exit 1
+          }
+          sure "His page" / "grep '<title>Chief<'"
+          sure "Her page" /noura "grep '<title>Noura<'"
+          sure "Her settings" "/api/config?self=noura" "jq -e '.calls == false and .voiceId != \"\"'"
+          curl -fsS -o /dev/null "$SITE/assets/her/face.json"
           echo "He runs in: $(curl -sS -D - -o /dev/null "$SITE/api/config" | tr -d '\r' | sed -n 's/^cf-placement: //Ip')"
           echo "::notice::Chief is live at $SITE"
 
