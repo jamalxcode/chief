@@ -296,7 +296,7 @@ const SPEAK = {
     // man. The v4 ones keep him himself in every language, and Turbo is quick enough to talk with.
     const model = env.ELEVENLABS_MODEL || 'eleven_v4_turbo';
     // It tells English from French by itself.
-    const written = self.languageOf(text), language = ['en', 'fr', 'es', 'pt', 'id', 'fil'].includes(written) ? null : written;
+    const written = self.languageOf(text, before && self.languageOf(before)), language = ['en', 'fr', 'es', 'pt', 'id', 'fil'].includes(written) ? null : written;
     return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(self.voice(env))}/stream/with-timestamps?output_format=mp3_44100_64`, {
       method: 'POST', signal,
       headers: {'xi-api-key': env.ELEVENLABS_API_KEY, 'content-type': 'application/json'},

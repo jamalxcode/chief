@@ -10,8 +10,10 @@ export function parseTag(tag) {
   return {mood: one(MOODS), gesture: one(GESTURES) ?? (asked ? one(ON_REQUEST) : undefined), ...(asked && {asked}), level: one(LEVELS), sound: one(SOUNDS), who: one(Object.keys(CAST)), way: one(Object.keys(WAYS))};
 }
 
-// Where a long first sentence can be broken so its start is said sooner: after its first comma.
-const breakAt = body => { const m = [...body.matchAll(/(?:[،,;؛]|—)\s+(?=\S)/g)].find(m => m.index >= 8); return m && m.index < 60 ? m.index + 1 : 0; };
+// Where a sentence ends. In Chinese no space follows, so there it is the next sign that shows it has.
+const ENDS = /[.!?؟…।۔]+["'”’)]*(?=\s)|[。！？]+["'”’）」』]*(?=[^。！？"'”’）」』])/g;
+// Where a long first sentence can be broken so its start is said sooner: after its first comma. Chinese says as much in half the signs.
+const breakAt = body => { const m = [...body.matchAll(/(?:[،,;؛]|—)\s+(?=\S)|[，、；]\s*(?=\S)/g)].find(m => m.index >= (/^[，、；]/.test(m[0]) ? 4 : 8)); return m && m.index < 60 ? m.index + 1 : 0; };
 
 export class BeatParser {
   // `note` gets the silent tags: what to remember or forget, the language to hear in, the manner to take,
@@ -32,7 +34,7 @@ export class BeatParser {
       if (quiet) { this.used += tag[0].length; if (quiet[2]) this.note(quiet[1].toLowerCase(), quiet[2]); continue; }
       if (tag && !this.told) { this.told = true; this.first(parseTag(tag[1])); }
       const start = tag ? tag[0].length : 0, body = rest.slice(start);
-      const next = body.search(/\[/), stop = [...body.matchAll(/[.!?؟…]+["'”’)]*(?=\s)/g)].find(m => !/^(\.{2,}|…)$/.test(m[0]));   // "..." is a pause, not an end
+      const next = body.search(/\[/), stop = [...body.matchAll(ENDS)].find(m => !/^(\.{2,}|…)$/.test(m[0]));   // "..." is a pause, not an end
       let len = stop && (next < 0 || stop.index < next) ? stop.index + stop[0].length : next;
       const part = this.soon && !this.begun && breakAt(len < 0 ? body : body.slice(0, len));
       if (part && (len < 0 || len - part > 9)) len = part;

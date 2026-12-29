@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm}
       - run: npm ci
-      - run: node --test test/server.test.mjs test/noura.test.mjs
+      - run: node --test test/server.test.mjs test/noura.test.mjs test/words.test.mjs
 
       # Watches his face through a whole scripted conversation. If it folds, jumps or loses its shape
       # anywhere, he doesn't go live.

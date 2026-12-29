@@ -15,7 +15,7 @@ const left = {...REMARKS.left, 'ar-KW': [...REMARKS.left['ar-KW'].filter(l => !/
 
 const NOURAS = {
   face: HER, openers: {...OPENERS, ...TONGUES.OPENERS}, topics: NOURA.topics, ears: HERS, languageOf: tongueOf, soundsLike: TONGUES.SOUNDS_LIKE, goOn: TONGUES.GO_ON, micOn: TONGUES.MIC_ON,
-  name: /(?<!\p{L})[وف]?نور[ةه](?!\p{L})|\bnou?rah?\b/giu,
+  name: /(?<!\p{L})[وف]?نور[ةه](?!\p{L})|\bnou?rah?\b|(?<!\p{L})(?:نورا|нур[аыуе])(?!\p{L})|努拉|诺拉|नूरा|नोरा|নূরা|নুরা|নোরা/giu,
   // She has no prayers to say, no guests and no hours to sleep, so her moods and excuses are her own.
   opening(last) { return one(Object.keys(NOURA.openings).filter(o => o !== last)); },
   remarks: Object.fromEntries(Object.entries({...REMARKS, hold, wave, left}).map(([kind, all]) => [kind, {...all, ...TONGUES.REMARKS[kind]}])),

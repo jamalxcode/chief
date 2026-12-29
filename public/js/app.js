@@ -7,7 +7,6 @@ import {MANNERS, TOPICS, PLACES, LAUGHED} from './persona.js';
 import {rings, dateFrom} from './rings.js';
 import {phone as telephone} from './phone.js';
 import {WHO} from './character.js';
-const {ears: EARS, languageOf} = WHO;
 import {Room, HAPPENS, hush as hushAll} from './line.js';
 import {busy, card, tip, whenTicking} from './touch.js';
 import {watch} from './watch.js';
@@ -15,6 +14,9 @@ import {shared} from './shared.js';
 import {codeOf} from './languages.js';
 import {VERSION} from './version.js';
 import {t, language, LANGUAGES} from './i18n.js';
+import {count as wordsIn, sameWords, isEcho as hisOwn} from './words.js';
+
+const {ears: EARS, languageOf} = WHO;
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -242,7 +244,7 @@ let looking = false, named = 0;
 const NAME = WHO.name ?? /[چجشت]ي+ف(?!\p{L})|شريف|\bchief\b|\bsherif\b|шеф|шериф|ჩიფ|შერიფ/giu;
 function calledOn(text) {
   const names = text.match(NAME)?.length ?? 0;
-  if (names > named && (ears.crowded || text.split(/\s+/).length > 12)) setTimeout(() => { if (state === 'listening') ears.check?.(); }, 1500);
+  if (names > named && (ears.crowded || wordsIn(text) > 12)) setTimeout(() => { if (state === 'listening') ears.check?.(); }, 1500);
   named = names;
 }
 async function running(text) {
@@ -307,8 +309,6 @@ const about = () => ({notes: notes.map(n => n.text), minutesAway: away, hears: e
 setInterval(tire, 60000); function tire() { const h = new Date().getHours() + new Date().getMinutes()/60, at = (h + 12) % 24 - 12; face.tired = Math.min(1, Math.max(0, at < 5.5 && at > -2 ? (at + 2)/3 : 0)); }
 const late = () => { const h = new Date().getHours(); return h >= 23 || h < 5; };
 
-// Whether two versions of what was heard differ only in their marks.
-const bare = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), sameWords = (a, b) => bare(a) === bare(b);
 // While you pause he already starts on his answer. If you go on, it is thrown away.
 let early = null;
 function startEarly(text) {
@@ -544,7 +544,7 @@ function overlap() {
 let opener = null, lately1st = [];
 function openTo(text) {
   if (opener && !opener.used && sameWords(opener.text, text)) return;
-  const language = languageOf(text), all = (WHO.openers ?? OPENERS)[language], tts = voice.tts;
+  const language = languageOf(text, codeOf(ears.language ?? '')), all = (WHO.openers ?? OPENERS)[language], tts = voice.tts;
   opener = null;
   if (!live || !all || voice.muted || ears.crowded || !tts?.has || unfinished(text) || text.length > 1500) return;
   const ready = Object.entries(all).flatMap(([kind, lines]) => lines.filter(words => tts.has(words, voice.name)).map(words => [words, MOMENTS[kind].mood, kind]));
@@ -570,7 +570,7 @@ function think(text) {
 function hum(text) {
   // Not every time, seldom twice running, and not for a word or two, or it becomes a habit. When his first words are
   // already here their sound is about to be, so he just says them.
-  if (!live || text.split(/\s+/).length < 3 || Math.random() > (filled ? .35 : .8)) { filled = false; return; }
+  if (!live || wordsIn(text) < 3 || Math.random() > (filled ? .35 : .8)) { filled = false; return; }
   const kind = performance.now() - feltAt < 4000 && {concern: 'sad', surprised: 'wow'}[lastFelt];
   filled = true;
   filler = setTimeout(() => { if (state === 'thinking' && !job?.said?.beats.length) quip(kind && feltHard ? kind : 'think', .9); }, 120);
@@ -701,7 +701,7 @@ function react(all) {
   // A feeling stays a little while after the words that caused it.
   if (felt && felt !== tell) { feltAt = performance.now(); feltHard = false; lastFelt = felt; setMood(felt); } else if (performance.now() - feltAt > 3200) atRest();
   tell = felt;
-  const count = all.split(/\s+/).length;
+  const count = wordsIn(all);
   if (count < words) words = 0;
   if (count - words >= 7) { words = count; const how = fresh(NODS); if (how === 'dip') face.accent(); else face.gesture(how, .6 + Math.random()*.5); }
   if (all) sense(all, count);
@@ -835,20 +835,10 @@ async function finishListening() {
   caption('I didn’t catch anything. Try again?'); status(''); setMood('curious'); settle();
 }
 
-// Whether the microphone picked up Chief himself rather than you. Hearing is never exact, so words that are nearly
-// the same count too. If you began while he talked, or just after, a single word can be his: the last ones he said.
+// Whether the microphone picked up Chief himself rather than you.
 function isEcho(said) {
-  const plain = t => t.toLowerCase().replace(/\[[^\]]*\]/g, ' ').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/چ/g, 'ج').replace(/گ/g, 'ق').match(/[\p{L}\p{N}]+/gu) ?? [];
-  const now = performance.now(), lines = utterances.filter(u => now - u.at < 30000).map(u => u.text), theirs = plain(said);
-  const mine = [...new Set(plain([history.findLast(m => m.role === 'assistant')?.content ?? '', ...lines].join(' ')))];
-  const pairs = w => { const p = []; for (let i = 0; i < w.length - 1; i++) p.push(w.slice(i, i + 2)); return p; };
-  const near = (a, b) => { if (a === b) return true; const x = pairs(a), y = pairs(b); return a.length > 3 && b.length > 3 && 2*x.filter(p => y.includes(p)).length/(x.length + y.length) >= .6; };
-  const share = theirs.filter(w => mine.some(m => near(w, m))).length/theirs.length;
-  // As loud and close as you are, it is his only if it is his to the word.
-  const yours = ears?.sureOf?.(ears.last);
-  if (theirs.length >= 3) return share > (yours ? .95 : .75);
-  if (!theirs.length || yours || !ears?.over) return false;
-  const end = plain(lines.at(-1) ?? '').slice(-3); return theirs.every(w => end.includes(w));
+  const now = performance.now(), lines = utterances.filter(u => now - u.at < 30000).map(u => u.text);
+  return hisOwn(said, [history.findLast(m => m.role === 'assistant')?.content ?? '', ...lines], lines.at(-1) ?? '', {yours: ears?.sureOf?.(ears.last), over: ears?.over});
 }
 
 // After a few minutes without a word he stops listening, so a forgotten tab costs nothing.

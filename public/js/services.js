@@ -178,7 +178,7 @@ function brain(tts) {
         reader.cancel().catch(() => {}); sound?.error(e);
         if (signal.aborted) throw e;
         if (tries > 2) throw {code: 'offline'};
-        text = text.slice(0, [...text.matchAll(/[.!?؟…]["'”’)]*\s/g)].map(m => m.index + m[0].length).at(-1) ?? 0);
+        text = text.slice(0, [...text.matchAll(/[.!?؟…।۔]["'”’)]*\s|[。！？]["'”’）」』]*/g)].map(m => m.index + m[0].length).at(-1) ?? 0);
         await Promise.race([back(), stopped(signal)]);
       }
     }
