@@ -546,7 +546,7 @@ Chief's eyes drew the most complaints. His half-closed lids and side looks are w
 
 ### her-42-lids-quarter.png
 
-Lids a quarter down. If your tool can't tell the three lid pictures apart, send only the half one.
+Lids a quarter down. You can skip this one: covered by picture 21.
 
 ```
 Edit the attached photo. Lower both her upper eyelids by one quarter, equally, as at the very start of a blink. The lids keep their natural curve and carry their lashes. The lower lids do not move, and this is not a squint.
