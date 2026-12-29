@@ -1,12 +1,15 @@
-"""Turns Chief's original photos into the assets the face needs.
+"""Turns a character's original photos into the assets the face needs.
 
     python tools/build_face.py originals public/assets
+    python tools/build_face.py originals/female-character public/assets/her her
+
+The first is Chief, whose photos are listed below. The second is her: see her.py beside this file.
 
 Needs Python 3.12 or older with mediapipe==0.10.21, scipy and pillow. To swap a photo, replace
 it in originals/ under the same name. Photos need the same framing, but need not match exactly:
 each head is laid on the neutral one.
 """
-import json, sys
+import importlib, json, sys
 from pathlib import Path
 import mediapipe as mp
 import numpy as np
@@ -41,7 +44,13 @@ ASIDE = {
     'R': {'calm': 'Calm bearded man in gray sweater-1', 'aa': 'Open-mouthed studio portrait of a man-3', 'closed': 'Calm Blink Studio Portrait-4', 'mm': 'Man with pressed lips in studio-8', 'smile': 'Warm smile studio portrait-10'},
     'L': {'calm': 'Closed-lip studio portrait in gray sweater-2', 'aa': 'Open-mouthed studio portrait-5', 'closed': 'Calm Blink Studio Portrait-6', 'mm': 'Studio portrait with pressed lips-7', 'smile': 'Warm smile studio portrait-9'},
 }
-NAMES = [*FACES, *MOUTHS]
+# A photo can show its sound softer, or between two: name: (photo whose shape it moves towards, how far). HELPERS are
+# photos only used for that. He needs none.
+MIX, HELPERS = {}, {}
+HEAD = (45, 120)        # how far outside the face things still move with the head
+SIDES = None
+LIDS = ()              # photos of the lids on their way down, if there are any
+LINE_UP = TURNS = None      # Chief's heads are laid on each other by their features, and his turns are measured
 LIP_UP = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308]
 LIP_LOW = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308]
 # corner, upper lid, corner / lower lid / crease above the lid / centre of the iris
@@ -71,10 +80,36 @@ def smooth(a, b, x):
     return t*t*(3 - 2*t)
 
 
-def main(src, out):
+def flatten(base, tri, deltas, names):
+    """An expression and a turn together can fold the skin over itself along the jaw. Ease the expression there until it lies flat."""
+    def area(p):
+        a, b, c = (p[tri[:, i]] for i in range(3))
+        return (b[:, 0] - a[:, 0])*(c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1])*(c[:, 0] - a[:, 0])
+    flat = area(base)
+    busy = {i for i in range(len(base)) if np.linalg.norm(base[LIP_UP + LIP_LOW] - base[i], axis=1).min() < 24} | {i for e in EYES for i in e[0] + e[1]}
+    watch = np.array([abs(f) > 12 and not busy & set(t) for f, t in zip(flat, tri.tolist())])      # lips and lids fold on purpose
+    links = [set() for _ in base]
+    for t in tri.tolist():
+        for i in t: links[i] |= set(t) - {i}
+    def turns(d, name): return [d*.35] if name.startswith('turn') else [d*1.15 + t for t in (0, deltas['turnL']*.35, deltas['turnR']*.35)]
+    for name in ['turnL', 'turnR', *names]:         # the turns first, so that nothing else has to make up for them
+        d, least = deltas[name], .22 if name.startswith('turn') else .1
+        for step in range(12):
+            bad = set()
+            for p in turns(d, name): bad |= set(tri[watch & (area(base + p)/flat < least)].ravel().tolist())
+            if not bad: break
+            d = d.copy()
+            for i in bad: d[i] = d[i]*.6 + d[list(links[i])].mean(0)*.4
+        if step: print(f'{name} eased along the jaw, {step} steps')
+        deltas[name] = d
+
+
+def main(src, out, who=sys.modules[__name__]):
+    FACES, MOUTHS, HELPERS, MIX, POSES, WIDE, ASIDE = who.FACES, who.MOUTHS, who.HELPERS, who.MIX, who.POSES, who.WIDE, who.ASIDE
+    NAMES = [*FACES, *MOUTHS]
     src, out = Path(src), Path(out); out.mkdir(parents=True, exist_ok=True)
-    photos = {n: Image.open(src / f'{f}.png').convert('RGB') for n, f in (FACES | MOUTHS).items() if f}
-    sheet = Image.open(src / f'{SHEET}.png').convert('RGB')
+    photos = {n: Image.open(src / f'{f}.png').convert('RGB') for n, f in (FACES | MOUTHS | HELPERS).items() if f}
+    sheet = Image.open(src / f'{who.SHEET}.png').convert('RGB') if POSES or WIDE else None
     panels = {n: sheet.crop((c*512, r*512, c*512 + 512, r*512 + 512)).resize((1254, 1254), Image.BICUBIC) for n, (c, r) in (POSES | WIDE).items()}
 
     found = {}
@@ -84,7 +119,7 @@ def main(src, out):
         goal = find(photos['neutral'])
         for name, p in panels.items():
             to = similarity(find(panels['wide'] if name in WIDE else p)[STEADY], goal[STEADY])
-            to[0, 2] += NECK.get(name, 0)
+            to[0, 2] += who.NECK.get(name, 0)
             back = np.linalg.inv(np.vstack([to, [0, 0, 1]]))[:2]
             back[:, 2] *= 1254/SIZE
             photos[name] = p.transform((1254, 1254), Image.AFFINE, back.ravel().tolist(), Image.BICUBIC)
@@ -107,18 +142,23 @@ def main(src, out):
                 if name.endswith('closed'):
                     # Both lids meet just under the lashes, so the lashes belong to the upper one.
                     pts[up[1:-1], :2] = pts[low[1:-1], :2] = (pts[up[1:-1], :2] + pts[low[1:-1], :2]) / 2 + [0, 2]
+                elif name in who.LIDS:
+                    pts[up[1:-1], 1] += 1       # below the lashes' roots, so the dark line they make comes along with the lid
+                    pts[low[1:-1], 1] += 1.2
                 else:
                     # The found lid lines sit inside the eye. Push them out to the lashes, or
                     # slivers of iris and wet lid show when he blinks.
                     pts[up[1:-1], 1] -= 1.5
                     pts[low[1:-1], 1] += 1.2
             found[name] = pts
-    marks = [found[n][:, :2] for n in NAMES]
+    names = [*NAMES, *HELPERS]
+    marks = [found[n][:, :2] for n in names]
     depth = found['neutral'][:, 2]
 
     # Lay every panel's head on the neutral one, so only the expression differs.
-    to_base = [similarity(m[STEADY], marks[0][STEADY]) for m in marks]
+    to_base = who.LINE_UP([photos[n] for n in names]) if who.LINE_UP else [similarity(m[STEADY], marks[0][STEADY]) for m in marks]
     shapes = [move(t, m) for t, m in zip(to_base, marks)]
+    shapes = [s + (shapes[names.index(MIX[n][0])] - s)*MIX[n][1] if n in MIX else s for n, s in zip(names, shapes)]
     face = shapes[0][:468]
     oval = face[OVAL]
     ring = oval - oval.mean(0)
@@ -137,8 +177,9 @@ def main(src, out):
     basis = np.stack([np.ones(468), x, y, zz, x*x, y*y, x*y, x*zz, y*zz, zz*zz], 1)
 
     # He looks up with his head turned. The page turns his head itself, so keep only the expression.
-    k = NAMES.index('ponder'); raw = shapes[k][:468] - face
-    shapes[k] = shapes[k].copy(); shapes[k][:468] -= basis @ np.linalg.lstsq(basis, raw, rcond=None)[0]
+    if 'ponder' in POSES:
+        k = NAMES.index('ponder'); raw = shapes[k][:468] - face
+        shapes[k] = shapes[k].copy(); shapes[k][:468] -= basis @ np.linalg.lstsq(basis, raw, rcond=None)[0]
 
     # Skin and hair near the edge of the face follow it, fading with distance.
     dist = np.linalg.norm(grid[:, None] - oval[None], axis=2)
@@ -146,7 +187,7 @@ def main(src, out):
     fade = np.exp(-(np.maximum(0, outside(grid)) / 38)**2)[:, None]
     def full(delta):
         return np.vstack([delta, near @ delta[OVAL] * fade])
-    deltas = {n: full(s[:468] - face) for n, s in zip(NAMES[1:], shapes[1:])}
+    deltas = {n: full(s[:468] - face) for n, s in zip(NAMES[1:], shapes[1:len(NAMES)])}
 
     # A blink closes each eye the way the closed photo does, fading out around it.
     lids = np.zeros((len(base), 2))
@@ -171,21 +212,25 @@ def main(src, out):
 
     # How features travel when he turns his head: measured on his calm turned photos, then
     # smoothed, since only depth and place should decide it.
-    for name in ['L-calm', 'R-calm']:
+    for name in [f'{side}-calm' for side in sorted(ASIDE)]:
         raw = found[name][:468, :2] - face
         even = basis @ np.linalg.lstsq(basis, raw, rcond=None)[0]
         print(f'{name:9} nose {even[1].round(1)} ears {even[234].round(1)} {even[454].round(1)} left over {np.abs(raw - even).mean():.2f}px')
         spread = np.exp(-(np.maximum(0, outside(grid)) / 120)**2)[:, None]
         deltas['turnR' if even[1, 0] > 0 else 'turnL'] = np.vstack([even, near @ even[OVAL] * spread])
+    if who.TURNS:
+        # Far from the face things go where both ears go, since the whole head shifts as it turns.
+        spread = np.exp(-(np.maximum(0, outside(grid)) / 120)**2)[:, None]
+        deltas |= {n: np.vstack([d, near @ d[OVAL] * spread + d[[234, 454]].mean(0) * (1 - spread)]) for n, d in who.TURNS(basis).items()}
 
     for side, files in ASIDE.items():
         for k in files: photos[f'{side}-{k}'].save(out / f'turned{side}-{k}.png')      # tools/turns.py finishes these
 
     # Only the neutral photo is kept whole. The rest are cut to the square that gets blended.
-    mid, chin_y = oval[:, 0].mean(), max(s[152, 1] for s in shapes)
+    mid, chin_y = oval[:, 0].mean(), max(s[152, 1] for s in shapes[:len(NAMES)])
     boxes = [np.array([0, 0, SIZE])] + [np.array([mid - 205, max(0, chin_y + 16 - 410), 410]) if n in FACES else np.array([mid - 150, chin_y + 16 - 300, 300]) for n in NAMES[1:]]
     # Where each vertex falls in each picture. Beyond the face only the neutral one shows.
-    uv = [((base if i == 0 else m[:468]) - box[:2]) / box[2] for i, (m, box) in enumerate(zip(marks, boxes))]
+    uv = [((base if i == 0 else m[:468]) - box[:2]) / box[2] for i, (m, box) in enumerate(zip(marks[:len(NAMES)], boxes))]
     wide = NAMES.index('listen')           # the eyeballs come from the photo with the widest eyes
     back = np.linalg.inv(np.vstack([to_base[wide], [0, 0, 1]]))[:2]
     back[:, 2] -= boxes[wide][:2]
@@ -193,6 +238,9 @@ def main(src, out):
 
     holes = [set(LIP_UP + LIP_LOW)] + [set(e[0] + e[1]) for e in EYES]
     tri = [t for t in Delaunay(base + deltas['ah']).simplices.tolist() if not any(set(t) <= s for s in holes)]
+
+    if who.TURNS:
+        flatten(base, np.array(tri), deltas, NAMES[1:])
 
     # Lower-face weight: 0 at the eyes, 1 from the nostrils down.
     lower = smooth(face[[145, 374], 1].mean() + 8, face[2, 1] - 4, base[:, 1])
@@ -203,7 +251,9 @@ def main(src, out):
             inner[t] = 0
     chin = face[152, 1]
     head = 1 - smooth(chin - 12, chin + 85, base[:, 1])
-    head *= 1 - smooth(45, 120, np.maximum(0, outside(base)))
+    head *= 1 - smooth(*who.HEAD, np.maximum(0, outside(base)))
+    if who.SIDES:           # let go gently towards the photo's sides, or the wall behind the head creases
+        head *= 1 - smooth(*who.SIDES, np.maximum(face[:, 0].min() - base[:, 0], base[:, 0] - face[:, 0].max()))
     z = np.concatenate([depth[:468], near @ depth[OVAL]])
 
     r = lambda a, n=2: np.round(np.asarray(a, float), n).tolist()
@@ -234,4 +284,4 @@ def main(src, out):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:3], *[importlib.import_module(n) for n in sys.argv[3:4]])

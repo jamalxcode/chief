@@ -1,6 +1,7 @@
 # Cuts Chief out of his grey photo for face.js: what is surely him, how bright the backdrop is, and where his edges are.
+# For her, run it with --pale: her cheeks and jaw are nearly as light as the grey, so there it goes by the outline instead.
 # Needs MODNet (onnx-community/modnet-webnn) as modnet.onnx and the neutral photo as neutral.png.
-import numpy as np,cv2,onnxruntime as ort
+import sys,numpy as np,cv2,onnxruntime as ort
 im=cv2.imread('neutral.png')[:,:,::-1].astype(np.float32)/255
 o=ort.SessionOptions();o.log_severity_level=4
 s=ort.InferenceSession('modnet.onnx',o);i=s.get_inputs()[0];print(i.shape,i.type)
@@ -20,6 +21,9 @@ own=np.maximum(dark**.85,sat)
 core=cv2.erode((raw>.95).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(17,17))).astype(np.float32)
 near=cv2.dilate((raw>.3).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(41,41))).astype(np.float32)
 core=cv2.GaussianBlur(core,(0,0),2.5);near=cv2.GaussianBlur(near,(0,0),4)
+if '--pale' in sys.argv:
+    line=np.clip((cv2.GaussianBlur(raw,(0,0),2.5)-.72)/.26,0,1);low=np.clip((yy*1254-600)/60,0,1)
+    core=core*(1-low)+line*low;near=near*(1-low)+line*low
 a=np.maximum(own*near,core)
 np.save('a.npy',a.astype(np.float32))
 band=np.clip(cv2.GaussianBlur(cv2.dilate((raw>.5).astype(np.uint8),np.ones((3,3))).astype(np.float32)-core,(0,0),2),0,1)

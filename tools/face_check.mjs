@@ -75,7 +75,7 @@ async function watch({talk, seed, sheet}) {
       let dark = 0, all = 0;
       for (let k = 2; k < 7; k++) for (let s = .15; s < .9; s += .05) {
         const [ux, uy] = [P[e.up[k]*2], P[e.up[k]*2+1]], [lx, ly] = [P[e.low[k]*2], P[e.low[k]*2+1]], [x, y] = at(ux + (lx - ux)*s, uy + (ly - uy)*s), i = (Math.round(y)*w + Math.round(x))*4;
-        all++; if (px[i] + px[i+1] + px[i+2] < 240) dark++;
+        all++; if (px[i] + px[i+1] + px[i+2] < (f.who?.iris ?? 240)) dark++;
       }
       white = Math.min(white, dark/all);
     }
