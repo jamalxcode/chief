@@ -60,6 +60,7 @@ How he should behave, and why, is in [docs/conversation-design.md](docs/conversa
 | `.github/workflows/try.yml`, `tools/try.mjs` | Started by hand: 15 real replies that show whether he waits, lets the TV pass, keeps it brief and tells full stories. About 10 to 20 cents. |
 | `tools/face_check.mjs` | Watches his face through a scripted conversation of about 4,000 moments, and fails if skin folds, his head jumps, his eyes stop matching or his outline breaks. Runs before every update, and a failure keeps it from going live. |
 | `tools/turns.py` | Cuts him out of the ten turned photos, matches their colour to the straight ones, and works out how his outline changes on the way there. |
+| [`originals/female-character/`](originals/female-character/) | Noura Labib's 45 photos, all AI-made, and the prompts behind them. She isn't on the site yet. |
 | `tools/build_face.py` | Turns the photos in `originals/` into `public/assets/` (smaller photos and a face mesh). |
 
 The same page runs in two places:
