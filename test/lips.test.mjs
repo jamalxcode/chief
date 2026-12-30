@@ -70,7 +70,9 @@ test('a word timed after her voice has stopped, or behind a direction such as "s
 
 // The voice itself, as her-ear.js would hear it: how likely each sound is, every 10 ms. 'm:12' is 120 ms of "m".
 const {SOUNDS, hear, follow} = await import('../public/js/her-ear.js'), {named, heard} = await import('../public/js/visemes.js');
-const voice = said => said.split(' ').flatMap(p => { const [s, n] = p.split(':'); return Array.from({length: +n}, () => Float32Array.from(SOUNDS, x => Math.log(x === s ? .9 : .1/(SOUNDS.length - 1)))); });
+// 'm/3:12' is taken for an "m" as well, but sounds different.
+const voice = said => { const all = said.split(' ').flatMap(p => { const [w, n] = p.split(':'), [s, other = 0] = w.split('/'); return Array(+n).fill([s, +other]); });
+  return {likely: all.map(([s]) => Float32Array.from(SOUNDS, x => Math.log(x === s ? .9 : .1/(SOUNDS.length - 1)))), bands: all.map(([s, other]) => Float32Array.from({length: 21}, (_, i) => i === 20 ? 0 : Math.sin(i*(SOUNDS.indexOf(s) + 1) + other)*3))}; };
 const listen = (text, said, how = {}) => follow(named(visemes(text, true).marks), voice(said), text, how);
 test('her lips go by what is heard, however far off the times that came with the voice are', () => {
   const text = 'مهم باب', said = 'sil:20 m:10 u:12 h:10 i:8 m:14 sil:20 b:8 a:20 b:8 sil:20';
@@ -87,6 +89,7 @@ test('something the voice says twice is passed over, and what the line itself ha
   const [cut] = run(a, b, b, c), start = ms(a) + ms(b) + 600, end = start + ms(b); assert.ok(cut && cut.at > start - 300 && cut.at < start && cut.to >= end && cut.to < end + 300, JSON.stringify(cut));
   assert.equal(run(a, b, c, c)[0].to, null, 'nothing new comes after');
   assert.deepEqual(listen('شمس تمشي، باب كبير، باب كبير، نوم سعيد.', [a, b, b, c].join(` ${gap} `)).again, []);
+  assert.deepEqual(run(a, b, b.replace(/:/g, '/2:'), c), [], 'other words that the network can’t tell from these');
 });
 test('numbers, which aren’t written as they are said, still move her lips with the voice', () => {
   const {marks} = listen('2026', 'sil:20 a:14 l:8 f:12 a:16 n:10 i:14 sil:20'); assert.ok(marks.some(m => m.shape === 'aa' && Math.abs(m.at - 200) < 60)); assert.ok(marks.some(m => m.shape === 'fv' && Math.abs(m.at - 420) < 60)); assert.equal(marks.at(-1).shape, 'rest');
@@ -101,7 +104,8 @@ test('hearing goes on from where it was when more of a sound arrives, and a hiss
 test('the player passes over a repeat, and still waits between slow letters', async () => {
   const {Voice} = await import('../public/js/voice.js'), v = new Voice({onBeat() {}, onRefused() {}}); let lines; v.use({onLine(f) { lines = f; }, onPosition() {}});
   const text = LINE.text, force = [...Array(25).fill(.8), ...Array(10).fill(0), ...Array(25).fill(.8), ...Array(10).fill(0), ...Array(25).fill(.8)], ear = {marks: named(visemes(text, true).marks), until: 3800, again: [{at: 1080, to: 2480}]};
-  const run = more => { const sound = {force, from: 0, to: 3800, seconds: 3.8, ended: true, ear, ...more.sound}; v.turn = {beats: [{id: 'b1', spoken: text, plain: visemes(text, true), slowly: more.slowly}]}; lines({id: 'b1', sound}); return sound.holds; };
+  const run = more => { const sound = {force, from: 0, to: 3800, seconds: 3.8, ended: true, ear, ...more.sound}; v.turn = {beats: [{id: 'b1', spoken: text, plain: visemes(text, true), slowly: more.slowly}]}; lines({id: 'b1', sound}); nods = v.turn.beats[0].accents; return sound.holds; };
+  let nods; assert.deepEqual(run({sound: {accents: [500, 1500, 2000, 2600]}}), [{at: 1080, to: 2480}]); assert.deepEqual(nods, [500, 2600], 'no nods for what is passed over');
   assert.deepEqual(run({}), [{at: 1080, to: 2480}]); assert.equal(run({sound: {ear: {...ear, again: []}}}), undefined);
   assert.deepEqual(run({slowly: true}).map(h => [h.at, h.to ?? 'waits']), [[1080, 2480], [2500, 'waits']]);
   assert.deepEqual(run({sound: {ended: false, ear: {...ear, again: [{at: 1080, to: null}]}}}), undefined, 'more may still come'); assert.equal(run({sound: {ear: {...ear, again: [{at: 2480, to: null}]}}})[0].to, 3800);

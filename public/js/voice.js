@@ -69,7 +69,7 @@ export class Voice {
         const again = (sound.ear?.again ?? []).filter(c => c.to || sound.ended).map(c => ({...c, to: c.to ?? sound.seconds*1000}));
         const waits = !beat.slowly ? [] : pauses(sound.force).filter(([a, b]) => a > 0 && b < sound.force.length*40 && !again.some(c => c.at > a && c.at < b)).map(([a, b]) => ({at: Math.max(a + 60, ...again.filter(c => c.to > a && c.to < b).map(c => c.to + 20)), ms: APART - (b - a)})).filter(h => h.ms > 40);
         if (beat.slowly || again.length) sound.holds = [...waits.filter(h => !again.some(c => h.at >= c.at && h.at <= c.to)), ...again].sort((x, y) => x.at - y.at);
-        beat.accents = (sound.accents ?? []).filter(a => a > past && a > (sound.lead ?? 0));
+        beat.accents = (sound.accents ?? []).filter(a => a > past && a > (sound.lead ?? 0) && !again.some(c => a > c.at && a < c.to));
       }
       this.begin(beat);
     });
