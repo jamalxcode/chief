@@ -57,6 +57,12 @@ try {
   const {stops, lips} = await p.evaluate(() => ({stops, lips})); assert.equal(stops.length, 5, JSON.stringify(stops)); for (const {ms} of stops) assert.ok(ms > 450 && ms < 900, String(ms));
   assert.ok(lips.filter((l, i) => l && !lips[i - 1]).length >= 6, 'her lips open again for each');
 
+  // Long words don't move her picture: they go along inside their own two lines.
+  const place = () => p.evaluate(() => { const {top, height} = document.querySelector('#stage canvas').getBoundingClientRect(), c = document.querySelector('#caption'); return {top, height, words: c.clientHeight, more: c.scrollHeight - c.clientHeight}; }), short = await place();
+  await p.evaluate(() => { window.moved = 0; document.querySelector('#caption').addEventListener('scroll', () => { moved = Math.max(moved, document.querySelector('#caption').scrollTop); }); });
+  await answer('عطيني كلمات طويلة وايد مع كل حرف '.repeat(6), '[smile] ' + 'عندي لك كلمات وايد حلوة عن البحر والسوق والديوانية '.repeat(8) + 'وبس.'); const long = await place();
+  assert.ok(long.more > 20, 'longer than its place'); assert.deepEqual([long.top, long.height, long.words], [short.top, short.height, short.words]); assert.ok(await p.evaluate(() => moved) > 20, 'and moves along with her voice');
+
   // A line that keeps coming, though it takes more than 8 seconds in all, is asked for once and heard.
   seen.trickle = 4800; const before = seen.eleven.length; await p.evaluate(() => { lips.length = 0; }); await answer('شنو أخبارج؟', '[smile] الحمد لله تمام، وانت شلونك اليوم.'); seen.trickle = 0;
   assert.equal(seen.eleven.slice(before).filter(e => /الحمد لله/.test(e.body.text)).length, 1, 'asked for once'); assert.ok(await p.evaluate(() => lips.some(l => l)), 'and said');
