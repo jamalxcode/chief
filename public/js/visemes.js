@@ -155,7 +155,7 @@ function listen(marks, starts, force, text, lead = 0) {
   words.forEach(w => {
     let k = runs.findIndex(r => w[0].at < r.to - BIN); if (k < 0) k = runs.length - 1; if (k < 0) return;
     if (runs[k].from > w[0].at + BIN && k <= n && runs[n + 1] && runs[n].words.some(o => o.moved)) k = n + 1;     // two of them in one pause
-    n = Math.max(k, n); const run = runs[n]; w.moved = run.from > w[0].at + BIN; run.words.push(w);
+    n = Math.max(k, n); const run = runs[n]; w.moved = run.from > w[0].at + BIN || w[0].at >= run.to - BIN; run.words.push(w);
   });
   const fit = (w, a, b) => { const s = w[0].at, long = Math.max(w.at(-1).at - s, 1)*(1 + 1/w.length); return w.map(m => ({...m, at: a + (m.at - s)*Math.min((b - a)/long, 3)})); };
   const out = []; let said = null;
@@ -176,7 +176,22 @@ function listen(marks, starts, force, text, lead = 0) {
       const next = here[i + 1], until = Math.min(next?.at ?? run.to, run.to), arabic = /\p{Script=Arabic}/u.test(text[m.char]), gap = until - m.at;
       if (!next && !known || gap < (arabic ? 95 : 130) || arabic && next && VOWELS.has(next.shape) && gap < 150) return;
       const how = loud(m.at + CLOSURE, until); if (how < .25 || !next && gap < 200 && i) return;       // the end of a word may well be a consonant
-      out.push({at: m.at + CLOSURE, char: m.char, shape: how > .6 ? SHAPE.aa : SHAPE.eh});
+      out.push({at: m.at + CLOSURE, char: m.char, shape: how > .6 ? SHAPE.aa : SHAPE.eh, added: true});
+    });
+    // "تمر", "صقر", "ضب": no letter for a vowel at all, and too quick for the gaps to show one. It is where the word is loudest.
+    here.forEach((m, i) => {
+      if (i && !/[^\p{L}\p{M}]/u.test(text.slice(here[i - 1].char, m.char)) || !/\p{Script=Arabic}/u.test(text[m.char])) return;
+      let j = i + 1; while (j < here.length && !/[^\p{L}\p{M}]/u.test(text.slice(here[j - 1].char, here[j].char))) j++;
+      const until = Math.min(here[j]?.at ?? run.to, run.to), own = out.filter(o => o.at >= m.at && o.at < until);
+      if (j - i < 2 || !here[j] && !known || until - m.at < 180 || here.slice(i, j).some(o => VOWELS.has(o.shape))) return;
+      let top = 0, peak = m.at; for (let t = m.at + BIN; t < until; t += BIN) { const f = force[Math.floor(t/BIN)] ?? 0; if (f > top) { top = f; peak = t; } }
+      if (top < .25) return;
+      // One put in a gap above can be over before the voice gets there.
+      own.filter(o => o.added).forEach(o => out.splice(out.indexOf(o), 1));
+      const at = Math.max(m.at + CLOSURE, Math.min(peak - 60, until - 180));
+      // What comes after the vowel waits for it.
+      own.filter(o => o !== m && !o.added && o.at < at + 110).forEach((o, k) => { o.at = at + 110 + 60*k; });
+      out.push({at, char: m.char, shape: SHAPE.aa});
     });
     if (r < runs.length - 1 || run.to < end) out.push({at: run.to, shape: SHAPE.rest});
   });
