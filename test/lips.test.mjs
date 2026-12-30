@@ -55,3 +55,15 @@ test('a letter on its own is said by its name', () => {
   const shapes = text => visemes(text, true).marks.map(m => kind(m.shape));
   assert.deepEqual(shapes('ب'), shapes('با')); assert.deepEqual(shapes('س'), shapes('سين')); assert.deepEqual(shapes('B'), ['mbp', 'ee']); assert.deepEqual(shapes('it’s').at(-1), 'sz'); assert.equal(shapes('a').length, 1);
 });
+test('a word with no vowel written in it still opens her lips, however close together its letters are timed', () => {
+  for (const word of ['تمر', 'صقر', 'ضب', 'طبل']) for (const each of [.01, .05, .08, .1, .13, .16]) for (const early of [0, .3]) {
+    const text = `أسد، ${word}، ورد`, n = text.indexOf(word), last = n + word.length, voice = [...Array(12).fill(.8), ...Array(15).fill(0), .3, .7, 1, .9, .8, .7, .5, .4, .3, .2, ...Array(15).fill(0), ...Array(12).fill(.8)];
+    const starts = [...text].map((_, i) => i < n ? Math.min(i*.12, .48) : i < last ? 1.08 - early + (i - n)*each : 2.08 + (i - last - 2 > 0 ? (i - last - 2)*.12 : 0));
+    const now = retime(visemes(text, true), {starts, force: voice, from: 0, to: voice.length*40}, text), shapes = Array.from({length: 38}, (_, i) => kind(shapeAt(now, 1080 + i*10)));
+    assert.ok([6, 8, 10, 12].every(i => /ah|eh/.test(shapes[i])), `${word} ${each} ${early}: ${shapes}`); if (/ب|م/.test(word)) assert.ok(shapes.includes('mbp'), `${word} ${each} ${early} closes: ${shapes}`);
+  }
+});
+test('a word timed after her voice has stopped, or behind a direction such as "slowly", still moves her lips', () => {
+  const force = [0, 0, ...Array(12).fill(.8), ...Array(10).fill(0)], text = 'ورد.';
+  for (const late of [.6, .8]) { const starts = [0, .02, .04, .06].map(t => t + late), now = retime(visemes(text, true), {starts, force, from: 80, to: 960, lead: late*1000}, text); assert.ok(new Set([100, 180, 260, 340, 420].map(ms => kind(shapeAt(now, ms)))).size > 1); assert.ok(![100, 260, 420].some(ms => kind(shapeAt(now, ms)) === 'rest')); }
+});
