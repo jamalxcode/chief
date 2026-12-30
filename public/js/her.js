@@ -19,7 +19,8 @@ export const HER = {
   },
   push: {}, strong: {ah:'aaa', ee:'eee', oo:'ooo', mbp:'mm'}, neck: [329, 70], crop: 440, eyes: 'listen', lids: ['half', 'almost'], almond: .4,
   // How much more her brows (.5 is Chief's), her head (1 is his), how far it turns (1 is his) and the shine of her teeth (0 is his) do as she talks.
-  lively: {brows: 1.6, head: 2.8, widest: 1.5, gleam: .12},
+  // `vary`: no two phrases move her alike.
+  lively: {brows: 1.6, head: 2.8, widest: 1.5, gleam: .12, vary: true},
   teeth: {ah: 'aaa', gut: 'aaa', eh: 'aaa', kg: 'aaa', r: 'aaa', surprised: 'aaa', shock: 'aaa', eee: 'ee', oo: 'oh', ooo: 'oh'},
   iris: 280,       // her hazel irises are lighter than his brown ones: tools/face_check.mjs counts anything darker than this as iris
 };
