@@ -49,11 +49,12 @@ async function watch({talk, seed, sheet}) {
   const at = (x, y) => [(x*(f.shown ?? f.view)[0] + (f.shown ?? f.view)[2] + 1)/2*w, (y*(f.shown ?? f.view)[1] + (f.shown ?? f.view)[3] + 1)/2*h];       // from the bottom, as pixels are read
   const rings = new Set([...m.eyes.flatMap(e => [...e.up, ...e.low]), ...m.lipUp, ...m.lipLow]);
   const area = (p, [i, j, k]) => (p[j*2] - p[i*2])*(p[k*2+1] - p[i*2+1]) - (p[k*2] - p[i*2])*(p[j*2+1] - p[i*2+1]);
-  // Skin around the mouth and eyes closes on purpose; everything else must keep facing out.
+  // Skin around the mouth and eyes closes on purpose; everything else must keep facing out. The photo's top edge is
+  // only backdrop, which is cut away.
   const flat = Float32Array.from(m.base.flat ? m.base.flat() : m.base), skin = [];
   const T = Array.isArray(m.tri[0]) ? m.tri : Array.from({length: m.tri.length/3}, (_, i) => m.tri.slice(i*3, i*3 + 3));
   const nearMouth = i => m.lipUp.some(l => Math.hypot(flat[i*2] - flat[l*2], flat[i*2+1] - flat[l*2+1]) < 24);
-  for (const tri of T) if (!tri.some(i => rings.has(i) || nearMouth(i)) && Math.abs(area(flat, tri)) > 12) skin.push([tri, Math.sign(area(flat, tri))]);
+  for (const tri of T) if (!tri.some(i => rings.has(i) || nearMouth(i) || flat[i*2+1] < 1) && Math.abs(area(flat, tri)) > 12) skin.push([tri, Math.sign(area(flat, tri))]);
   const green = i => px[i*4+1] > 150 && px[i*4] < 110 && px[i*4+2] < 110;
   const steady = [4, 10, 234, 454];        // nose, brow, ears
 
