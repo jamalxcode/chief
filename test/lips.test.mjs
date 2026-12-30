@@ -67,3 +67,42 @@ test('a word timed after her voice has stopped, or behind a direction such as "s
   const force = [0, 0, ...Array(12).fill(.8), ...Array(10).fill(0)], text = 'ورد.';
   for (const late of [.6, .8]) { const starts = [0, .02, .04, .06].map(t => t + late), now = retime(visemes(text, true), {starts, force, from: 80, to: 960, lead: late*1000}, text); assert.ok(new Set([100, 180, 260, 340, 420].map(ms => kind(shapeAt(now, ms)))).size > 1); assert.ok(![100, 260, 420].some(ms => kind(shapeAt(now, ms)) === 'rest')); }
 });
+
+// The voice itself, as her-ear.js would hear it: how likely each sound is, every 10 ms. 'm:12' is 120 ms of "m".
+const {SOUNDS, hear, follow} = await import('../public/js/her-ear.js'), {named, heard} = await import('../public/js/visemes.js');
+const voice = said => said.split(' ').flatMap(p => { const [s, n] = p.split(':'); return Array.from({length: +n}, () => Float32Array.from(SOUNDS, x => Math.log(x === s ? .9 : .1/(SOUNDS.length - 1)))); });
+const listen = (text, said, how = {}) => follow(named(visemes(text, true).marks), voice(said), text, how);
+test('her lips go by what is heard, however far off the times that came with the voice are', () => {
+  const text = 'مهم باب', said = 'sil:20 m:10 u:12 h:10 i:8 m:14 sil:20 b:8 a:20 b:8 sil:20';
+  for (const off of [-.4, 0, .4]) {
+    const {marks, again} = listen(text, said, {starts: [...text].map((_, i) => Math.max(0, .2 + i*.1 + off))}), at = c => marks.filter(m => m.char === c && !m.added).map(m => m.at)[0];
+    assert.deepEqual(again, []); for (const [c, ms] of [[0, 200], [2, 600], [4, 940], [5, 1020], [6, 1220]]) assert.ok(Math.abs(at(c) - ms) <= 80, `${off}: letter ${c} at ${at(c)}, not ${ms}`);
+    const track = heard(marks, 1500); assert.equal(kind(shapeAt(track, 650)), 'mbp'); assert.equal(kind(shapeAt(track, 350)), 'oo', 'the vowel that isn’t written'); assert.equal(kind(shapeAt(track, 850)), 'rest'); assert.match(kind(shapeAt(track, 1120)), /ah/);
+  }
+});
+const LINE = {text: 'شمس تمشي، باب كبير، نوم سعيد.', a: 'sh:14 a:12 m:12 s:14 t:8 i:10 m:12 sh:14 i:14', b: 'b:10 a:20 b:10 k:8 a:8 b:10 i:20 r:12', c: 'n:12 u:22 m:14 s:14 a:8 gut:8 i:20 t:10'};
+test('something the voice says twice is passed over, and what the line itself has twice is not', () => {
+  const {text, a, b, c} = LINE, gap = 'sil:30', ms = said => said.split(' ').reduce((n, p) => n + p.split(':')[1]*10, 0), run = (...all) => listen(text, all.join(` ${gap} `)).again;
+  assert.deepEqual(run(a, b, c), []);
+  const [cut] = run(a, b, b, c), start = ms(a) + ms(b) + 600, end = start + ms(b); assert.ok(cut && cut.at > start - 300 && cut.at < start && cut.to >= end && cut.to < end + 300, JSON.stringify(cut));
+  assert.equal(run(a, b, c, c)[0].to, null, 'nothing new comes after');
+  assert.deepEqual(listen('شمس تمشي، باب كبير، باب كبير، نوم سعيد.', [a, b, b, c].join(` ${gap} `)).again, []);
+});
+test('numbers, which aren’t written as they are said, still move her lips with the voice', () => {
+  const {marks} = listen('2026', 'sil:20 a:14 l:8 f:12 a:16 n:10 i:14 sil:20'); assert.ok(marks.some(m => m.shape === 'aa' && Math.abs(m.at - 200) < 60)); assert.ok(marks.some(m => m.shape === 'fv' && Math.abs(m.at - 420) < 60)); assert.equal(marks.at(-1).shape, 'rest');
+});
+test('hearing goes on from where it was when more of a sound arrives, and a hiss isn’t a vowel', () => {
+  let seed = 1; const s = Float32Array.from({length: 44100}, (_, i) => { seed = seed*16807 % 2147483647; return i < 11025 || i > 33075 ? 0 : (seed/1073741824 - 1)*.2; });
+  let was = 0; for (let i = 0; i < s.length; i++) { const x = s[i]; s[i] = x - was; was = x; }
+  const all = hear(s, 44100), first = hear(s.slice(0, 22050), 44100), more = hear(s, 44100, first), best = z => SOUNDS[z.indexOf(Math.max(...z))];
+  assert.equal(all.likely.length, 100); assert.equal(best(all.likely[8]), 'sil'); assert.ok(!['sil', 'a', 'i', 'u'].includes(best(all.likely[50])), best(all.likely[50]));
+  all.likely.forEach((z, t) => z.forEach((v, i) => assert.ok(Math.abs(v - more.likely[t][i]) < 1e-3)));
+});
+test('the player passes over a repeat, and still waits between slow letters', async () => {
+  const {Voice} = await import('../public/js/voice.js'), v = new Voice({onBeat() {}, onRefused() {}}); let lines; v.use({onLine(f) { lines = f; }, onPosition() {}});
+  const text = LINE.text, force = [...Array(25).fill(.8), ...Array(10).fill(0), ...Array(25).fill(.8), ...Array(10).fill(0), ...Array(25).fill(.8)], ear = {marks: named(visemes(text, true).marks), until: 3800, again: [{at: 1080, to: 2480}]};
+  const run = more => { const sound = {force, from: 0, to: 3800, seconds: 3.8, ended: true, ear, ...more.sound}; v.turn = {beats: [{id: 'b1', spoken: text, plain: visemes(text, true), slowly: more.slowly}]}; lines({id: 'b1', sound}); return sound.holds; };
+  assert.deepEqual(run({}), [{at: 1080, to: 2480}]); assert.equal(run({sound: {ear: {...ear, again: []}}}), undefined);
+  assert.deepEqual(run({slowly: true}).map(h => [h.at, h.to ?? 'waits']), [[1080, 2480], [2500, 'waits']]);
+  assert.deepEqual(run({sound: {ended: false, ear: {...ear, again: [{at: 1080, to: null}]}}}), undefined, 'more may still come'); assert.equal(run({sound: {ear: {...ear, again: [{at: 2480, to: null}]}}})[0].to, 3800);
+});

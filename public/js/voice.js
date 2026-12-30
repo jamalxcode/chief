@@ -1,7 +1,7 @@
 // Speaks a reply one beat at a time and reports where the mouth should be.
 // Uses the Claude voice on claude.ai, ElevenLabs or Azure on Chief's own site (see
 // services.js), the browser's own voice elsewhere, and timed captions when none can speak.
-import {visemes, retime, shapeAt, pauses} from './visemes.js';
+import {visemes, retime, heard, shapeAt, pauses} from './visemes.js';
 import {languageOf} from './languages.js';
 import {CAST} from './persona.js';
 import {self} from './who.js';
@@ -14,6 +14,11 @@ const SILENT_MS = 68;
 const FINE = self === 'noura', LEAD = FINE ? 140 : 45;
 // Between letters said slowly, this much silence.
 const APART = 750;
+// By what was heard in the voice, once that is known, and until then by the times that came with it.
+const lips = (plain, sound, text) => {
+  const guess = retime(plain, sound, FINE && text), {marks, until} = sound.ear ?? {}; if (!marks?.length) return guess;
+  const known = heard(marks, sound.to); known.marks.push(...guess.marks.filter(m => m.at > until)); return known;
+};
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // Browsers don't say which of their voices are men's, so these go by name, best first.
@@ -60,8 +65,10 @@ export class Voice {
       if (beat && sound) {
         // This can come more than once for a line, as the rest of its sound arrives.
         const past = beat === this.current ? this.pos.ms + performance.now() - this.pos.at : 0;
-        beat.track = retime(beat.plain, sound, FINE && beat.spoken); beat.force = sound.force; beat.tune = sound.tune; beat.lead = sound.lead;
-        if (beat.slowly) sound.holds = pauses(sound.force).filter(([a, b]) => a > 0 && b < sound.force.length*40).map(([a, b]) => ({at: a + 60, ms: APART - (b - a)})).filter(h => h.ms > 40);
+        beat.track = lips(beat.plain, sound, beat.spoken); beat.force = sound.force; beat.tune = sound.tune; beat.lead = sound.lead;
+        const again = (sound.ear?.again ?? []).filter(c => c.to || sound.ended).map(c => ({...c, to: c.to ?? sound.seconds*1000}));
+        const waits = !beat.slowly ? [] : pauses(sound.force).filter(([a, b]) => a > 0 && b < sound.force.length*40 && !again.some(c => c.at > a && c.at < b)).map(([a, b]) => ({at: Math.max(a + 60, ...again.filter(c => c.to > a && c.to < b).map(c => c.to + 20)), ms: APART - (b - a)})).filter(h => h.ms > 40);
+        if (beat.slowly || again.length) sound.holds = [...waits.filter(h => !again.some(c => h.at >= c.at && h.at <= c.to)), ...again].sort((x, y) => x.at - y.at);
         beat.accents = (sound.accents ?? []).filter(a => a > past && a > (sound.lead ?? 0));
       }
       this.begin(beat);
@@ -116,7 +123,7 @@ export class Voice {
     if (this.muted || !this.tts?.quip || this.current) return 0;
     const sound = this.tts.quip(text, this.name, volume);
     if (!sound) return 0;
-    this.aside = {track: retime(visemes(text, FINE), sound, FINE && text), force: sound.force.map(f => f*volume), tune: sound.tune, at: performance.now()};
+    this.aside = {track: lips(visemes(text, FINE), sound, text), force: sound.force.map(f => f*volume), tune: sound.tune, at: performance.now()};
     return sound.to;
   }
   // How much of the line he is on is still to come, where its length is known.

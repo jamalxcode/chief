@@ -5,6 +5,7 @@
 import {Tone} from './tone.js';
 import {api, self} from './who.js';
 import {codeOf} from './languages.js';
+import {visemes, named} from './visemes.js';
 import {eyes, keep} from './camera.js';
 import {sounds, throughPhone, phoneCopy} from './line.js';
 
@@ -314,6 +315,7 @@ class Speaker {
         sound.lead = lead ? times[lead]*1000 : 0;
         if (chars.every(c => c.length === 1)) sound.starts = times.slice(lead);
       }
+      lend(sound, buffer, text);
     };
     if (!r.headers.get('content-type').includes('json')) {
       const bytes = new Uint8Array(await r.arrayBuffer());
@@ -356,13 +358,20 @@ class Speaker {
       const off = new AbortController(), {signal} = off, live = !sound.ended;
       let began = false, resting = false, next, past = 0, still = 0, held = false, last = 0, src;
       const tell = () => { if (began) { this.lines({id, sound}); hold(); } };
-      // Some lines have silences to be made longer, at sound.holds: he stops there and goes on after a while.
+      // Some lines have silences to be made longer, at sound.holds: he stops there and goes on after a while. With `to`, he
+      // goes on from there instead, past something the voice said twice.
       const hold = () => {
         clearTimeout(next); const now = player.currentTime*1000, h = !resting && sound.holds?.find(h => h.at > Math.max(now, past));
         if (h) next = setTimeout(() => {
           if (signal.aborted || held || player.paused) return;
           if (h.at - player.currentTime*1000 > 25) return hold();
-          past = h.at; resting = true; player.pause(); this.places({id, ms: player.currentTime*1000, rest: h.ms});
+          past = h.at;
+          if (h.to) {
+            const b = player.buffered, to = Math.min(h.to/1000, player.duration - .02 || Infinity);
+            if (b.length && b.end(b.length - 1) >= to) { player.currentTime = to; this.places({id, ms: to*1000}); past = h.to - 1; }
+            return hold();
+          }
+          resting = true; player.pause(); this.places({id, ms: player.currentTime*1000, rest: h.ms});
           setTimeout(() => { resting = false; if (!signal.aborted) go(); }, h.ms);
         }, (h.at - now)/rate);
       };
@@ -375,7 +384,7 @@ class Speaker {
         media.addEventListener('sourceopen', () => { buffer = media.addSourceBuffer('audio/mpeg'); buffer.addEventListener('updateend', feed); feed(); }, {once: true});
         sound.more = () => { feed(); tell(); };
         src = URL.createObjectURL(media);
-      } else src = URL.createObjectURL(this.calling && sound.phoned || sound.file);
+      } else { sound.more = tell; src = URL.createObjectURL(this.calling && sound.phoned || sound.file); }
       const finish = (settle, value) => {
         if (signal.aborted) return;
         off.abort(); clearInterval(watch); talking = false; sound.more = () => {}; player.pause(); URL.revokeObjectURL(src); this.now = null; settle(value);
@@ -433,6 +442,26 @@ class Speaker {
     report.push(`Speakers: ${out?.label || 'the browser doesn’t say which'}.`);
     return report;
   }
+}
+
+// Has Noura's voice listened to for which sound comes when, and puts that on the sound as `ear` once it is known. The
+// line starts without it, and her lips take it up as soon as it is there.
+let ears = null, listened = 0; const waiting = new Map();
+function lend(sound, buffer, text) {
+  if (self !== 'noura' || !text || ears === false) return;
+  try {
+    ears ??= Object.assign(new Worker(new URL('./her-ear-worker.js', import.meta.url), {type: 'module'}), {
+      onmessage: ({data: {id, part, ...ear}}) => {
+        const s = waiting.get(id); if (!s) return;
+        if (part === s.part && s.ended) waiting.delete(id);
+        s.ear = ear; s.more();
+      },
+      onerror: () => { ears = false; waiting.clear(); },
+    });
+    sound.id ??= ++listened; sound.part = (sound.part ?? 0) + 1; waiting.set(sound.id, sound);
+    const samples = buffer.getChannelData(0).slice(), {marks} = visemes(text, true);
+    ears.postMessage({id: sound.id, part: sound.part, samples, rate: buffer.sampleRate, text, marks: named(marks), ended: sound.ended, starts: sound.starts, lead: sound.lead}, [samples.buffer]);
+  } catch { ears = false; }
 }
 
 // Where the sound really starts and ends, in ms, leaving out silence around it.

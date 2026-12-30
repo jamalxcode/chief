@@ -143,6 +143,10 @@ export function retime({marks, total}, {starts, from, to, force, lead}, text) {
   return {marks: text && starts && force ? calm(listen(timed, starts, force, text, lead), 95) : calm(timed), total: to, ms: true};
 }
 
+// The same, from what was heard in the voice (see her-ear.js), which gets shapes by name and gives them back so.
+export const named = marks => marks.map(({shape, ...m}) => ({...m, shape: NAME.get(shape)}));
+export const heard = (marks, total) => ({marks: calm(marks.map(m => ({...m, shape: SHAPE[m.shape]})), 95), total, ms: true});
+
 // What the spelling leaves out, from the sound itself. Arabic doesn't write its short vowels, so lips led by letters stay
 // nearly shut on "مُهم" while the voice is at its loudest. And where the voice stops, so do they.
 const VOWELS = new Set(['aa', 'ah', 'eh', 'ee', 'oh', 'oo', 'w', 'gut'].map(k => SHAPE[k])), BIN = 40, QUIET = .06;
