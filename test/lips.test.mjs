@@ -55,6 +55,10 @@ test('a letter on its own is said by its name', () => {
   const shapes = text => visemes(text, true).marks.map(m => kind(m.shape));
   assert.deepEqual(shapes('ب'), shapes('با')); assert.deepEqual(shapes('س'), shapes('سين')); assert.deepEqual(shapes('B'), ['mbp', 'ee']); assert.deepEqual(shapes('it’s').at(-1), 'sz'); assert.equal(shapes('a').length, 1);
 });
+test('Russian letters in a row are said by name, and "в" and "с" in a sentence are not', () => {
+  const shapes = text => visemes(text, true).marks.map(m => kind(m.shape)).filter(k => k !== 'rest');
+  assert.deepEqual(shapes('О, П, М, К'), ['oh', 'mbp', 'eh', 'eh', 'mbp', 'kg', 'ah']); assert.deepEqual(shapes('в дом с тобой'), visemes('в дом с тобой').marks.map(m => kind(m.shape)));
+});
 test('a word with no vowel written in it still opens her lips, however close together its letters are timed', () => {
   for (const word of ['تمر', 'صقر', 'ضب', 'طبل']) for (const each of [.01, .05, .08, .1, .13, .16]) for (const early of [0, .3]) {
     const text = `أسد، ${word}، ورد`, n = text.indexOf(word), last = n + word.length, voice = [...Array(12).fill(.8), ...Array(15).fill(0), .3, .7, 1, .9, .8, .7, .5, .4, .3, .2, ...Array(15).fill(0), ...Array(12).fill(.8)];

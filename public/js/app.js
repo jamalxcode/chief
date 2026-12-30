@@ -59,6 +59,20 @@ const status = (text, usual = false) => { $('status').textContent = t(text); if 
 let phone = null;
 const room = new Room();
 const caption = text => { $('caption').textContent = t(text); };
+// The words on show keep to their place, so a long line moves along inside it: with his voice, or to your newest words.
+// If you scroll it yourself, it leaves you to it until the next line.
+let read = null;
+for (const kind of ['wheel', 'touchmove']) $('caption').addEventListener(kind, () => { read = $('caption').textContent; }, {passive: true});
+function follow() {
+  const box = $('caption'), text = box.firstChild, all = box.textContent; if (read !== all) read = null;
+  if (read !== null || !text || box.scrollHeight <= box.clientHeight + 2) return;
+  if (state !== 'speaking') { if (state === 'listening') box.scrollTop = box.scrollHeight; return; }
+  if (voice.current?.text !== all) return;
+  const range = document.createRange(), at = Math.min(all.length - 1, Math.floor(voice.far*all.length)); range.setStart(text, at); range.setEnd(text, at + 1);
+  const line = parseFloat(getComputedStyle(box).lineHeight), top = Math.max(0, Math.round((range.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop)/line)*line);
+  if (Math.abs(box.scrollTop - top) > 3) box.scrollTo({top, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+}
+setInterval(follow, 250);
 
 function setMood(mood, gesture, level, asked) {
   clearTimeout(calmDown);
@@ -78,7 +92,7 @@ const voice = new Voice({
     if (Math.random() < .5) face.blink();
     const long = b.text.length*65;
     if (long > 2600 && b.mood !== 'thinking' && b.gesture !== 'away' && Math.random() < .6) face.glance(600 + Math.random()*300);
-    $('caption').textContent = b.text;
+    $('caption').textContent = b.text; $('caption').scrollTop = 0;
   },
   onAccent() { face.accent(); },
   onRefused(code) {
@@ -471,7 +485,7 @@ function drawHeard(text) {
     b.onclick = () => openFix(i, b);
     return [b, ' '];
   }));
-  $('heard').replaceChildren(...text ? [t('You: '), line] : []);
+  $('heard').replaceChildren(...text ? [t('You: '), line] : []); $('heard').scrollTop = 0;
 }
 function closeFix() { $('fix').hidden = true; $('fix').at = null; if (ears) ears.deaf = false; $('heard').querySelector('[aria-expanded]')?.removeAttribute('aria-expanded'); }
 async function openFix(at, button) {

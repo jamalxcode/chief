@@ -65,7 +65,7 @@ export class Voice {
       if (beat && sound) {
         // This can come more than once for a line, as the rest of its sound arrives.
         const past = beat === this.current ? this.pos.ms + performance.now() - this.pos.at : 0;
-        beat.track = lips(beat.plain, sound, beat.spoken); beat.force = sound.force; beat.tune = sound.tune; beat.lead = sound.lead;
+        beat.track = lips(beat.plain, sound, beat.spoken); beat.force = sound.force; beat.tune = sound.tune; beat.lead = sound.lead; beat.starts = sound.starts;
         const again = (sound.ear?.again ?? []).filter(c => c.to || sound.ended).map(c => ({...c, to: c.to ?? sound.seconds*1000}));
         const waits = !beat.slowly ? [] : pauses(sound.force).filter(([a, b]) => a > 0 && b < sound.force.length*40 && !again.some(c => c.at > a && c.at < b)).map(([a, b]) => ({at: Math.max(a + 60, ...again.filter(c => c.to > a && c.to < b).map(c => c.to + 20)), ms: APART - (b - a)})).filter(h => h.ms > 40);
         if (beat.slowly || again.length) sound.holds = [...waits.filter(h => !again.some(c => h.at >= c.at && h.at <= c.to)), ...again].sort((x, y) => x.at - y.at);
@@ -128,6 +128,13 @@ export class Voice {
   }
   // How much of the line he is on is still to come, where its length is known.
   get left() { const b = this.current; return b?.track?.ms ? b.track.total - this.pos.ms - (performance.now() - this.pos.at)*(b.rate ?? 1) : 0; }
+  // How far through the words of the line on show he is, from 0 to 1.
+  get far() {
+    const b = this.current; if (!b?.track) return 0;
+    const ms = this.pos.ms + (performance.now() - this.pos.at)*(b.rate ?? 1);
+    if (b.starts?.length) return Math.max(0, b.starts.findLastIndex(s => s*1000 <= ms))/Math.max(1, b.spoken.length);
+    return Math.min(1, ms/(b.track.total*(b.track.ms ? 1 : b.silent ? SILENT_MS : this.msPerUnit)));
+  }
   end(turn) { turn.closed = true; turn.wake(); }
 
   stop() {

@@ -75,10 +75,14 @@ const NAMES = Object.entries({ا: 'ألف', أ: 'ألف', ب: 'باء', ت: 'ت�
   .map(([letter, name]) => [letter, [...name.replace(/ء$/, '')].map(c => RULES.find(([re]) => re.test(c))[1])]);
 for (const [letter, name] of NAMES) VOWEL.set(letter, name);
 for (const [letter, name] of Object.entries({b: 'mbp ee', c: 'sz ee', d: 'tdn ee', f: 'eh fv', g: 'sh ee', h: 'eh sh', j: 'sh eh', k: 'kg eh', l: 'eh l', m: 'eh mbp', n: 'eh tdn', p: 'mbp ee', q: 'kg oo', r: 'ah r', s: 'eh sz', t: 'tdn ee', u: 'ee oo', v: 'fv ee', w: 'tdn ah mbp oo', x: 'eh sz', z: 'sz eh'})) VOWEL.set(letter, name.split(' '));
+// Russian letters too, but only in a row of them, since "в", "с" and "к" are words of their own.
+const RUSSIAN = new Map(Object.entries({б: 'mbp eh', в: 'fv eh', г: 'kg eh', д: 'tdn eh', е: 'ee eh', ё: 'ee oh', ж: 'sh eh', з: 'sz eh', к: 'kg ah', л: 'eh l', м: 'eh mbp', н: 'eh tdn', п: 'mbp eh', р: 'eh r', с: 'eh sz', т: 'tdn eh', ф: 'eh fv', х: 'kg ah', ц: 'sz eh', ч: 'sh eh', ш: 'sh ah', щ: 'sh ah', ю: 'ee oo', я: 'ee ah'}).map(([letter, name]) => [letter, name.split(' ')]));
 function spoken(src) {
+  const row = (src.match(/(?<!\p{L})[а-яё](?!\p{L})/gu) ?? []).length > 3;
   const at = new Map(), put = (i, len, shapes) => at.set(i, [null, shapes.length > 1 ? shapes : shapes[0], shapes.length > 1 ? 2 : 1.5, len]);
   for (const {0: word, index} of src.matchAll(/\p{L}+/gu)) {
     if (word === 'ai') { put(index, 1, ['eh', 'ee']); put(index + 1, 1, ['ah', 'ee']); continue; }
+    if (row && RUSSIAN.has(word)) { put(index, 1, RUSSIAN.get(word)); continue; }
     if (word.length === 1 && word !== 'i') { if (VOWEL.has(word) && !/['’]/.test(src[index - 1] ?? '') && !/['’]/.test(src[index + 1] ?? '')) put(index, 1, VOWEL.get(word)); continue; }
     const shapes = VOWEL.get(word), m = shapes && word.match(WHERE[shapes.join(' ')]); if (m) put(index + m.index, m[0].length, shapes);
     // A silent e at the end keeps the lips where they are.
