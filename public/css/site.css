@@ -104,14 +104,14 @@ textarea{font:inherit;color:inherit;background:none;border:2px solid var(--line)
 #dates>*+*{margin-top:8px}#dates .chips .chips{display:contents}#date-time{min-width:7.5em;min-height:44px;font:inherit;color:inherit;color-scheme:dark;background:none;border:2px solid var(--line);border-radius:22px;padding:0 14px}#date-set{background:var(--solid);color:var(--on-solid)}#date-every button[aria-pressed=true]{background:none;color:inherit;border-color:currentColor}#dates-list{list-style:none;padding:0;display:grid;gap:4px}#dates-list:empty{display:none}#dates-list li{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .plain{align-self:start;padding-inline:0;text-decoration:underline}.plain:hover{background:none}
 /* Everywhere else his picture keeps its size and place whatever is said: your words get one line, his get two, and both
-   move along inside it. See follow() in app.js. */
+   move along inside it. See follow() in app.js. The lines are far enough apart for the dots under ي to show. */
 @media not all and (max-width:600px) and (orientation:portrait){
   body:not([data-call=on]) :is(#now,#now:not(:has(#sign:not([hidden]),#heard:not(:empty)))){display:flex;height:29px}
   body:not([data-call=on]) #heard{max-height:29px;scrollbar-width:none}
-  body:not([data-call=on]) #caption{height:2.5em;max-height:none;scrollbar-width:none}
+  body:not([data-call=on]) #caption{line-height:1.65;height:3.3em;max-height:none;scrollbar-width:none}
   body:not([data-call=on]) #status{height:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
-@media(max-height:560px){body:not([data-call=on]) #caption{height:1.25em}}
+@media(max-height:560px){body:not([data-call=on]) #caption{height:1.65em}}
 /* On a phone he fills the screen and the words lie over him. */
 @media(max-width:600px) and (orientation:portrait){
   body{background:var(--panel)}body:has(#stage:not([data-ready])) header{color:var(--on-panel)}
@@ -121,7 +121,7 @@ textarea{font:inherit;color:inherit;background:none;border:2px solid var(--line)
   #talk{margin-top:auto;position:relative;padding-top:56px;background:linear-gradient(#24232a00,#24232ae6 56px,var(--panel) 110px);pointer-events:none}
   #talk>*{pointer-events:auto}
   /* The words never climb over his mouth: two lines for his, one for yours, and room for the card while it is there. */
-  body:not([data-call=on]) #caption{height:2.5em;max-height:none;min-height:0;scrollbar-width:none}
+  body:not([data-call=on]) #caption{line-height:1.65;height:3.3em;max-height:none;min-height:0;scrollbar-width:none}
   body:not([data-call=on]) #heard{max-height:29px;scrollbar-width:none}
   body:not([data-call=on]) #talk:not(:has(#gate:not([hidden]))){padding-top:36px}
   main:has(#card:not([hidden])) #stage{bottom:250px}
