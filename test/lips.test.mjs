@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {visemes, retime, shapeAt} from '../public/js/visemes.js';
+import {oneByOne} from '../public/js/brain.js';
 
 const kind = s => Object.keys(s.photos).join('+') || 'rest';
 // Times as her real voice had them, found by lining her clips up with their words.
@@ -34,4 +35,23 @@ test('on her page her lips go ahead of the sound, and on a call wait for the tim
   v.use({onLine(f) { lines = f; }, onPosition() {}, late: 0}); const beat = {id: 'b1', spoken: text, plain: visemes(text, true)}; v.turn = {beats: [beat]};
   lines({id: 'b1', sound}); performance.now = () => 1000; v.pos = {ms: 0, at: 1000};
   assert.match(kind(v.mouth()), /ah|eh/, 'at 0 ms she is already on the vowel'); v.tts.late = 120; assert.equal(kind(v.mouth()), 'mbp'); performance.now = now;
+});
+const NAMED = 'ألف... باء... تاء... طاء... ظاء... فاء...';
+test('letters said slowly go to the voice with commas, so that it doesn’t lose its place, and the player waits between them', () => {
+  assert.deepEqual(oneByOne('مرة ثانية شوي شوي: ' + NAMED), {text: 'مرة ثانية شوي شوي: ألف، باء، تاء، طاء، ظاء، فاء.', slowly: true}); assert.deepEqual(oneByOne('One... two... three — four… five...'), {text: 'One, two, three, four, five.', slowly: true});
+  for (const text of ['الخميس... لا، الجمعة أحسن.', 'أوف... الله يعينك.', 'ألف، باء، تاء، ثاء، جيم.']) assert.deepEqual(oneByOne(text), {text, slowly: false});
+  assert.ok(oneByOne('ألف، باء، تاء، ثاء، جيم.', 'slow').slowly);
+});
+test('her lips are never still while her voice is heard, whatever times it gives', () => {
+  // Each letter 0.5 s of voice, then 0.8 s of quiet; the voice says the fourth one four times over.
+  const said = [0, 1, 2, 3, 3, 3, 3, 4, 5], force = said.flatMap(() => [...Array(12).fill(.8), ...Array(20).fill(0)]), begins = i => said.indexOf(i)*1.28;
+  for (const early of [0, .4, .7]) {
+    let n = -1; const starts = [...NAMED].map((c, i) => { if (/\p{L}/u.test(c) && !/\p{L}/u.test(NAMED[i - 1] ?? ' ')) n++; return Math.max(0, begins(n) - early + (/\p{L}/u.test(c) ? .1*(i - NAMED.lastIndexOf(' ', i) - 1) : .5)); });
+    const now = retime(visemes(NAMED, true), {starts, force, from: 0, to: force.length*40}, NAMED);
+    said.forEach((_, k) => { const shapes = [60, 140, 220, 300, 380, 460].map(ms => kind(shapeAt(now, k*1280 + ms))); assert.ok(!shapes.includes('rest'), `${early}: ${k} ${shapes}`); assert.ok(new Set(shapes).size > 1, `${early}: ${k} stuck, ${shapes}`); assert.equal(kind(shapeAt(now, k*1280 + 900)), 'rest'); });
+  }
+});
+test('a letter on its own is said by its name', () => {
+  const shapes = text => visemes(text, true).marks.map(m => kind(m.shape));
+  assert.deepEqual(shapes('ب'), shapes('با')); assert.deepEqual(shapes('س'), shapes('سين')); assert.deepEqual(shapes('B'), ['mbp', 'ee']); assert.deepEqual(shapes('it’s').at(-1), 'sz'); assert.equal(shapes('a').length, 1);
 });

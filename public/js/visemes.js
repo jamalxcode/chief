@@ -70,10 +70,16 @@ const SAID = Object.entries({
   oo: 'to do who into today tomorrow together two', ee: 'me we be he she',
 }).flatMap(([shapes, words]) => words.split(' ').map(word => [word, shapes.split(' ')]));
 const VOWEL = new Map(SAID), WHERE = {'ah ee': /igh|uy|[iy](?=[^aeiouy]*e?s?$)/, 'ah oo': /ou|ow/, oo: /wo|o/, ee: /e/};
+// A letter on its own is said by its name.
+const NAMES = Object.entries({ا: 'ألف', أ: 'ألف', ب: 'باء', ت: 'تاء', ث: 'ثاء', ج: 'جيم', ح: 'حاء', خ: 'خاء', د: 'دال', ذ: 'ذال', ر: 'راء', ز: 'زاي', س: 'سين', ش: 'شين', ص: 'صاد', ض: 'ضاد', ط: 'طاء', ظ: 'ظاء', ع: 'عين', غ: 'غين', ف: 'فاء', ق: 'قاف', ك: 'كاف', ل: 'لام', م: 'ميم', ن: 'نون', ه: 'هاء', و: 'واو', ي: 'ياء'})
+  .map(([letter, name]) => [letter, [...name.replace(/ء$/, '')].map(c => RULES.find(([re]) => re.test(c))[1])]);
+for (const [letter, name] of NAMES) VOWEL.set(letter, name);
+for (const [letter, name] of Object.entries({b: 'mbp ee', c: 'sz ee', d: 'tdn ee', f: 'eh fv', g: 'sh ee', h: 'eh sh', j: 'sh eh', k: 'kg eh', l: 'eh l', m: 'eh mbp', n: 'eh tdn', p: 'mbp ee', q: 'kg oo', r: 'ah r', s: 'eh sz', t: 'tdn ee', u: 'ee oo', v: 'fv ee', w: 'tdn ah mbp oo', x: 'eh sz', z: 'sz eh'})) VOWEL.set(letter, name.split(' '));
 function spoken(src) {
   const at = new Map(), put = (i, len, shapes) => at.set(i, [null, shapes.length > 1 ? shapes : shapes[0], shapes.length > 1 ? 2 : 1.5, len]);
   for (const {0: word, index} of src.matchAll(/\p{L}+/gu)) {
     if (word === 'ai') { put(index, 1, ['eh', 'ee']); put(index + 1, 1, ['ah', 'ee']); continue; }
+    if (word.length === 1 && word !== 'i') { if (VOWEL.has(word) && !/['’]/.test(src[index - 1] ?? '') && !/['’]/.test(src[index + 1] ?? '')) put(index, 1, VOWEL.get(word)); continue; }
     const shapes = VOWEL.get(word), m = shapes && word.match(WHERE[shapes.join(' ')]); if (m) put(index + m.index, m[0].length, shapes);
     // A silent e at the end keeps the lips where they are.
     if (/^[a-z]*[aiouy][a-z]*[a-z]e$/.test(word) && !/[aiouy]e$/.test(word)) at.set(index + word.length - 1, [null, null, .1, 1]);
@@ -129,31 +135,68 @@ function calm(marks, most = HOLD) {
 
 // Fits mouth shapes to real sound. `starts` holds the second each character begins, when
 // the voice service reports it; otherwise the shapes are spread between `from` and `to`.
-export function retime({marks, total}, {starts, from, to, force}, text) {
+export function retime({marks, total}, {starts, from, to, force, lead}, text) {
   // A letter with more than one shape spreads them over its time.
   const ms = m => starts ? (starts[m.char] + (m.part ? m.part*Math.min(.3, (starts[m.char + 1] ?? starts[m.char] + .2) - starts[m.char]) : 0))*1000 : from + m.at/total*(to - from);
   // While the sound is still arriving, only the letters timed so far count.
   const timed = marks.filter(m => !starts || starts[m.char] !== undefined).map(m => ({...m, at: ms(m)}));
-  return {marks: text && starts && force ? calm(listen(timed, starts, force, text), 95) : calm(timed), total: to, ms: true};
+  return {marks: text && starts && force ? calm(listen(timed, starts, force, text, lead), 95) : calm(timed), total: to, ms: true};
 }
 
 // What the spelling leaves out, from the sound itself. Arabic doesn't write its short vowels, so lips led by letters stay
 // nearly shut on "مُهم" while the voice is at its loudest. And where the voice stops, so do they.
 const VOWELS = new Set(['aa', 'ah', 'eh', 'ee', 'oh', 'oo', 'w', 'gut'].map(k => SHAPE[k])), BIN = 40, QUIET = .06;
-function listen(marks, starts, force, text) {
+
+// Where the voice stops for a moment, as [from, to] in ms. A quiet piece or two is only a "t" or a "k".
+export function pauses(force) {
+  const all = [];
+  force.forEach((f, k) => { if (f >= QUIET) return; const last = all.at(-1); if (last?.[1] === k) last[1]++; else all.push([k, k + 1]); });
+  return all.filter(([a, b]) => b - a >= 3).map(([a, b]) => [a*BIN, b*BIN]);
+}
+
+function listen(marks, starts, force, text, lead = 0) {
   const loud = (a, b) => { const all = force.slice(Math.floor(a/BIN), Math.max(Math.floor(a/BIN) + 1, Math.ceil(b/BIN))); return all.length ? all.reduce((x, y) => x + y, 0)/all.length : 0; };
-  const out = [];
+  const end = force.length*BIN, still = pauses(force), all = starts.length >= text.length;
+  // The stretches of voice between the pauses, and the words said in each.
+  const runs = []; let from = 0;
+  for (const [a, b] of [...still, [end, end]]) { if (a > from) runs.push({from, to: a, words: []}); from = b; }
+  const words = [], stops = [];      // a comma can be too short for a pause, and her lips still come together
   marks.forEach((m, i) => {
-    out.push(m);
-    const next = marks[i + 1]; if (!next || m.shape === SHAPE.rest || VOWELS.has(m.shape)) return;
-    const arabic = /\p{Script=Arabic}/u.test(text[m.char]), gap = next.at - m.at, hold = CLOSURE;
-    if (gap < (arabic ? 95 : 130) || arabic && VOWELS.has(next.shape) && gap < 150) return;
-    const how = loud(m.at + hold, next.at); if (how < .25) return;
-    out.push({at: m.at + hold, char: m.char, shape: how > .6 ? SHAPE.aa : SHAPE.eh});
+    if (m.shape === SHAPE.rest) { const k = Math.floor(m.at/BIN); if (Math.min(force[k] ?? 0, force[k + 1] ?? 0) < .15 && marks[i + 1]?.at - m.at < 300) stops.push(m.at); return; }
+    const last = words.at(-1);
+    if (last && !/[^\p{L}\p{M}\p{N}'’]/u.test(text.slice(last.at(-1).char, m.char))) last.push(m); else words.push([m]);
   });
-  // Three quiet pieces in a row are a pause. A single one is only a "t" or a "k".
-  const pauses = [];
-  force.forEach((f, k) => { if (f >= QUIET) return; const last = pauses.at(-1); if (last?.[1] === k) last[1]++; else pauses.push([k, k + 1]); });
-  const still = pauses.filter(([a, b]) => b - a >= 3).map(([a, b]) => [a*BIN, b*BIN]);
-  return [...out.filter(m => !still.some(([a, b]) => m.at >= a && m.at < b - BIN)), ...still.map(([at]) => ({at, shape: SHAPE.rest}))].sort((a, b) => a.at - b.at);
+  // The times given for a word can fall in the pause before it. It is said when the voice is next heard.
+  let n = 0;
+  words.forEach(w => {
+    let k = runs.findIndex(r => w[0].at < r.to - BIN); if (k < 0) k = runs.length - 1; if (k < 0) return;
+    if (runs[k].from > w[0].at + BIN && k <= n && runs[n + 1] && runs[n].words.some(o => o.moved)) k = n + 1;     // two of them in one pause
+    n = Math.max(k, n); const run = runs[n]; w.moved = run.from > w[0].at + BIN; run.words.push(w);
+  });
+  const fit = (w, a, b) => { const s = w[0].at, long = Math.max(w.at(-1).at - s, 1)*(1 + 1/w.length); return w.map(m => ({...m, at: a + (m.at - s)*Math.min((b - a)/long, 3)})); };
+  const out = []; let said = null;
+  runs.forEach((run, r) => {
+    let here = run.words.flatMap((w, i) => {
+      if (!w.moved) return w;
+      const next = run.words.slice(i + 1).find(o => !o.moved)?.[0].at ?? run.to, over = w.at(-1).at > run.from + BIN;      // it may run on past the pause
+      const share = (next - run.from)/run.words.filter(o => o.moved).length, a = run.from + share*i;
+      return fit(w, a, over ? Math.max(a + BIN, Math.min(next, w.at(-1).at + 120)) : a + share);
+    }).sort((a, b) => a.at - b.at);
+    const known = run.to < end || all;
+    // A voice with no words to it: it says the last ones again, as a voice service sometimes does, so her lips do too.
+    if (!here.length && known && run.from >= lead && run.to - run.from >= 160 && loud(run.from, run.to) > .2) here = said ? fit(said, run.from, run.to) : [{at: run.from, char: 0, shape: SHAPE.eh}];
+    else if (here.length && here[0].at - run.from > 200 && run.from >= lead && loud(run.from, here[0].at) > .25) here.unshift({at: run.from, char: here[0].char, shape: SHAPE.eh});
+    if (run.words.length) said = run.words.at(-1);
+    here.forEach((m, i) => {
+      out.push(m); if (VOWELS.has(m.shape)) return;
+      const next = here[i + 1], until = Math.min(next?.at ?? run.to, run.to), arabic = /\p{Script=Arabic}/u.test(text[m.char]), gap = until - m.at;
+      if (!next && !known || gap < (arabic ? 95 : 130) || arabic && next && VOWELS.has(next.shape) && gap < 150) return;
+      const how = loud(m.at + CLOSURE, until); if (how < .25 || !next && gap < 200 && i) return;       // the end of a word may well be a consonant
+      out.push({at: m.at + CLOSURE, char: m.char, shape: how > .6 ? SHAPE.aa : SHAPE.eh});
+    });
+    if (r < runs.length - 1 || run.to < end) out.push({at: run.to, shape: SHAPE.rest});
+  });
+  for (const at of stops) if (runs.some(r => at > r.from + 200 && at < r.to) && out.some(m => m.at > at && m.at < at + 300 && m.shape !== SHAPE.rest)) out.push({at, shape: SHAPE.rest});
+  if (still[0]?.[0] === 0) out.unshift({at: 0, shape: SHAPE.rest});
+  return out.sort((a, b) => a.at - b.at);
 }
