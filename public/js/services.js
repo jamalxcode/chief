@@ -286,14 +286,15 @@ class Speaker {
     const {rate, ...how} = tone;
     for (let tries = 0;; tries++) {
       // One that never answers is asked for once more, and then done without.
-      const slow = AbortSignal.timeout(SPEAK_MS), either = signal ? AbortSignal.any([signal, slow]) : slow;
+      // Once its sound has begun, the rest may take longer: cut short, a long line would be said again from its start.
+      const limit = new AbortController(), slow = limit.signal, timer = setTimeout(() => limit.abort(), SPEAK_MS), either = signal ? AbortSignal.any([signal, slow]) : slow;
       try { return await Promise.race([post('api/speak', {text, voice, ...how}, either).then(r => this.read(r, text, early)).then(s => this.shape(s)), stopped(either)]); }
       catch (e) {
         if (signal?.aborted || tries > 1) throw e;
         if (slow.aborted) { if (tries) throw {code: 'player', detail: 'no answer'}; continue; }
         if (!(e instanceof TypeError)) throw e;
         await back();
-      }
+      } finally { clearTimeout(timer); }
     }
   }
   // Turns an answer into a sound. With early set, and a browser that can play sound while it is
