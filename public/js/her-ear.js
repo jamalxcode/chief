@@ -129,12 +129,15 @@ function walk(marks, likely, text, {starts, lead = 0}) {
 }
 
 // Where she says the same thing twice, though the line has it once. The two have to sound alike, piece by piece between the silences, for about a second at least.
-function twice(likely, text, backs, lead) {
+function twice(likely, bands, text, backs, lead) {
   const quiet = likely.map(z => z[0] > -.7), parts = []; let hush = 99;
   quiet.forEach((q, t) => { if (t*HOP < lead) return; if (q) { hush++; return; } if (hush >= 9) parts.push([t, t + 1]); else parts.at(-1)[1] = t + 1; hush = 0; });
   if (parts.length < 2) return [];
   const words = text.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? [], pairs = words.slice(1).map((w, i) => words[i] + ' ' + w), once = new Set(pairs).size === pairs.length && !words.some((w, i) => w === words[i + 1]);
-  const real = likely.map(z => z.map(Math.exp)), apart = (a, b) => { let same = 0; for (let i = 0; i < OUT; i++) same += Math.min(real[a][i], real[b][i]); return 1 - same; };
+  // To the network alone, the names of five letters in a row can pass for five others, so the sound itself has to match
+  // too. It is about 1 apart between two sayings of a word, and 1.4 or more between two words.
+  const unlike = (a, b) => { let sum = 0; for (let i = 0; i < BANDS; i++) sum += (bands[a][i] - bands[a][BANDS] - bands[b][i] + bands[b][BANDS]) ** 2; return Math.sqrt(sum/BANDS); };
+  const real = likely.map(z => z.map(Math.exp)), apart = (a, b) => { let same = 0; for (let i = 0; i < OUT; i++) same += Math.min(real[a][i], real[b][i]); return Math.max(1 - same, unlike(a, b)/9); };
   // How many of the pieces from j on repeat what was said from i on.
   const same = (i, j) => {
     const a = parts[i][0], n = parts[j][0] - a; let was = new Float64Array(n).fill(1e9), cost = 0, count = 0, frames = 0, k = j;
@@ -182,9 +185,9 @@ function freely(likely, {lead = 0}) {
 // Her mouth shapes by what is heard: {marks: [{at, char, shape}], again: [{at, to}], until}. `marks` are the shapes from the
 // spelling (see visemes.js), each with the name of its shape; so are the ones that come back. `again` is where she says
 // something a second time, in ms, for the player to pass over, with `to` null when nothing new comes after.
-export function follow(marks, likely, text, how) {
+export function follow(marks, {likely, bands}, text, how) {
   if (!likely.length) return {until: 0, marks: [], again: []};
   const found = /\p{N}/u.test(text) ? null : walk(marks, likely, text, how);
   const good = found?.fit > -1.6;
-  return {until: likely.length*HOP, marks: good ? found.marks : freely(likely, how), again: good ? twice(likely, text, found.backs, how.lead ?? 0) : [], fit: found?.fit};
+  return {until: likely.length*HOP, marks: good ? found.marks : freely(likely, how), again: good ? twice(likely, bands, text, found.backs, how.lead ?? 0) : [], fit: found?.fit};
 }
