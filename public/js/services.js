@@ -132,6 +132,8 @@ function calls() {
   };
 }
 const encoder = new TextEncoder(), STALLED_MS = 30000, SPEAK_MS = 8000, FIRST_MS = 9000;
+// Calls `late` once SPEAK_MS go by without more().
+const patient = late => { let timer = setTimeout(late, SPEAK_MS), over = false; return {more() { if (over) return; clearTimeout(timer); timer = setTimeout(late, SPEAK_MS); }, end() { over = true; clearTimeout(timer); }}; };
 // An answer that doesn't even begin is asked for once more.
 async function inTime(go, signal) {
   for (let tries = 0;; tries++) {
@@ -247,7 +249,8 @@ class Speaker {
 
   // The sound of his first sentence, which came along with the words. warm() and add() find it by what it says.
   give(text, {voice, night, manner}, how, answer) {
-    const load = Promise.race([this.read(answer, text, true).then(s => this.shape(s)), new Promise((_, no) => setTimeout(no, SPEAK_MS, Error('late')))]);
+    let still; const late = new Promise((_, no) => { still = patient(() => no(Error('late'))); });
+    const load = Promise.race([this.read(answer, text, true, still.more).then(s => this.shape(s)), late]).finally(still.end);
     load.catch(() => {}); this.warmed = {key: keyOf(text, voice, {...how, night, manner}), load};
   }
 
@@ -285,20 +288,21 @@ class Speaker {
     const {rate, ...how} = tone;
     for (let tries = 0;; tries++) {
       // One that never answers is asked for once more, and then done without.
-      // Once its sound has begun, the rest may take longer: cut short, a long line would be said again from its start.
-      const limit = new AbortController(), slow = limit.signal, timer = setTimeout(() => limit.abort(), SPEAK_MS), either = signal ? AbortSignal.any([signal, slow]) : slow;
-      try { return await Promise.race([post('api/speak', {text, voice, ...how}, either).then(r => this.read(r, text, early)).then(s => this.shape(s)), stopped(either)]); }
+      // The limit is on silence, not on the whole line, so it starts again with each piece of sound that comes. Cut short,
+      // a long line would be said again from its start, or fail where nothing plays until all of it is there.
+      const limit = new AbortController(), slow = limit.signal, still = patient(() => limit.abort()), either = signal ? AbortSignal.any([signal, slow]) : slow;
+      try { return await Promise.race([post('api/speak', {text, voice, ...how}, either).then(r => this.read(r, text, early, still.more)).then(s => this.shape(s)), stopped(either)]); }
       catch (e) {
         if (signal?.aborted || tries > 1) throw e;
         if (slow.aborted) { if (tries) throw {code: 'player', detail: 'no answer'}; continue; }
         if (!(e instanceof TypeError)) throw e;
         await back();
-      } finally { clearTimeout(timer); }
+      } finally { still.end(); }
     }
   }
   // Turns an answer into a sound. With early set, and a browser that can play sound while it is
   // still arriving, it comes back as soon as there is enough to start on, and `whole` when it is all in.
-  async read(r, text, early) {
+  async read(r, text, early, more = () => {}) {
     const sound = {parts: [], ended: false, more: () => {}}, lead = Number(r.headers.get('x-chief-lead')) || 0;
     const chars = [], times = [];
     let size = 0;
@@ -329,7 +333,7 @@ class Speaker {
       let line = '', reading = null;
       const take = json => {
         const {audio_base64, alignment} = JSON.parse(json);
-        if (audio_base64) { const p = Uint8Array.from(atob(audio_base64), c => c.charCodeAt(0)); sound.parts.push(p); size += p.length; }
+        if (audio_base64) { const p = Uint8Array.from(atob(audio_base64), c => c.charCodeAt(0)); sound.parts.push(p); size += p.length; more(); }
         if (alignment) { chars.push(...alignment.characters); times.push(...alignment.character_start_times_seconds); }
       };
       for (;;) {

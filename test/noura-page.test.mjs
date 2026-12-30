@@ -57,6 +57,10 @@ try {
   const {stops, lips} = await p.evaluate(() => ({stops, lips})); assert.equal(stops.length, 5, JSON.stringify(stops)); for (const {ms} of stops) assert.ok(ms > 450 && ms < 900, String(ms));
   assert.ok(lips.filter((l, i) => l && !lips[i - 1]).length >= 6, 'her lips open again for each');
 
+  // A line that keeps coming, though it takes more than 8 seconds in all, is asked for once and heard.
+  seen.trickle = 4800; const before = seen.eleven.length; await p.evaluate(() => { lips.length = 0; }); await answer('شنو أخبارج؟', '[smile] الحمد لله تمام، وانت شلونك اليوم.'); seen.trickle = 0;
+  assert.equal(seen.eleven.slice(before).filter(e => /الحمد لله/.test(e.body.text)).length, 1, 'asked for once'); assert.ok(await p.evaluate(() => lips.some(l => l)), 'and said');
+
   // Chief's page, in the same browser: himself, with no trace of her.
   const his = await context.newPage(); his.on('pageerror', e => errors.push(e.message)); const n = talks(seen).length, spoken = seen.eleven.length;
   await his.goto(url, {waitUntil: 'domcontentloaded'}); await his.waitForSelector('#form:not([hidden])');
