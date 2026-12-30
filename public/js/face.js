@@ -101,7 +101,7 @@ varying vec4 v01,v23,v45,v67; varying vec4 vz;
 void main(){v01=vec4(t0,t1);v23=vec4(t2,t3);v45=vec4(t4,t5);v67=vec4(t6,t7);vz=zone;vt=tv;vx=tx;vy=ty;gl_Position=vec4(pos*view.xy+view.zw,0.,1.);}`;
 // The light is worked out here, since eight varyings are all that some phones promise.
 const SKIN_FS = `precision mediump float; uniform sampler2D s0,s1,s2,s3,s4,s5,s6,s7; uniform float up[6],low[6]; uniform vec2 shut; uniform sampler2D matte,turned; uniform float room,side;
-uniform sampler2D tSmile,tAa,tMm,tShut; uniform vec4 upT,lowT; uniform vec4 part; uniform float staged; ${LIT} varying highp vec4 vt,vx,vy;
+uniform sampler2D tSmile,tAa,tMm,tShut; uniform vec4 upT,lowT; uniform float gleam; uniform vec4 part; uniform float staged; ${LIT} varying highp vec4 vt,vx,vy;
 varying highp vec4 v01,v23,v45,v67; varying vec4 vz;
 void main(){float w[6]; float sum=0.;
   for(int i=0;i<6;i++){w[i]=mix(up[i],low[i],vz.x)*vz.y;sum+=w[i];}
@@ -115,6 +115,8 @@ void main(){float w[6]; float sum=0.;
     c=mix(c,texture2D(tAa,vx.xy).rgb,vz.z*q.x*(1.-vz.w)); c=mix(c,texture2D(tShut,vy.xy).rgb,vz.z*q.y*(1.-vz.w*.5));
   }
   c=mix(c,texture2D(s1,v01.zw).rgb,lid);
+  // Teeth are the pale part of the mouth, without the red of lips and tongue.
+  float pale=min(c.g,c.b); c=min(vec3(1.),c*(1.+gleam*smoothstep(.3,.6,pale)*(1.-smoothstep(.14,.3,c.r-pale))));
   if(room>.5||side>.001){
     // In a room, take away the grey behind him. His hair and shirt are dark and his skin has colour,
     // so each pixel tells how much of it is him; the matte says where to look.
@@ -398,7 +400,7 @@ export class Face {
   frame(t) {
     const dt = Math.max(0, Math.min(.05, (t - this.last)/1000)); this.last = t; this.step = dt;
     const s = this.now, e = this.who.expressions[this.name], still = this.calm.matches ? .35 : 1, habit = HABITS[this.mode];
-    const talk = this.mouth();
+    const talk = this.mouth(), live = this.who.lively ?? {}, far = live.head ?? 1;     // see HER in her.js
     const full = this.level*(WARM.includes(this.name) ? this.vary ?? 1 : 1), to = {shut: (e.shut ?? 0) + this.tired*.13, close: CLOSE[this.name]*full || 0, tilt: (e.tilt ?? 0)*full, nod: (e.nod ?? 0)*full, turn: (e.turn ?? 0)*full, gx: e.gx ?? 0, gy: e.gy ?? 0, lean: this.mode === 'listening' ? 1 + this.heard*.6 : 0, energy: 0};
     this.heard *= Math.exp(-dt*2.5);
     const up = {}, low = {};
@@ -444,18 +446,18 @@ export class Face {
       up.listen = (up.listen ?? 0) + s.energy*.22;
     }
 
-    this.brows = (this.brows ?? 0)*Math.exp(-dt*4.5);
-    if (talk?.sway && !['concern', 'serious'].includes(this.name)) up.surprised = (up.surprised ?? 0) + clamp((this.voiced?.pitch ?? 0) - .35, 0, .5)*.5;     // brows rise with the pitch
-    if (this.brows > .02 && !['concern', 'serious'].includes(this.name)) up.surprised = (up.surprised ?? 0) + this.brows*.5;
+    this.brows = (this.brows ?? 0)*Math.exp(-dt*(live.brows ? 2.6 : 4.5));
+    if (talk?.sway && !['concern', 'serious'].includes(this.name)) up.surprised = (up.surprised ?? 0) + clamp((this.voiced?.pitch ?? 0) - (live.brows ? .1 : .35), 0, .5)*(live.brows ?? .5);     // brows rise with the pitch
+    if (this.brows > .02 && !['concern', 'serious'].includes(this.name)) up.surprised = (up.surprised ?? 0) + this.brows*(live.brows ?? .5);
 
     // His brows, eyes and cheeks change with each phrase, and more so when he is loud.
     if (talk && t > this.play.next) {
       this.play = {what: this.other('play', PLAYS, p => !p.not?.includes(this.name)), much: .7 + Math.random()*.4, next: t + 900 + Math.random()*1500};
     }
     if (talk) {
-      const {what, much} = this.play, live = much*(.55 + s.energy*.6);
-      for (const k in what.up) up[k] = (up[k] ?? 0) + what.up[k]*live;
-      for (const k in what.low) low[k] = (low[k] ?? 0) + what.low[k]*live*.6;
+      const {what, much} = this.play, now = much*(.55 + s.energy*.6);
+      for (const k in what.up) up[k] = (up[k] ?? 0) + what.up[k]*now;
+      for (const k in what.low) low[k] = (low[k] ?? 0) + what.low[k]*now*.6;
     } else this.play.next = 0;
     // Now and then he swallows, wets his lips or shifts in his seat, never while he talks.
     if (t > this.human && !talk) {
@@ -534,7 +536,7 @@ export class Face {
       const p = (t - m.at)/(m.ms ?? LASTS[m.kind] ?? 950); if (p > 1) return false;
       const w = Math.sin(p*Math.PI);
       if (m.kind === 'nod') nod += w*Math.sin(p*Math.PI*3)*7*(m.size ?? 1);
-      if (m.kind === 'beat') { nod += w*w*4.5*m.size; turn += w*w*m.side*.5; }
+      if (m.kind === 'beat') { nod += w*w*4.5*m.size*far; turn += w*w*m.side*.5*far; }
       if (m.kind === 'shake') turn += w*Math.sin(p*Math.PI*4)*1.1;
       if (m.kind === 'wink') wink = Math.min(1, w*(m.size > 1.2 ? 1.5 : 1));
       if (m.kind === 'down') { const held = Math.min(1, w*2); lids = Math.max(lids, held*.3); nod += held*4.5*m.size; }
@@ -570,20 +572,20 @@ export class Face {
     const heard = talk?.sway, v = this.voiced ??= {pitch: 0, swell: 0, side: 1, tip: 1, low: true, turn: 0, tilt: 0};
     v.pitch = ease(v.pitch, heard?.pitch ?? 0, heard ? 16 : 5); v.swell = ease(v.swell, heard?.swell ?? 0, heard ? 16 : 5);
     if (v.swell < .3) v.low = true;
-    else if (v.low && v.swell > .45) { v.low = false; v.side = (Math.random() < .7 ? -Math.sign(v.side) : Math.sign(v.side))*(.4 + Math.random()*.6); v.tip = around(1); }
+    else if (v.low && v.swell > .45) { v.low = false; v.side = (Math.random() < .7 ? -Math.sign(v.side) : Math.sign(v.side))*(.4 + Math.random()*.6); v.tip = around(1); if (live.brows && Math.random() < .65) this.brows = Math.max(this.brows, .5 + Math.random()*.5); }
     v.turn = ease(v.turn, v.side*v.swell*1.1, 4); v.tilt = ease(v.tilt, v.tip*v.swell*1.5, 3.2);
     this.draw({
       body, shoulders: lift + shake*5 + this.rising*7,
-      turn: s.turn + turn + v.turn*still + drift(t, 1)*.8*still + roam(5),
-      nod: s.nod + nod + shake*2 + (t < air.until && air.kind === 'sigh' && since > 600 ? Math.sin(Math.min(1, (since - 600)/1500)*Math.PI)*5 : 0) + s.gy*2 + (s.energy*(heard ? .8 : 3) + (v.swell*.8 - v.pitch)*5.5)*still + drift(t, 2)*1.8*still + roam(6)*7.5,
-      tilt: s.tilt + v.tilt*still + roam(8)*3 + (this.near ? this.sat.tilt*.9 + this.rising*(this.chair.x - (this.chair.from?.x ?? this.chair.x))*2 : 0)*still + drift(t, 3)*1.1*still + Math.sin(t/900)*s.energy*.6*still,
+      turn: s.turn + turn + v.turn*far*still + drift(t, 1)*.8*still + roam(5),
+      nod: s.nod + nod + shake*2 + (t < air.until && air.kind === 'sigh' && since > 600 ? Math.sin(Math.min(1, (since - 600)/1500)*Math.PI)*5 : 0) + s.gy*2 + (s.energy*(heard ? .8 : 3) + (v.swell*.8 - v.pitch)*5.5*far)*still + drift(t, 2)*1.8*still + roam(6)*7.5,
+      tilt: s.tilt + v.tilt*far*still + roam(8)*3 + (this.near ? this.sat.tilt*.9 + this.rising*(this.chair.x - (this.chair.from?.x ?? this.chair.x))*2 : 0)*still + drift(t, 3)*1.1*still + Math.sin(t/900)*s.energy*.6*still,
       breath: this.lungs*2.2,
       shutL: clamp(Math.max(s.shut + lids + blink, wink, closed), 0, 1), shutR: clamp(Math.max(s.shut + lids + blink, closed), 0, 1),
     });
   }
 
   draw({turn, nod, tilt, breath, shoulders = 0, shutL, shutR, body = {turn: 0, tilt: 0, x: 0}}) {
-    turn = WIDEST*Math.tanh(turn/WIDEST);
+    const widest = this.who.lively?.widest ?? WIDEST; turn = widest*Math.tanh(turn/widest);
     const gl = this.gl, m = this.mesh, s = this.now, n = m.base.length;
     const {base, pos, posed, delta} = this;
     pos.set(base);
@@ -713,18 +715,24 @@ export class Face {
     // Behind the lips: teeth and tongue from whichever photos have the mouth open, uncovered
     // from the top down as the lips part.
     const gapOf = (d, k) => Math.max(0, d[m.lipLow[k]*2+1] - d[m.lipUp[k]*2+1] + base[m.lipLow[k]*2+1] - base[m.lipUp[k]*2+1]);
-    const inside = six(k => k.low*m.lipUp.reduce((a, _, j) => a + gapOf(k.d, j), 0)), most = inside.reduce((a, b) => a + b, 0);
+    // `teeth` in the character: which photo's teeth stand behind the lips of which. Mixed, bright teeth in one and the dark
+    // of the mouth in another made a grey blur, so there the strongest one shows, and only for a moment two.
+    const teeth = this.who.teeth, holds = k => { const p = teeth?.[k.p]; return p && this.photos[p] && delta[p] ? p : k.p; };
+    let inside = six(k => k.low*m.lipUp.reduce((a, _, j) => a + gapOf(k.d, j), 0));
+    if (teeth) { const all = {}; mix.forEach((k, i) => { const p = holds(k); all[p] = (all[p] ?? 0) + inside[i]; }); inside = six(k => { const p = holds(k), sum = all[p] ?? 0; all[p] = 0; return sum**3; }); }
+    const most = inside.reduce((a, b) => a + b, 0);
     if (most > .5) {
       const wide = 2 + (SLOTS + 2)*2, rows = [];
       // Turned, the teeth come from the turned photo too, if there is one with his mouth open.
       const open = name => over && this.aside > .5 && ['smile', 'aa'].includes(ASIDE[name]) ? ASIDE[name] : null;
-      const uvOf = name => open(name) ? over.seen[open(name)] : m.uv[m.panels.indexOf(name)];
-      const bind = turned => used.forEach((name, i) => { if (open(name)) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, turned ? over.more[TURNED.indexOf(open(name))] : this.photos[name].texture); } });
+      const shown = i => i > 1 && mix[i-2] ? holds(mix[i-2]) : used[i];
+      const uvOf = (name, i) => open(name) ? over.seen[open(name)] : m.uv[m.panels.indexOf(shown(i))];
+      const bind = turned => used.forEach((name, i) => { if (!open(name) && shown(i) !== name) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.photos[turned ? shown(i) : name].texture); } if (open(name)) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, turned ? over.more[TURNED.indexOf(open(name))] : this.photos[name].texture); } });
       bind(true);
       m.lipUp.forEach((u, j) => {
         const l = m.lipLow[j], gap = Math.max(0, pos[l*2+1] - pos[u*2+1]), over = [], under = [];
         used.forEach((name, i) => {
-          const T = uvOf(name), full = i > 1 && mix[i-2] ? gapOf(mix[i-2].d, j) : 0, share = clamp(gap/Math.max(1, full), 0, 1);
+          const T = uvOf(name, i), full = i > 1 && mix[i-2] ? gapOf(delta[shown(i)], j) : 0, share = clamp(gap/Math.max(1, full), 0, 1);
           over.push(...T[u]); under.push(T[u][0] + (T[l][0] - T[u][0])*share, T[u][1] + (T[l][1] - T[u][1])*share);
         });
         rows.push(posed[u*2], posed[u*2+1], ...over, posed[l*2], posed[l*2+1], ...under);
@@ -734,8 +742,9 @@ export class Face {
       used.forEach((_, i) => feed(this.lipBuf, 't' + i, 2, wide*4, 8 + i*8));
       const zone = p.a('zone'); gl.disableVertexAttribArray(zone); gl.vertexAttrib4f(zone, 1, 1, 0, 0);
       gl.uniform1fv(p.u('up'), six(() => 0)); gl.uniform1fv(p.u('low'), inside.map(v => v/most)); gl.uniform2f(p.u('shut'), 0, 0);
+      gl.uniform1f(p.u('gleam'), this.who.lively?.gleam ?? 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, m.lipUp.length*2);
-      bind(false);
+      gl.uniform1f(p.u('gleam'), 0); bind(false);
     }
 
     gl.bindBuffer(gl.ARRAY_BUFFER, this.posBuf); gl.bufferData(gl.ARRAY_BUFFER, posed, gl.DYNAMIC_DRAW);

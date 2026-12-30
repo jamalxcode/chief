@@ -114,3 +114,11 @@ test('the player passes over a repeat, and still waits between slow letters', as
   assert.deepEqual(run({slowly: true}).map(h => [h.at, h.to ?? 'waits']), [[1080, 2480], [2500, 'waits']]);
   assert.deepEqual(run({sound: {ended: false, ear: {...ear, again: [{at: 1080, to: null}]}}}), undefined, 'more may still come'); assert.equal(run({sound: {ear: {...ear, again: [{at: 2480, to: null}]}}})[0].to, 3800);
 });
+
+test('her mouth keeps moving through a long vowel, and lips that close stay closed', async () => {
+  const {heard, glideAt, shapeAt} = await import('../public/js/visemes.js');
+  const track = heard([{at: 0, shape: 'aa'}, {at: 400, shape: 'mbp'}, {at: 500, shape: 'aa'}], 900);
+  const open = [20, 150, 260, 390].map(at => glideAt(track, at).open);
+  assert.equal(new Set(open).size, 4); assert.ok(open[1] > open[0] && open[3] < open[2]*.8, open.join());
+  assert.equal(glideAt(track, 450), shapeAt(track, 450)); assert.equal(glideAt(track, 950).open, 0);
+});

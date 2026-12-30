@@ -62,6 +62,15 @@ OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379
 STEADY = [33, 133, 362, 263, 168, 6, 197, 195, 5, 4, 127, 356, 234, 454]
 
 
+def evened(d, tri, times=6):
+    """Neighbours travel together as the head turns. Where they didn't, the edge of the jaw and the ear came out ragged."""
+    near = np.zeros((len(d), len(d)))
+    for a, b, c in tri: near[[a, b, b, c, c, a], [b, a, c, b, a, c]] = 1
+    many = near.sum(1, keepdims=True); d = np.asarray(d, float)
+    for _ in range(times): d = np.where(many > 0, .4*d + .6*(near @ d)/np.maximum(many, 1), d)
+    return d
+
+
 def similarity(a, b):
     """Rotation, scale and shift that best lay points a on points b, as a 2x3 matrix."""
     za, zb = a[:, 0] + 1j*a[:, 1], b[:, 0] + 1j*b[:, 1]
@@ -238,6 +247,7 @@ def main(src, out, who=sys.modules[__name__]):
 
     holes = [set(LIP_UP + LIP_LOW)] + [set(e[0] + e[1]) for e in EYES]
     tri = [t for t in Delaunay(base + deltas['ah']).simplices.tolist() if not any(set(t) <= s for s in holes)]
+    if who.TURNS: deltas |= {n: evened(deltas[n], tri) for n in ('turnL', 'turnR')}
 
     if who.TURNS:
         flatten(base, np.array(tri), deltas, NAMES[1:])

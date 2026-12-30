@@ -1,7 +1,7 @@
 // Speaks a reply one beat at a time and reports where the mouth should be.
 // Uses the Claude voice on claude.ai, ElevenLabs or Azure on Chief's own site (see
 // services.js), the browser's own voice elsewhere, and timed captions when none can speak.
-import {visemes, retime, heard, shapeAt, pauses} from './visemes.js';
+import {visemes, retime, heard, shapeAt, glideAt, pauses} from './visemes.js';
 import {languageOf} from './languages.js';
 import {CAST} from './persona.js';
 import {self} from './who.js';
@@ -200,7 +200,7 @@ export class Voice {
     const b = this.current, late = FINE ? this.tts?.late ?? 0 : 0;
     if (!b && this.aside) {
       const {track, force, tune, at} = this.aside, ms = performance.now() - at + LEAD - late;
-      if (ms < track.total) return {...shapeAt(track, ms), force: force[Math.floor(ms/40)] ?? 0, ...swayAt(tune, ms)};
+      if (ms < track.total) return {...(FINE ? glideAt : shapeAt)(track, ms), force: force[Math.floor(ms/40)] ?? 0, ...swayAt(tune, ms)};
       this.aside = null;
     }
     // When his voice has failed he shows the words but doesn't mouth them.
@@ -210,7 +210,7 @@ export class Voice {
     // The nod starts a little before the word it lands on.
     if (b.accents?.[0] < ms + 120) { b.accents.shift(); this.onAccent(); }
     // Lips lead the sound slightly, as they do in people.
-    const shape = shapeAt(b.track, (ms + LEAD - late) / (b.track.ms ? 1 : b.silent ? SILENT_MS : this.msPerUnit));
+    const shape = (FINE ? glideAt : shapeAt)(b.track, (ms + LEAD - late) / (b.track.ms ? 1 : b.silent ? SILENT_MS : this.msPerUnit));
     // The real sound says how much force each moment has, 0 to 1. Without it, he speaks evenly.
     return b.force ? {...shape, force: b.force[Math.floor((ms + LEAD - late)/40)] ?? 0, ...swayAt(b.tune, ms)} : shape;
   }

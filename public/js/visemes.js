@@ -100,6 +100,21 @@ export function shapeAt({marks, total}, at) {
   return marks[lo].shape;
 }
 
+// A mouth in talk is never still: a vowel opens, passes its widest and begins to close, and before it is over the lips are
+// on their way to the next shape. The same as shapeAt(), with that added. Lips that must be seen to close stay as they are.
+const SHUT = new Set([SHAPE.mbp, SHAPE.fv]);
+export function glideAt(track, at) {
+  const shape = shapeAt(track, at); if (shape === SHAPE.rest || SHUT.has(shape) || !track.ms) return shape;
+  const {marks, total} = track; let lo = 0, hi = marks.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (marks[m].at <= at) lo = m; else hi = m - 1; }
+  const from = marks[lo].at, next = marks[lo + 1], long = Math.max(60, (next?.at ?? total) - from), p = Math.min(1, (at - from)/long);
+  // The longer it lasts the more it moves; a short one is over before it could. A closing lip is always met half way.
+  const much = Math.min(1, long/260), size = 1 - much*(.42*Math.abs(p - .38)/.62 + (long > 420 ? .14*Math.sin((at - from)/58) : 0)), on = p > .5 ? (SHUT.has(next?.shape) ? .6 : .5*much)*((p - .5)/.5)**2 : 0, photos = {};
+  for (const [k, v] of Object.entries(shape.photos)) photos[k] = v*size*(1 - on);
+  if (next) for (const [k, v] of Object.entries(next.shape.photos)) photos[k] = (photos[k] ?? 0) + v*on;
+  return {open: shape.open*size*(1 - on) + (next?.shape.open ?? 0)*on, photos};
+}
+
 // Lips can't take a new shape for every letter, and people don't try to: they hit the ones that
 // show and slide past the rest. Each shape is held about this long, in ms.
 const HOLD = 120, CLOSURE = 70;
