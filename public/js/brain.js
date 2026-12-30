@@ -50,6 +50,15 @@ export class BeatParser {
 // Your fixes for words he says wrong, as [word, how to say it].
 export const respell = (text, fixes = []) => fixes.reduce((out, [word, say]) => out.split(word).join(say), text);
 
+// Letters or numbers said slowly, one by one. With "..." between them the voice loses its place and says some again and
+// again. With commas it doesn't, but runs through them, so the player waits after each instead: `slowly` says to.
+export function oneByOne(text, way) {
+  const short = parts => parts.filter(p => p.trim() && p.trim().split(/\s+/).length < 3).length > 4;
+  const dots = /\s*(?:\.{2,}|…|[—–])\s*/;
+  if (short(text.split(dots))) return {text: text.replace(new RegExp(dots.source + '(?=[\\p{L}\\p{N}])', 'gu'), /\p{Script=Arabic}/u.test(text) ? '، ' : ', ').replace(/(?:\.{2,}|…)\s*$/, '.'), slowly: true};
+  return {text, slowly: way === 'slow' && short(text.split(/[،,、，]/))};
+}
+
 export async function reply(sample, history, {onBeat, onNote, onMood, soon, signal, ...about}) {
   let turns = history.slice(-30);
   while (!sample.knowsChief && turns.length && turns[0].role !== 'user') turns = turns.slice(1);

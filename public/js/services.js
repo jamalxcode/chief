@@ -353,8 +353,18 @@ class Speaker {
     const player = this.calling && phoneLine()?.player || plain;
     return new Promise((done, failed) => {
       const off = new AbortController(), {signal} = off, live = !sound.ended;
-      let began = false, still = 0, held = false, last = 0, src;
-      const tell = () => { if (began) this.lines({id, sound}); };
+      let began = false, resting = false, next, past = 0, still = 0, held = false, last = 0, src;
+      const tell = () => { if (began) { this.lines({id, sound}); hold(); } };
+      // Some lines have silences to be made longer, at sound.holds: he stops there and goes on after a while.
+      const hold = () => {
+        clearTimeout(next); const now = player.currentTime*1000, h = !resting && sound.holds?.find(h => h.at > Math.max(now, past));
+        if (h) next = setTimeout(() => {
+          if (signal.aborted || held || player.paused) return;
+          if (h.at - player.currentTime*1000 > 25) return hold();
+          past = h.at; resting = true; player.pause(); this.places({id, ms: player.currentTime*1000, rest: h.ms});
+          setTimeout(() => { resting = false; if (!signal.aborted) go(); }, h.ms);
+        }, (h.at - now)/rate);
+      };
       if (live) {
         const media = new MediaSource(); let fed = 0, buffer;
         const feed = () => {
@@ -374,11 +384,11 @@ class Speaker {
       on('playing', () => {
         this.blocked(false); held = false;
         if (!began) { began = true; tell(); }
-        this.places({id, ms: player.currentTime*1000});
+        this.places({id, ms: player.currentTime*1000}); hold();
       });
-      on('timeupdate', () => { if (began) this.places({id, ms: player.currentTime*1000}); });
+      on('timeupdate', () => { if (began && !resting) this.places({id, ms: player.currentTime*1000}); });
       // Something else on the device can pause him, as folding a phone may. He goes on from the same word.
-      on('pause', () => { if (!player.ended) setTimeout(() => { if (!signal.aborted && player.paused && !held) go(); }, 200); });
+      on('pause', () => { if (!player.ended && !resting) setTimeout(() => { if (!signal.aborted && player.paused && !held) go(); }, 200); });
       on('ended', () => finish(done, {playedMs: (sound.seconds ?? player.currentTime)*1000}));
       on('error', () => {
         // If it can't be played while arriving, wait for all of it.

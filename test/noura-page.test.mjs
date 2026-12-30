@@ -49,6 +49,14 @@ try {
   const kept = await p.evaluate(() => Object.keys(localStorage)); assert.ok(kept.includes('noura.history')); assert.ok(!kept.includes('chief.history') && !kept.includes('chief.notes'), kept.join());
   assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('body *')].filter(e => !e.children.length && !['SCRIPT', 'STYLE'].includes(e.tagName) && /\bchief\b/i.test(e.textContent + (e.placeholder ?? '') + (e.ariaLabel ?? ''))).map(e => e.id || e.textContent)), [], 'his name is nowhere on her page');
 
+  // Letters one by one: the voice gets commas and no direction to go slowly, and the player waits between them.
+  seen.gaps = true; const from = seen.eleven.length;
+  await p.evaluate(() => { window.stops = []; const pause = HTMLMediaElement.prototype.pause, play = HTMLMediaElement.prototype.play; let at = 0; HTMLMediaElement.prototype.pause = function () { if (!this.paused && this.currentTime) at = performance.now(); return pause.call(this); }; HTMLMediaElement.prototype.play = function () { if (at && this.currentTime) stops.push({ms: performance.now() - at, at: this.currentTime}); at = 0; return play.call(this); }; window.lips = []; const mouth = chiefFace.mouth; chiefFace.mouth = () => { const m = mouth(); if (m) lips.push(Object.keys(m.photos).length ? 1 : 0); return m; }; });
+  await answer('قولي الحروف شوي شوي', '[calm slow] ألف... باء... تاء... طاء... ظاء... فاء...'); seen.gaps = false;
+  const letters = seen.eleven.slice(from).map(e => e.body.text).filter(l => /طاء/.test(l)); assert.deepEqual(letters, ['ألف، باء، تاء، طاء، ظاء، فاء.']);
+  const {stops, lips} = await p.evaluate(() => ({stops, lips})); assert.equal(stops.length, 5, JSON.stringify(stops)); for (const {ms} of stops) assert.ok(ms > 450 && ms < 900, String(ms));
+  assert.ok(lips.filter((l, i) => l && !lips[i - 1]).length >= 6, 'her lips open again for each');
+
   // Chief's page, in the same browser: himself, with no trace of her.
   const his = await context.newPage(); his.on('pageerror', e => errors.push(e.message)); const n = talks(seen).length, spoken = seen.eleven.length;
   await his.goto(url, {waitUntil: 'domcontentloaded'}); await his.waitForSelector('#form:not([hidden])');

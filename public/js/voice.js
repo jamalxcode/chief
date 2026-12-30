@@ -1,17 +1,19 @@
 // Speaks a reply one beat at a time and reports where the mouth should be.
 // Uses the Claude voice on claude.ai, ElevenLabs or Azure on Chief's own site (see
 // services.js), the browser's own voice elsewhere, and timed captions when none can speak.
-import {visemes, retime, shapeAt} from './visemes.js';
+import {visemes, retime, shapeAt, pauses} from './visemes.js';
 import {languageOf} from './languages.js';
 import {CAST} from './persona.js';
 import {self} from './who.js';
-import {respell} from './brain.js';
+import {respell, oneByOne} from './brain.js';
 
 const SILENT_MS = 68;
 // How far ahead of the sound the lips are told to go, in ms. In people they open about a tenth of a second before the
 // voice swells, and the face takes some time to get there and to be drawn. FINE also has lips follow the sound where the
 // spelling leaves something out. For now it is on for Noura only.
 const FINE = self === 'noura', LEAD = FINE ? 140 : 45;
+// Between letters said slowly, this much silence.
+const APART = 750;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // Browsers don't say which of their voices are men's, so these go by name, best first.
@@ -59,11 +61,13 @@ export class Voice {
         // This can come more than once for a line, as the rest of its sound arrives.
         const past = beat === this.current ? this.pos.ms + performance.now() - this.pos.at : 0;
         beat.track = retime(beat.plain, sound, FINE && beat.spoken); beat.force = sound.force; beat.tune = sound.tune; beat.lead = sound.lead;
+        if (beat.slowly) sound.holds = pauses(sound.force).filter(([a, b]) => a > 0 && b < sound.force.length*40).map(([a, b]) => ({at: a + 60, ms: APART - (b - a)})).filter(h => h.ms > 40);
         beat.accents = (sound.accents ?? []).filter(a => a > past && a > (sound.lead ?? 0));
       }
       this.begin(beat);
     });
-    tts.onPosition(({ms, id}) => { if (this.current && id === this.current.id) this.pos = {ms, at: performance.now()}; });
+    // `rest`: the sound waits there this long before it goes on.
+    tts.onPosition(({ms, id, rest = 0}) => { if (this.current && id === this.current.id) this.pos = {ms, at: performance.now() + rest}; });
   }
 
   begin(beat) {
@@ -82,8 +86,8 @@ export class Voice {
   }
   say(turn, beat) {
     if (!turn.live) return;
-    const spoken = this.respell(beat.text);
-    Object.assign(beat, {id: 'b' + (++this.count), spoken}); beat.plain = beat.track = visemes(spoken, FINE);
+    const {text: spoken, slowly} = this.said(beat);
+    Object.assign(beat, {id: 'b' + (++this.count), spoken, slowly}); beat.plain = beat.track = visemes(spoken, FINE);
     const before = turn.beats.map(b => b.spoken).join(' ').slice(-300);
     // He draws breath before some of the long sentences, never before the first, which has to come at once.
     const ago = turn.beats.findLastIndex(b => b.breath);
@@ -96,15 +100,16 @@ export class Voice {
     turn.wake();
   }
   how(beat, spoken, before) {
-    return {text: spoken, voice: this.name, ...(this.tts.tones && {mood: beat.mood, level: beat.level, cue: beat.cue ?? (beat.breath ? 'breath' : undefined), who: beat.who, way: beat.way, rate: beat.rate = CAST[beat.who]?.rate ?? 1, night: this.night, manner: this.manner, before: before || undefined})};
+    return {text: spoken, voice: this.name, ...(this.tts.tones && {mood: beat.mood, level: beat.level, cue: beat.cue ?? (beat.breath ? 'breath' : undefined), who: beat.who, way: beat.slowly && beat.way === 'slow' ? undefined : beat.way, rate: beat.rate = CAST[beat.who]?.rate ?? 1, night: this.night, manner: this.manner, before: before || undefined})};
   }
   respell(text) { return respell(text, this.fixes); }
+  said(beat) { const text = this.respell(beat.text); return FINE ? oneByOne(text, beat.way) : {text}; }
   // What the server needs to know to send the sound of his first sentence along with the words.
   get along() { return !this.muted && this.tts?.give ? {voice: this.name, night: !!this.night, manner: this.manner, fixes: this.fixes.slice(0, 60), soon: this.tts.whole} : undefined; }
   // Has the sound of his likely first sentence made while you may still go on.
   warm(beat) {
     if (this.muted || !this.tts?.warm) return;
-    this.tts.warm(this.how(beat, this.respell(beat.text), ''));
+    const {text, slowly} = this.said(beat); beat.slowly = slowly; this.tts.warm(this.how(beat, text, ''));
   }
   // A small sound such as "إي", while you talk or he thinks. Answers with how long it takes, or 0 for none.
   quip({text}, volume) {
@@ -187,6 +192,7 @@ export class Voice {
     // When his voice has failed he shows the words but doesn't mouth them.
     if (!b || b.failed) return null;
     const ms = this.pos.ms + (performance.now() - this.pos.at)*(b.rate ?? 1);
+    if (FINE && this.pos.at - performance.now() > LEAD - late) return {open: 0, photos: {}, force: 0, sway: {pitch: 0, swell: .1}};     // waiting between two letters
     // The nod starts a little before the word it lands on.
     if (b.accents?.[0] < ms + 120) { b.accents.shift(); this.onAccent(); }
     // Lips lead the sound slightly, as they do in people.

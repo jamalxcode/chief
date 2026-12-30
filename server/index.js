@@ -10,7 +10,7 @@ import {MOMENTS} from '../public/js/openers.js';
 import {TONES, SIGNS} from '../public/js/tone.js';
 import {calls} from './calls.js';
 export {Caller} from './calls.js';
-import {BeatParser, respell} from '../public/js/brain.js';
+import {BeatParser, respell, oneByOne} from '../public/js/brain.js';
 import {memory} from './memory.js';
 export {Memory} from './memory.js';
 import {life, fineLife} from './life.js';
@@ -138,7 +138,9 @@ async function chat(request, env) {
       // That saves a trip to you and back.
       const first = new BeatParser(b => {
         if (sound) return;
-        const spoken = respell(b.text, say.fixes), {text: _, ...how} = b, lead = leadOf(env, b, who);
+        const {text: _, ...how} = b, plain = respell(b.text, say.fixes), {text: spoken, slowly} = who.her ? oneByOne(plain, b.way) : {text: plain};
+        if (slowly && how.way === 'slow') delete how.way;
+        const lead = leadOf(env, how, who);
         put({v: {...how, text: spoken, lead: lead.length}});
         sound = (async () => {
           const r = await SPEAK.elevenlabs(spoken, env, {self: who, ...how, night: say.night, manner: say.manner, cue: lead}, request.signal);
