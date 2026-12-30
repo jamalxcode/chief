@@ -59,6 +59,15 @@ const smooth = p => p*p*(3 - 2*p);
 const around = r => (Math.random()*2 - 1)*r;
 // A slow wander between -1 and 1 that never visibly repeats.
 const drift = (t, seed) => (Math.sin(t/1310 + seed) + Math.sin(t/2090 + seed*2.3) + Math.sin(t/3370 + seed*4.1))/2.4;
+// The same without any rhythm: every so often, never evenly, it makes for somewhere else, and gets there smoothly.
+class Wander {
+  constructor() { this.at = around(.6); this.pace = 0; this.goal = this.at; this.left = 0; }
+  step(dt) {
+    if ((this.left -= dt) < 0) { this.left = .5 + Math.random()*Math.random()*4; if (Math.random() < .8) this.goal = around(1.15); this.quick = 1.8 + Math.random()*1.8; }
+    this.pace += ((this.goal - this.at)*this.quick**2 - this.pace*2*this.quick)*dt; this.at += this.pace*dt;
+    return this.at;
+  }
+}
 
 // What he does unprompted: how far his head shifts (turn, tilt, nod), how often in ms, how far
 // his eyes roam, and how likely each shift brings raised brows or a small nod.
@@ -256,6 +265,13 @@ export class Face {
   }
   // He leans on a word: a small dip of the head, and now and then the brows go up with it.
   accent() {
+    if (this.who.lively?.vary) {
+      // Her dips are never twice as deep or as long, some go up, and some words do without.
+      const kind = Math.random(); if (kind < .15) return;
+      this.moves.push({kind: 'beat', size: (kind < .32 ? -.5 : .35 + Math.random()*.85)*(.7 + Math.random()*.5), side: around(.8), ms: 360 + Math.random()*420, at: performance.now()});
+      if (Math.random() < .5) this.brows = .3 + Math.random()*.9;
+      return;
+    }
     this.moves.push({kind: 'beat', size: .6 + Math.random()*.6, side: Math.random() - .5, at: performance.now()});
     if (Math.random() < .6) this.brows = .7 + Math.random()*.5;
   }
@@ -446,8 +462,10 @@ export class Face {
       up.listen = (up.listen ?? 0) + s.energy*.22;
     }
 
+    // Hers wander without a rhythm, and each phrase has its own manner: see `how` below.
+    const vary = live.vary, wander = vary ? this.wanders ??= Array.from({length: 9}, () => new Wander()) : null, how = vary ? this.how ??= {dip: 1, chin: 1, brow: 1, stay: 0, pace: 1} : null;
     this.brows = (this.brows ?? 0)*Math.exp(-dt*(live.brows ? 2.6 : 4.5));
-    if (talk?.sway && !['concern', 'serious'].includes(this.name)) up.surprised = (up.surprised ?? 0) + clamp((this.voiced?.pitch ?? 0) - (live.brows ? .1 : .35), 0, .5)*(live.brows ?? .5);     // brows rise with the pitch
+    if (talk?.sway && !['concern', 'serious'].includes(this.name)) up.surprised = (up.surprised ?? 0) + clamp((this.voiced?.pitch ?? 0) - (live.brows ? .1 : .35), 0, .5)*(live.brows ?? .5)*(how?.brow ?? 1);     // brows rise with the pitch
     if (this.brows > .02 && !['concern', 'serious'].includes(this.name)) up.surprised = (up.surprised ?? 0) + this.brows*(live.brows ?? .5);
 
     // His brows, eyes and cheeks change with each phrase, and more so when he is loud.
@@ -549,10 +567,10 @@ export class Face {
     lids = Math.max(lids, clamp(s.gy, 0, 1)*.45);
     // While he talks his head mostly keeps moving a little; listening, it calms down.
     this.roams = ease(this.roams ?? 0, talk ? 1 : this.mode === 'listening' ? .62 : .3, talk ? 3 : 1.2); this.roamed = (this.roamed ?? 0) + dt*1000*(.4 + this.roams*.6);
-    const roam = seed => drift(this.roamed*4.4, seed)*this.roams*still;
+    const pace = dt*(.4 + this.roams*.6), roam = seed => (vary ? wander[seed].step(pace*2.3) : drift(this.roamed*4.4, seed))*this.roams*still, sway = seed => vary ? wander[seed].step(dt*.9) : drift(t, seed);
     // Breathing: slow at rest, a breath in before he talks, let out as he goes.
     const grave = GRAVE.includes(this.name), air = this.air, since = t - air.at;
-    this.breathing += dt*2*Math.PI/(grave ? 5.6 : this.mode === 'thinking' ? 3.6 : 4.4);
+    this.breathing += (vary ? 1 + wander[4].step(dt*.5)*.35 : 1)*dt*2*Math.PI/(grave ? 5.6 : this.mode === 'thinking' ? 3.6 : 4.4);
     let want = Math.sin(this.breathing)*.5 + Math.sin(this.breathing*2)*.08, rate = 6;
     if (t < air.until) { want = air.kind === 'in' ? 1.1 : since < 700 ? 2.3 : -1.5; rate = air.kind === 'in' ? 7 : since < 700 ? 4.5 : 2.4; }
     else if (talk) { want = -.35 + Math.sin(this.breathing)*.2; rate = .9; }
@@ -572,20 +590,30 @@ export class Face {
     const heard = talk?.sway, v = this.voiced ??= {pitch: 0, swell: 0, side: 1, tip: 1, low: true, turn: 0, tilt: 0};
     v.pitch = ease(v.pitch, heard?.pitch ?? 0, heard ? 16 : 5); v.swell = ease(v.swell, heard?.swell ?? 0, heard ? 16 : 5);
     if (v.swell < .3) v.low = true;
-    else if (v.low && v.swell > .45) { v.low = false; v.side = (Math.random() < .7 ? -Math.sign(v.side) : Math.sign(v.side))*(.4 + Math.random()*.6); v.tip = around(1); if (live.brows && Math.random() < .65) this.brows = Math.max(this.brows, .5 + Math.random()*.5); }
-    v.turn = ease(v.turn, v.side*v.swell*1.1, 4); v.tilt = ease(v.tilt, v.tip*v.swell*1.5, 3.2);
+    else if (v.low && v.swell > .45) { v.low = false; if (vary) this.manner(v); else v.side = (Math.random() < .7 ? -Math.sign(v.side) : Math.sign(v.side))*(.4 + Math.random()*.6); if (!vary) v.tip = around(1); if (live.brows && Math.random() < (vary ? .4 : .65)) this.brows = Math.max(this.brows, .5 + Math.random()*.5); }
+    // Between two phrases her head needn't come back to the middle: it may stay where the last one left it.
+    const held = how && heard ? how.stay + (1 - how.stay)*v.swell : v.swell, quick = how?.pace ?? 1;
+    v.turn = ease(v.turn, v.side*held*1.1, 4*quick); v.tilt = ease(v.tilt, v.tip*held*1.5, 3.2*quick);
+    if (how) for (const k of ['dip', 'chin']) v[k] = ease(v[k] ?? 1, how[k], 3);
     this.draw({
       body, shoulders: lift + shake*5 + this.rising*7,
-      turn: s.turn + turn + v.turn*far*still + drift(t, 1)*.8*still + roam(5),
-      nod: s.nod + nod + shake*2 + (t < air.until && air.kind === 'sigh' && since > 600 ? Math.sin(Math.min(1, (since - 600)/1500)*Math.PI)*5 : 0) + s.gy*2 + (s.energy*(heard ? .8 : 3) + (v.swell*.8 - v.pitch)*5.5*far)*still + drift(t, 2)*1.8*still + roam(6)*7.5,
-      tilt: s.tilt + v.tilt*far*still + roam(8)*3 + (this.near ? this.sat.tilt*.9 + this.rising*(this.chair.x - (this.chair.from?.x ?? this.chair.x))*2 : 0)*still + drift(t, 3)*1.1*still + Math.sin(t/900)*s.energy*.6*still,
+      turn: s.turn + turn + v.turn*far*still + sway(1)*.8*still + roam(5),
+      nod: s.nod + nod + shake*2 + (t < air.until && air.kind === 'sigh' && since > 600 ? Math.sin(Math.min(1, (since - 600)/1500)*Math.PI)*5 : 0) + s.gy*2 + (s.energy*(heard ? .8 : 3) + (v.swell*.8*(v.dip ?? 1) - v.pitch*(v.chin ?? 1))*5.5*far)*still + sway(2)*1.8*still + roam(6)*7.5,
+      tilt: s.tilt + v.tilt*far*still + roam(8)*3 + (this.near ? this.sat.tilt*.9 + this.rising*(this.chair.x - (this.chair.from?.x ?? this.chair.x))*2 : 0)*still + sway(3)*1.1*still + (vary ? sway(7) : Math.sin(t/900))*s.energy*.6*still,
       breath: this.lungs*2.2,
       shutL: clamp(Math.max(s.shut + lids + blink, wink, closed), 0, 1), shutR: clamp(Math.max(s.shut + lids + blink, closed), 0, 1),
     });
   }
 
+  // How she goes with the next phrase: which way, how much with the chin and how much with the brows. Often one of them hardly moves.
+  manner(v) {
+    const some = (least, most) => Math.random() < .25 ? least : least + Math.random()*(most - least);
+    this.how = {dip: Math.random() < .2 ? -.5 : some(.3, 1.9), chin: some(.55, 1.6), brow: some(.2, 2.3), stay: Math.random() < .5 ? .3 + Math.random()*.5 : 0, pace: .6 + Math.random()*.9};
+    v.side = around(1.15); v.tip = around(1.15);
+  }
+
   draw({turn, nod, tilt, breath, shoulders = 0, shutL, shutR, body = {turn: 0, tilt: 0, x: 0}}) {
-    const widest = this.who.lively?.widest ?? WIDEST; turn = widest*Math.tanh(turn/widest);
+    const widest = this.who.lively?.widest ?? WIDEST; turn = widest*Math.tanh(turn/widest); if (this.who.lively?.vary) nod = 26*Math.tanh(nod/26);
     const gl = this.gl, m = this.mesh, s = this.now, n = m.base.length;
     const {base, pos, posed, delta} = this;
     pos.set(base);
