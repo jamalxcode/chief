@@ -120,7 +120,11 @@ textarea{font:inherit;color:inherit;background:none;border:2px solid var(--line)
   #fix{bottom:calc(100% - 44px)}
   #talk{margin-top:auto;position:relative;padding-top:56px;background:linear-gradient(#24232a00,#24232ae6 56px,var(--panel) 110px);pointer-events:none}
   #talk>*{pointer-events:auto}
-  #caption{max-height:5em;min-height:1.25em}
+  /* The words never climb over his mouth: two lines for his, one for yours, and room for the card while it is there. */
+  body:not([data-call=on]) #caption{height:2.5em;max-height:none;min-height:0;scrollbar-width:none}
+  body:not([data-call=on]) #heard{max-height:29px;scrollbar-width:none}
+  body:not([data-call=on]) #talk:not(:has(#gate:not([hidden]))){padding-top:36px}
+  main:has(#card:not([hidden])) #stage{bottom:250px}
 }
 header{padding-top:max(8px,env(safe-area-inset-top));height:calc(60px + env(safe-area-inset-top))}
 #talk{padding-bottom:max(12px,env(safe-area-inset-bottom))}
